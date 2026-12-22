@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Heat 5 Driver Ratings
+Comment=Change the rating of every driver in NASCAR Heat 5, per track type
+Exec=sh -c 'exec "$(dirname "$(readlink -f "%k")")/heat5-driverratings"'
+Terminal=false
+Categories=Game;

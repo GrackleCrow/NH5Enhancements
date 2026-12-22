@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Linux launcher for the Heat 5 Driver Ratings (runs the same .exe natively through Mono; no Wine/Proton needed).
+HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+command -v mono >/dev/null || { echo "Install Mono first (Arch: sudo pacman -S mono, Debian/Ubuntu: sudo apt install mono-complete, Fedora: sudo dnf install mono-complete)"; exit 1; }
+exec mono "$HERE/Heat5DriverRatings.exe" "$@"
