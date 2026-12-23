@@ -1,4 +1,4 @@
-﻿UPDATED 2026-12-22 (V1.3) - FIELD SIZE, ENGINE POWER UP TO 500%, NOW OPEN SOURCE
+﻿UPDATED 2026-12-23 (V1.4) - DRIVE PIT ROAD YOURSELF
 To update: close the game and run install.bat again.
 
 INSTALLS THROUGH H5 CORE
@@ -12,12 +12,12 @@ If this mod was installed with the OLD installer, run that old package's uninsta
 What happened at game start: <game>\H5TrackLoader\core\core.log. More: core\README.txt.
 Everything below is the mod's own description (its install steps there are replaced by the above).
 
-NH5 ENHANCEMENTS V1.3 (H5 Core plugin) - 22 December 2026
+NH5 ENHANCEMENTS V1.4 (H5 Core plugin) - 23 December 2026
 ========================================================
 Open source (MIT licence, LICENSE.txt): https://github.com/GrackleCrow/NH5Enhancements - new versions are published there.
 H5 Core and help: NASCAR Heat Modding Discord, https://discord.gg/nascar-heat-5-modding-1543811899009794070
-Eight extras for NASCAR Heat 5 in one plugin: more race lengths, more tire / fuel wear choices (up to 12x), All-Star qualifying, a pit road
-speed setting, driver ratings per track type, engine power / grip / handling settings, more draft effect choices and a field size setting.
+Nine extras for NASCAR Heat 5 in one plugin: more race lengths, more tire / fuel wear choices (up to 12x), All-Star qualifying, a pit road
+speed setting, pit road driving, driver ratings per track type, engine power / grip / handling settings, more draft effect choices and a field size setting.
 
 1. MORE RACE LENGTHS
  Heat 5 offers 2, 3, 4, 7, 13, 25, 50 and 100 % race lengths. This adds 30, 35, 40 ... 95 %, in every race length menu (Quick Race,
@@ -57,6 +57,21 @@ speed setting, driver ratings per track type, engine power / grip / handling set
  If that happens, set Start/Restart Speed back to "Same as Pit Road". pit_speed.log says when the split is on.
 
  Use either this setting or the "no pit limit" All-Star choice, not both at once.
+
+3b. PIT ROAD DRIVING (new in 1.4) - Options > Driving, heading PIT ROAD
+   Pit Road Driving           Automatic (Heat 5's own way, THE DEFAULT): the game drives your car on pit road.
+                              Manual + Limiter: you drive, the car is held to the pit speed.
+                              Manual: you drive and watch your own speed.
+   Pit Exit Driving           You Drive (default) or Automatic: who drives out after the stop, in both Manual settings.
+   Pit Exit Speeding Penalty  On (default) or Off: whether speeding on the way out counts. Only with Manual and You Drive.
+   Pit Speeding Tolerance     1, 2, 3, 5, 7, 10, 15 or 20 mph over the limit before it is speeding. 5 (default) is Heat 5's own. Only with Manual.
+ In both Manual settings the game still parks the car: it takes over about 16 m before your stall. The adjustments menu (fuel, tires,
+ repair ...) opens while you drive in during a race, the speedometer stays on, and "PIT LIMIT" shows above it (red = over your tolerance).
+ SPEEDING in Manual gives one 15 second penalty, served in your stall at this stop. Speeding on the way out, or without making a stop, is served at your next one.
+ This also works with the race's flags off. Turning Pit Exit Speeding Penalty off drops one still waiting from an earlier exit.
+ Offline only: online the game drives as usual. Saved in <game>\H5TrackLoader\pit_road.txt; what happened on each visit: pit_road.log.
+ Tried in game: Manual in races at Charlotte (clean stops, a penalty from the way in and one from the way out). Not tried in a race yet:
+ Manual + Limiter, Pit Exit Driving Automatic, Pit Exit Speeding Penalty Off, and tolerances other than 5 mph.
 
 4. DRIVER RATINGS (new) - change how fast any driver is, per track type
  Heat 5 rates every driver separately for short tracks, intermediates, superspeedways, road courses and dirt, and the AI's skill in a race
@@ -122,8 +137,13 @@ WITH OTHER MODS
    stays off here (allstar_qualifying.log says so). Either way you get it exactly once.
  - Driver Ratings and the Multi-Class mod work together: the ratings are set first, then Multi-Class deals the classes.
 
-LOGS        <game>\H5TrackLoader\race_length.log, tire_wear.log, allstar_qualifying.log, pit_speed.log, driver_ratings.log, race_settings.log, horsepower.log, draft_effect.log, field_size.log (this plugin);
+LOGS        <game>\H5TrackLoader\race_length.log, tire_wear.log, allstar_qualifying.log, pit_speed.log, pit_road.log, driver_ratings.log, race_settings.log, horsepower.log, draft_effect.log, field_size.log (this plugin);
             H5TrackLoader\loader.log (track loader); H5TrackLoader\core\core.log (what H5 Core installed).
+
+V1.4 - 23 December 2026
+  - New: Pit Road Driving (Options > Driving > PIT ROAD): drive pit road yourself, with or without the speed limiter.
+  - New: Pit Exit Driving, Pit Exit Speeding Penalty and Pit Speeding Tolerance, each with an "About" text.
+  - New: the pit limit above the speedometer, and the speedometer stays on with the pit adjustments menu, while you drive pit road.
 
 V1.3 - 22 December 2026
   - New: Field Size (Options > Driving > FIELD): Default or 10 to 38 cars.

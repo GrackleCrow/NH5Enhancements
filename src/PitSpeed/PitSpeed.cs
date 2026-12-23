@@ -191,7 +191,7 @@ namespace H5PitSpeed
 					Entrypoint.Log("start / restart speed set to " + RLabels[s_restart]);
 					if (Split) Entrypoint.Log(SplitWarning);
 				};
-				if (DrivingRow.Install(h, "PIT ROAD", new DrivingRow.Def[] { new DrivingRow.Def("   Pit Road Speed", "Pit Road Speed", Labels, get, set), new DrivingRow.Def("   Start/Restart Speed", "Start/Restart Speed", RLabels, rget, rset) })) return;
+				if (DrivingRow.Install(h, "PIT ROAD", new DrivingRow.Def[] { new DrivingRow.Def("   Pit Road Speed", "Pit Road Speed", Labels, get, set), new DrivingRow.Def("   Start/Restart Speed", "Start/Restart Speed", RLabels, rget, rset), new DrivingRow.Def("   Pit Road Driving", "Pit Road Driving", H5PitRoad.PitRoad.Labels, () => H5PitRoad.PitRoad.Choice, v => H5PitRoad.PitRoad.Set(v)), new DrivingRow.Def("   Pit Exit Driving", "Pit Exit Driving", H5PitRoad.PitRoad.ExitLabels, () => H5PitRoad.PitRoad.Exit, v => H5PitRoad.PitRoad.SetExit(v)), new DrivingRow.Def("   Pit Exit Speeding Penalty", "Pit Exit Speeding Penalty", H5PitRoad.PitRoad.PenaltyLabels, () => H5PitRoad.PitRoad.ExitPenalty, v => H5PitRoad.PitRoad.SetExitPenalty(v)), new DrivingRow.Def("   Pit Speeding Tolerance", "Pit Speeding Tolerance", H5PitRoad.PitRoad.ToleranceLabels, () => H5PitRoad.PitRoad.ToleranceChoice, v => H5PitRoad.PitRoad.SetTolerance(v)) })) return;
 			}
 			catch (Exception ex) { Entrypoint.Log("driving options not hooked: " + ex.Message); }
 			Type go = Loader.T("H5TrackLoader.GfxOptions"), o = Loader.T("H5TrackLoader.GfxOption");

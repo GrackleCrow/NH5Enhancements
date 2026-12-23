@@ -1,3 +1,4 @@
+// NH5 Enhancements 1.4 (2026-12-23): + Pit Road Driving (PitRoad\).
 // NH5 Enhancements 1.3 (2026-12-22): + Field Size (FieldSize\).
 // NH5 Enhancements 1.2 (2026-12-19; 1.1 same day): + Horsepower (Horsepower\, was H5Horsepower.dll), more Draft Effect choices (DraftEffect\).
 // NH5 Enhancements 1.0 (2026-12-14, tester): H5 Race Settings + H5 Driver Ratings in one plugin,
@@ -17,9 +18,9 @@ using System.Threading;
 
 [assembly: AssemblyTitle("NH5 Enhancements")]
 [assembly: AssemblyProduct("NH5 Enhancements")]
-[assembly: AssemblyVersion("1.3.0.0")]
-[assembly: AssemblyFileVersion("1.3.0.0")]
-[assembly: AssemblyInformationalVersion("1.3")]
+[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyFileVersion("1.4.0.0")]
+[assembly: AssemblyInformationalVersion("1.4")]
 
 namespace NH5Enhancements
 {
@@ -42,6 +43,7 @@ namespace NH5Enhancements
 			Part("H5AllStarQualifying", dir, H5AllStarQualifying.Feature.Start);
 			Part("H5PitSpeed", dir, H5PitSpeed.Feature.Start);
 			}
+			Part("H5PitRoad", dir, H5PitRoad.Feature.Start);   // 2026-12-23 (1.4): Options > Driving > PIT ROAD > Pit Road Driving (Automatic, Manual + Limiter, Manual), Pit Exit Driving, Pit Exit Speeding Penalty, Pit Speeding Tolerance
 			Part("H5TireWear", dir, H5TireWear.Feature.Start);   // 2026-12-14: tire / fuel wear 5x ... 12x
 			Part("H5DriverRatings", dir, H5DriverRatings.Feature.Start);
 			Part("H5Horsepower", dir, H5Horsepower.Feature.Start);   // 2026-12-19 (1.1): engine power, grip, gearing, handling, tire heat, AI - Options > Driving > ENGINE
