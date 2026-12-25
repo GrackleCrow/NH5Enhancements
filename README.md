@@ -16,6 +16,11 @@ Nine extras for NASCAR Heat 5 in one H5 Core plugin:
 
 Every row this plugin adds to Options > Driving has an "About" help text, like the game's own settings.
 
+## What's new in 1.4.1
+
+- Fixed: the Driver Ratings editor said the "H5 Driver Ratings plugin" must be installed. There is no separate plugin: driver ratings are
+  part of NH5 Enhancements. Only the editor's text changed; the plugin itself is the same file as in 1.4.
+
 ## What's new in 1.4
 
 - **Pit Road Driving:** Automatic (Heat 5's own way, the default), Manual + Limiter (you drive, the car is held to the pit speed) or
@@ -42,7 +47,7 @@ You need NASCAR Heat 5 on PC and **H5 Core**, the mod loader that starts the plu
 the GitHub download: get it from the [NASCAR Heat Modding Discord](https://discord.gg/nascar-heat-5-modding-1543811899009794070).
 
 1. Close the game.
-2. Download `NH5Enhancements_Heat5_V1.4_without_H5Core.zip` from the [releases page](https://github.com/GrackleCrow/NH5Enhancements/releases)
+2. Download `NH5Enhancements_Heat5_V1.4.1_without_H5Core.zip` from the [releases page](https://github.com/GrackleCrow/NH5Enhancements/releases)
    and unpack it.
 3. Run `install.bat`. It finds the game through Steam and puts the mod in `<game>\Mods\NH5Enhancements_Heat5`. H5 Core puts it in
    place the next time the game starts. You can also use NH5 Mod Manager > Mods Folder... > Add zip..., or copy the folder into

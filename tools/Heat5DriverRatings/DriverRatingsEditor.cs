@@ -1,5 +1,5 @@
 // Heat 5 Driver Ratings 1.0 - change how fast every driver is in NASCAR Heat 5, per track type (Windows: double-click; Linux: mono Heat5DriverRatings.exe).
-// It writes <game>/H5TrackLoader/driverratings.txt, which the H5 Driver Ratings plugin (H5TrackLoader/plugins/H5DriverRatings.dll, an H5 Core plugin) reads when a race starts.
+// It writes <game>/H5TrackLoader/driverratings.txt, which NH5 Enhancements (H5TrackLoader/plugins/NH5Enhancements.dll, an H5 Core plugin) reads when a race starts.
 //   Rating 0-100: 100 = the best driver of that race's field, 0 = the worst. Blank = the game's own rating. One rating per track type:
 //   short tracks / intermediates / superspeedways / road courses / dirt. Driver names come from H5TrackLoader/multiclass_drivers.txt (written by the track loader's
 //   multi-class module) and the game's own ratings from H5TrackLoader/driverratings_roster.txt (written by the plugin: they fill in as you race).
@@ -222,7 +222,7 @@ namespace Heat5DriverRatings
 			Fill();
 			status.Text = rows.Count == 0
 				? "No driver list yet: start the game once, open a race setup, close the game, then press Reload (the track loader writes multiclass_drivers.txt)."
-				: rows.Count + " drivers, " + mine + " with your ratings, the game's own rating known for " + seen + " (it fills in as you race with the H5 Driver Ratings plugin installed). Blank = the game's own. Click Save, then start the game.";
+				: rows.Count + " drivers, " + mine + " with your ratings, the game's own rating known for " + seen + " (it fills in as you race with NH5 Enhancements installed). Blank = the game's own. Click Save, then start the game.";
 		}
 
 		void Fill()
@@ -274,7 +274,7 @@ namespace Heat5DriverRatings
 				}
 				File.WriteAllText(f, sb.ToString());
 				if (File.Exists(f + ".off")) File.Delete(f + ".off");
-				status.Text = "Saved " + n + " drivers to " + f + ". Start the game (the H5 Driver Ratings plugin must be installed).";
+				status.Text = "Saved " + n + " drivers to " + f + ". Start the game (NH5 Enhancements must be installed, nothing else is needed).";
 			}
 			catch (Exception ex) { MessageBox.Show("Could not save: " + ex.Message, Text); }
 		}

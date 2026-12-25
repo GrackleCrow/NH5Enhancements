@@ -1,4 +1,4 @@
-﻿UPDATED 2026-12-23 (V1.4) - DRIVE PIT ROAD YOURSELF
+﻿UPDATED 2026-12-24 (V1.4.1) - DRIVER RATINGS EDITOR TEXT CORRECTED
 To update: close the game and run install.bat again.
 
 INSTALLS THROUGH H5 CORE
@@ -12,8 +12,8 @@ If this mod was installed with the OLD installer, run that old package's uninsta
 What happened at game start: <game>\H5TrackLoader\core\core.log. More: core\README.txt.
 Everything below is the mod's own description (its install steps there are replaced by the above).
 
-NH5 ENHANCEMENTS V1.4 (H5 Core plugin) - 23 December 2026
-========================================================
+NH5 ENHANCEMENTS V1.4.1 (H5 Core plugin) - 24 December 2026
+==========================================================
 Open source (MIT licence, LICENSE.txt): https://github.com/GrackleCrow/NH5Enhancements - new versions are published there.
 H5 Core and help: NASCAR Heat Modding Discord, https://discord.gg/nascar-heat-5-modding-1543811899009794070
 Nine extras for NASCAR Heat 5 in one plugin: more race lengths, more tire / fuel wear choices (up to 12x), All-Star qualifying, a pit road
@@ -139,6 +139,10 @@ WITH OTHER MODS
 
 LOGS        <game>\H5TrackLoader\race_length.log, tire_wear.log, allstar_qualifying.log, pit_speed.log, pit_road.log, driver_ratings.log, race_settings.log, horsepower.log, draft_effect.log, field_size.log (this plugin);
             H5TrackLoader\loader.log (track loader); H5TrackLoader\core\core.log (what H5 Core installed).
+
+V1.4.1 - 24 December 2026
+  - Fixed: the Driver Ratings editor said the "H5 Driver Ratings plugin" must be installed. There is no separate plugin: driver ratings
+    are part of NH5 Enhancements. Only the editor's text changed; the plugin itself is the same file as in 1.4.
 
 V1.4 - 23 December 2026
   - New: Pit Road Driving (Options > Driving > PIT ROAD): drive pit road yourself, with or without the speed limiter.
