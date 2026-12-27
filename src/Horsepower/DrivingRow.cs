@@ -13,11 +13,21 @@ using UnityEngine;
 
 namespace H5Horsepower
 {
+	// 2026-12-25 tester: all rows of NH5 Enhancements (also Field Size and Pit Road Speed) go through this one list, in the order and under the headings of Layout.
 	internal static class DrivingRow
 	{
-		private sealed class Row { public string id, title; public string[] choices; public Func<int> get; public Action<int> set; public int seen = -1; }
+		private static readonly string[][] Layout =
+		{
+			new string[] { "RACE", "Tire Failures", "Field Size", "Start/Restart Speed", "Caution Driving", "Restart Driving" },
+			new string[] { "PIT ROAD", "Pit Road Speed", "Pit Road Driving", "Pit Exit Driving", "Pit Speeding Tolerance", "Pit Exit Speeding Penalty" },
+			new string[] { "AI DRIVERS", "AI Mistakes", "AI Aggression", "AI Retaliation", "Rival Tags", "AI Cars" },
+			new string[] { "ENGINE", "Engine Power", "Smooth Power", "Short Track Power", "Gearing" },
+			new string[] { "TIRES AND HANDLING", "Tire Grip", "Tire Breakaway", "Tire Heat", "Handling Balance", "Superspeedway Balance", "Superspeedway Stability", "Player Grip", "Player Physics", "Player Setup" },
+			new string[] { "LOOKS", "Name Tag", "Grille Debris" },
+			new string[] { "MORE" },      // a row that is not named above
+		};
+		private sealed class Row { public string id, title; public string[] choices; public Func<int> get; public Action<int> set; public int seen = -1, place; }
 		private static readonly List<Row> s_rows = new List<Row>();
-		private static string s_heading;
 		private static bool s_hooked;
 		private static Type t_screen;
 		private static FieldInfo f_ctrl, f_wrapper;
@@ -25,13 +35,16 @@ namespace H5Horsepower
 		private static int s_diag, s_initFrame = -1;
 
 		// true = hooked; false = the screen's code was not what this expects (nothing patched that matters)
-		// call once per row (the first call hooks the screen); all rows share the heading of the first call
-		public static bool Install(Harmony h, string heading, string id, string title, string[] choices, Func<int> get, Action<int> set)
+		// call once per row (the first call hooks the screen); Layout says where it goes
+		public static bool Install(Harmony h, string id, string title, string[] choices, Func<int> get, Action<int> set)
 		{
 			Row r = new Row(); r.id = id; r.title = title; r.choices = choices; r.get = get; r.set = set;
-			s_rows.Add(r);
+			r.place = (Layout.Length - 1) * 100 + 1;
+			for (int g = 0; g < Layout.Length; g++) for (int k = 1; k < Layout[g].Length; k++) if (Layout[g][k] == title) r.place = g * 100 + k;
+			int at = s_rows.Count;
+			while (at > 0 && s_rows[at - 1].place > r.place) at--;
+			s_rows.Insert(at, r);
 			if (s_hooked) return true;
-			s_heading = heading;
 			t_screen = AccessTools.TypeByName("MGI.UI.Screens.Options_DrivingSettings.Options_DrivingSettings");
 			Type handler = AccessTools.TypeByName("MGI.UI.Screens.Options_DrivingSettings.Options_DrivingSettingsHandler");
 			f_ctrl = t_screen == null ? null : AccessTools.Field(t_screen, "m_settings_controller");
@@ -58,7 +71,10 @@ namespace H5Horsepower
 				if (data_list == null || __instance == null || __instance.GetComponentInParent(t_screen) == null) return;
 				Transform wrap = f_wrapper.GetValue(__instance) as Transform;
 				if (wrap == null || wrap.childCount == 0) { Entrypoint.Log("driving options: row skipped (no row container)"); return; }
-				int need = data_list.Count + 1 + s_rows.Count;        // heading + our rows
+				int have = data_list.Count, last = -1;
+				List<Row> plan = new List<Row>();                         // what is added, in order; null = a heading
+				foreach (Row r in s_rows) { if (r.place / 100 != last) { last = r.place / 100; plan.Add(null); } plan.Add(r); }
+				int need = have + plan.Count;
 				if (wrap.childCount != data_list.Count && wrap.childCount != need)
 				{
 					Entrypoint.Log("driving options: row skipped (slots " + wrap.childCount + ", data " + data_list.Count + ")");
@@ -73,26 +89,20 @@ namespace H5Horsepower
 					else if (sl != null) rowTpl = wrap.GetChild(i);
 				}
 				if (rowTpl == null || (wrap.childCount == data_list.Count && cat == null)) { Entrypoint.Log("driving options: row skipped (no slot to copy)"); return; }
-				if (wrap.childCount == data_list.Count)
+				if (wrap.childCount == have)
+					foreach (Row r in plan)
+					{
+						GameObject from = r == null ? cat.gameObject : rowTpl.gameObject, copy = UnityEngine.Object.Instantiate(from, wrap, false);
+						copy.name = from.name + (r == null ? " (NH5 Enhancements heading)" : " (NH5 Enhancements row)");
+						copy.transform.SetAsLastSibling();
+						made.Add(copy);
+					}
+				for (int n = 0; n < plan.Count; n++)
 				{
-					GameObject head = UnityEngine.Object.Instantiate(cat.gameObject, wrap, false);
-					head.name = cat.gameObject.name + " (H5 Horsepower heading)";
-					head.transform.SetAsLastSibling();
-					made.Add(head);
-				}
-				while (wrap.childCount < need)
-				{
-					GameObject copy = UnityEngine.Object.Instantiate(rowTpl.gameObject, wrap, false);
-					copy.name = rowTpl.gameObject.name + " (H5 Horsepower row)";
-					copy.transform.SetAsLastSibling();
-					made.Add(copy);
-				}
-				AMachVerticalListBase headSlot = wrap.GetChild(data_list.Count).GetComponent<AMachVerticalListBase>();
-				AMachVerticalListBase rowSlot = wrap.GetChild(data_list.Count + 1).GetComponent<AMachVerticalListBase>();
-				if (!(headSlot is MachVerticalList_Category) || rowSlot == null || rowSlot is MachVerticalList_Category)
-				{
+					AMachVerticalListBase sl = wrap.GetChild(have + n).GetComponent<AMachVerticalListBase>();
+					if (sl != null && sl is MachVerticalList_Category == (plan[n] == null)) continue;
 					foreach (GameObject g in made) UnityEngine.Object.DestroyImmediate(g);
-					Entrypoint.Log("driving options: row skipped (slot types " + (headSlot == null ? "none" : headSlot.GetType().Name) + "," + (rowSlot == null ? "none" : rowSlot.GetType().Name) + ")");
+					Entrypoint.Log("driving options: rows skipped (slot " + n + " is " + (sl == null ? "none" : sl.GetType().Name) + ")");
 					return;
 				}
 				s_ctrl = __instance;
@@ -100,14 +110,15 @@ namespace H5Horsepower
 				s_initFrame = Time.frameCount;
 				GameObject wh = __instance.gameObject;
 				if (wh != null && wh.GetComponent<RowWatcher>() == null) wh.AddComponent<RowWatcher>();
-				data_list.Add(MachDataElementUtil.MakeVListCategory("H5 Horsepower", s_heading));
-				foreach (Row r in s_rows)
+				for (int n = 0; n < plan.Count; n++)
 				{
+					Row r = plan[n];
+					if (r == null) { string g = Layout[plan[n + 1].place / 100][0]; data_list.Add(MachDataElementUtil.MakeVListCategory("NH5 " + g, g)); continue; }
 					int v = 0;
 					try { v = r.get(); } catch (Exception) { }
 					data_list.Add(MachDataElementUtil.MakeVListSubDataElement(r.id, r.title, MachDataElementUtil.CreateControlNodes(r.choices), Mathf.Clamp(v, 0, r.choices.Length - 1).ToString()));
 				}
-				Entrypoint.Log("driving options: row added (" + data_list.Count + " rows, " + wrap.childCount + " slots)");
+				Entrypoint.Log("driving options: rows added (" + data_list.Count + " rows, " + wrap.childCount + " slots)");
 				AttachScroll(__instance, wrap);
 			}
 			catch (Exception ex)

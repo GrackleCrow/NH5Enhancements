@@ -106,7 +106,7 @@ namespace H5FieldSize
 				try { Save(); } catch (Exception ex) { Entrypoint.Log("not saved: " + ex.Message); }
 				Entrypoint.Log("field size set to " + (s_max == 0 ? "Default" : s_max + " cars"));
 			};
-			if (!DrivingRow.Install(h, "FIELD", "   Field Size", "Field Size", labels, get, set)) Entrypoint.Log("no in-game row - edit field_size.txt instead");
+			if (!H5Horsepower.DrivingRow.Install(h, "   Field Size", "Field Size", labels, get, set)) Entrypoint.Log("no in-game row - edit field_size.txt instead");
 		}
 
 		// a new, shorter list replaces the argument: the caller's list may be a reused roster

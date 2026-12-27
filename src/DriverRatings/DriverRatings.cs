@@ -20,7 +20,7 @@ namespace H5DriverRatings
 
 		private static string s_file;
 		private static DateTime s_stamp;
-		private static Dictionary<string, int[]> s_map = new Dictionary<string, int[]>(StringComparer.OrdinalIgnoreCase);   // -1 = keep
+		private static Dictionary<string, int[]> s_map = new Dictionary<string, int[]>(StringComparer.OrdinalIgnoreCase);   // the five ratings and [5] the temper; -1 = keep
 		private static int s_logs;
 
 		public static void Install(Harmony h)
@@ -33,7 +33,38 @@ namespace H5DriverRatings
 			h.Patch(m, null, hm);
 			MethodInfo up = AccessTools.Method(typeof(ChampionshipPersonaList), "update_persona_list");
 			if (up != null) h.Patch(up, null, new HarmonyMethod(typeof(DriverRatings), "AfterPersonaList"));
+			MethodInfo st = AccessTools.Method(typeof(MGIGhostDataProvider), "AdjustSkillTable");
+			if (st != null) h.Patch(st, null, new HarmonyMethod(typeof(DriverRatings), "AfterSkill")); else Entrypoint.Log("AdjustSkillTable not found - Even skill has no effect");
 			Entrypoint.Log("hooked GameObjects.make_league_driver_infos; file " + FilePath());
+		}
+
+		// 2026-12-25 tester. The same rating for everyone does not do that: physimpl (rva 0x2a20) sorts the
+		// field by rank and gives skill by PLACE, speed_factor for the first down to speed_factor - skill_range for the last. Even = that gap closed, everyone in its middle.
+		private const float GAP = 0.0005f;
+		private static bool s_even;
+		private static readonly List<D2DConvertedDataWarehouse.SkillTable> s_evTab = new List<D2DConvertedDataWarehouse.SkillTable>();
+		private static readonly List<float> s_evGap = new List<float>();      // the table's own gap as a part of its middle: right again after the engine power hook has scaled the table
+		private static void AfterSkill(D2DConvertedDataWarehouse.SkillTable st)
+		{
+			try
+			{
+				if (st == null) return;
+				Load();
+				int at = -1;
+				for (int i = 0; i < s_evTab.Count; i++) if (ReferenceEquals(s_evTab[i], st)) { at = i; break; }
+				if (s_even == at >= 0) return;
+				float mid = st.speed_factor - st.skill_range * 0.5f, gap = st.skill_range;
+				if (!(mid > 0f)) return;
+				if (s_even)
+				{
+					s_evTab.Add(st); s_evGap.Add(gap / mid);
+					st.skill_range = GAP;
+				}
+				else { st.skill_range = s_evGap[at] * mid; s_evTab.RemoveAt(at); s_evGap.RemoveAt(at); }
+				st.speed_factor = mid + st.skill_range * 0.5f;
+				Entrypoint.Log("Even skill " + (s_even ? "on" : "off") + ": best to worst " + gap.ToString("0.0000", CultureInfo.InvariantCulture) + " -> " + st.skill_range.ToString("0.0000", CultureInfo.InvariantCulture) + ", middle " + mid.ToString("0.000", CultureInfo.InvariantCulture));
+			}
+			catch (Exception ex) { Entrypoint.Log("Even skill error: " + ex.Message); }
 		}
 
 		private static string FilePath() { return s_file ?? (s_file = Path.Combine(Entrypoint.Dir(), "driverratings.txt")); }
@@ -45,7 +76,7 @@ namespace H5DriverRatings
 				string f = FilePath();
 				DateTime t = File.Exists(f) ? File.GetLastWriteTimeUtc(f) : DateTime.MinValue;
 				if (t == s_stamp) return;
-				s_stamp = t;
+				bool even = false;
 				Dictionary<string, int[]> map = new Dictionary<string, int[]>(StringComparer.OrdinalIgnoreCase);
 				if (t != DateTime.MinValue)
 				{
@@ -56,9 +87,10 @@ namespace H5DriverRatings
 						if (eq <= 0) continue;
 						string id = line.Substring(0, eq).Trim();
 						string[] p = line.Substring(eq + 1).Split(',');
-						int[] v = new int[5];
-						for (int i = 0; i < 5; i++) v[i] = -1;
-						for (int i = 0; i < 5; i++)
+						if (id.Equals("even", StringComparison.OrdinalIgnoreCase)) { string on = p[0].Trim().ToLowerInvariant(); even = on == "on" || on == "yes" || on == "true" || on == "1"; continue; }
+						int[] v = new int[6];
+						for (int i = 0; i < 6; i++) v[i] = -1;
+						for (int i = 0; i < (p.Length == 1 ? 5 : 6); i++)      // a single number is the speed on all track types, not the temper
 						{
 							string s = (p.Length == 1 ? p[0] : (i < p.Length ? p[i] : "-")).Trim();
 							int r;
@@ -67,11 +99,15 @@ namespace H5DriverRatings
 						map[id] = v;
 					}
 				}
-				s_map = map;
-				Entrypoint.Log("driverratings.txt: " + map.Count + " drivers");
+				s_map = map; s_even = even; s_stamp = t;      // only now: a file that could not be read is tried again
+				Entrypoint.Log("driverratings.txt: " + map.Count + " drivers" + (even ? ", Even skill on" : ""));
 			}
 			catch (Exception ex) { Entrypoint.Log("driverratings.txt unreadable: " + ex.Message); }
 		}
+
+		// 2026-12-25 tester: tempers "in to Driver Ratings": 6th value of a line, 0 = very patient .. 100 = hothead, -1 = not set (AiAnger.Characters draws one from the name)
+		internal static void Refresh() { Load(); }
+		internal static int Temper(string persona) { int[] v; return persona != null && s_map.TryGetValue(persona, out v) ? v[5] : -1; }
 
 		// DriverRankingCategory: 0 short, 1 speedway (intermediate), 2 superspeedway, 3 road, 4-6 dirt, 7-11 special -> column or -1
 		private static int ColumnOf(int cat)

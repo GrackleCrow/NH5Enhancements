@@ -111,6 +111,10 @@ namespace H5Horsepower
 				return (float)Math.Pow(Factor, 2.0 / 3.0);
 			}
 		}
+		// less grip picked by hand (grip = 25-99, tester 2026-12-24): only the full-sim tires (yours) lose grip.
+		// The AI cars keep theirs - they drive to a target speed, not to what the tires hold, and would crash - and are slowed by about what the grip
+		// costs in lap time instead, grip^(1/3); not at Daytona / Talladega, which stay flat out. With physics = lite you share the AI's tires: all lose it.
+		private static bool LessGrip { get { float f; return float.TryParse(s_gripCfg.Replace("%", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out f) && f >= 25f && f < 99.9f; } }
 		private static int s_logged;
 		private static bool s_active;
 		// engines already scaled (by reference): a shared / cached Engine is never multiplied twice (review)
@@ -368,6 +372,7 @@ namespace H5Horsepower
 				if (st == null) return;
 				bool sup = IsSuper();
 				float want = s_ai ? (float)Math.Pow(sup ? SsFactor : EngFactor, 1.0 / 3.0) : 1f, have = 1f;
+				if (s_ai && !sup && LessGrip) want *= (float)Math.Pow(GripFactor, 1.0 / 3.0);
 				int idx = -1;
 				for (int i = 0; i < s_skTab.Count; i++) if (ReferenceEquals(s_skTab[i], st)) { idx = i; have = s_skApplied[i]; break; }
 				if (Math.Abs(want - have) < 0.001f) return;
@@ -492,11 +497,13 @@ namespace H5Horsepower
 			catch (Exception ex) { if (s_gearLogged++ < 3) Entrypoint.Log("gearing hook error: " + ex.Message); }
 		}
 
+		// the keys Save writes itself; other lines of the file are kept
+		private static readonly string[] Saved = { "power", "gearing", "grip", "heat", "ss_balance", "match", "physics", "balance", "setup", "ss", "short", "smooth", "more_rows", "advanced", "stiff", "cg", "breakaway", "tire_failures", "mistakes", "aggression", "retaliation", "rival_tags", "name_tag", "grille_debris", "ai" };
 		private static void Save()
 		{
 			List<string> l = new List<string>();
 			if (File.Exists(CfgPath()))
-				foreach (string s in File.ReadAllLines(CfgPath())) { string t = s.Trim(); if (!(t.Contains("=") && (t.Substring(0, t.IndexOf('=')).Trim() == "power" || t.Substring(0, t.IndexOf('=')).Trim() == "gearing" || t.Substring(0, t.IndexOf('=')).Trim() == "grip" || t.Substring(0, t.IndexOf('=')).Trim() == "heat" || t.Substring(0, t.IndexOf('=')).Trim() == "ss_balance" || t.Substring(0, t.IndexOf('=')).Trim() == "match" || t.Substring(0, t.IndexOf('=')).Trim() == "physics" || t.Substring(0, t.IndexOf('=')).Trim() == "balance" || t.Substring(0, t.IndexOf('=')).Trim() == "setup" || t.Substring(0, t.IndexOf('=')).Trim() == "ss" || t.Substring(0, t.IndexOf('=')).Trim() == "short" || t.Substring(0, t.IndexOf('=')).Trim() == "smooth" || t.Substring(0, t.IndexOf('=')).Trim() == "more_rows" || t.Substring(0, t.IndexOf('=')).Trim() == "advanced" || t.Substring(0, t.IndexOf('=')).Trim() == "stiff" || t.Substring(0, t.IndexOf('=')).Trim() == "cg" || t.Substring(0, t.IndexOf('=')).Trim() == "ai"))) l.Add(s); }
+				foreach (string s in File.ReadAllLines(CfgPath())) { string t = s.Trim(); if (!t.Contains("=") || Array.IndexOf(Saved, t.Substring(0, t.IndexOf('=')).Trim()) < 0) l.Add(s); }
 			if (l.Count == 0) l.Add("# H5 Horsepower: engine power and torque as a percentage of Heat 5's own (25-500). Also set in Options > Driving > Engine Power.");
 			l.Add("ai = " + (s_ai ? "follow" : "off") + "   # follow: AI skill raised with the power so the AI cars keep up; off: AI unchanged");
 			l.Add("advanced = " + (s_moreRows ? "on" : "off") + "   # on: Options > Driving also shows Gearing, Player Grip, Player Physics, Player Setup and AI Cars (after a game restart)");
@@ -511,7 +518,15 @@ namespace H5Horsepower
 			l.Add("match = " + (s_match ? "on" : "off") + "   # on: your tires get the AI cars' grip (the AI drives Heat 5's lite tire sets, which grip more); off: Heat 5's");
 			l.Add("ss_balance = " + s_ssBal + "   # -3..3, Daytona / Talladega only (in place of balance): - more rear grip (less loose)");
 			l.Add("heat = " + HeatKeys[s_heat] + "   # tire heat: auto (lower as grip goes up) | stock | low | lower | cap (no tire heats faster than 1.0) | caplow (0.8)");
-			l.Add("grip = " + s_gripCfg + "   # auto: tire grip x power^(2/3) so corners keep up with the straights; stock; impossible (5x, as planted as it gets); or a percent e.g. 150");
+			l.Add("grip = " + s_gripCfg + "   # auto: tire grip x power^(2/3) so corners keep up with the straights; stock; impossible (5x, as planted as it gets); or a percent e.g. 150. Below 100: your tires only, the AI cars slow down to match");
+			l.Add("breakaway = " + BreakKeys[s_break] + "   # how suddenly your tires let go past their limit: stock (they never drop off) | snappy | very");
+			l.Add("tire_failures = " + H5PitRoad.TireFailures.Keys[s_flats] + "   # tires that go flat during a race: off | rare | some | often");
+			l.Add("mistakes = " + H5PitRoad.AiMistakes.Keys[s_mistakes] + "   # AI cars that lose grip in a corner now and then: off | few | some | lot");
+			l.Add("aggression = " + LevelKeys[s_aggression] + "   # AI cars race harder late in the race and near the front: off | low | medium | high");
+			l.Add("retaliation = " + LevelKeys[s_retaliation] + "   # drivers pay back whoever was rough with them, you too: off | low | medium | high");
+			l.Add("rival_tags = " + TagKeys[s_tags] + "   # -100 rival .. +100 friend on the nameplate of the driver ahead (needs retaliation): off | tags | alerts");
+			l.Add("name_tag = " + (s_classic ? "classic" : "heat5") + "   # the tag over the car ahead of you: heat5 | classic (a balloon with the car number)");
+			l.Add("grille_debris = " + H5PitRoad.GrilleDebris.Keys[s_debris] + "   # wrappers, leaves and rubber on the nose of the cars until a pit stop, looks only: off | some | lot");
 			l.Add("gearing = " + (s_gear ? "auto" : "stock") + "   # auto: longer final drive with more power, so the limiter does not eat the gain; stock: the setup's own");
 			l.Add("power = " + s_pct.ToString("0.#", CultureInfo.InvariantCulture));
 			File.WriteAllLines(CfgPath(), l.ToArray());
@@ -536,6 +551,16 @@ namespace H5Horsepower
 			try { string cg = ReadKeyRaw("cg"); s_cg = cg != null && cg.ToLowerInvariant() == "auto"; } catch (Exception) { s_cg = false; }
 			try { string mr = ReadKeyRaw("advanced") ?? ReadKeyRaw("more_rows"); s_moreRows = mr != null && (mr.ToLowerInvariant() == "on" || mr.ToLowerInvariant() == "yes" || mr == "1"); } catch (Exception) { s_moreRows = false; }
 			s_setupAi = ReadSetupAi();
+			s_break = ReadPick("breakaway", BreakKeys);
+			s_flats = ReadPick("tire_failures", H5PitRoad.TireFailures.Keys);      // off until it is picked, like the other new settings
+			s_mistakes = ReadPick("mistakes", H5PitRoad.AiMistakes.Keys);
+			// not in the file yet (up to 1.5-test31 AI Mistakes did all three): as strong as AI Mistakes is set
+			s_aggression = ReadKeyRaw("aggression") == null ? s_mistakes : ReadPick("aggression", LevelKeys);
+			s_retaliation = ReadKeyRaw("retaliation") == null ? s_mistakes : ReadPick("retaliation", LevelKeys);
+			s_classic = ReadKeyRaw("name_tag") == "classic";
+			s_tags = ReadKeyRaw("rival_tags") == null ? 2 : ReadPick("rival_tags", TagKeys);
+			Entrypoint.Log("tire failures " + H5PitRoad.TireFailures.Labels[s_flats] + "; AI drivers: mistakes " + H5PitRoad.AiMistakes.Labels[s_mistakes] + ", aggression " + LevelLabels[s_aggression] + ", retaliation " + LevelLabels[s_retaliation] + ", rival tags " + TagLabels[s_tags]);
+			s_debris = ReadPick("grille_debris", H5PitRoad.GrilleDebris.Keys);
 			s_bal = ReadBal();
 			s_ssBal = ReadSsBal();
 			s_heat = ReadHeat();
@@ -568,50 +593,74 @@ namespace H5Horsepower
 				try { Save(); } catch (Exception ex) { Entrypoint.Log("not saved: " + ex.Message); }
 				Entrypoint.Log("engine power set to " + s_pct.ToString("0.#", CultureInfo.InvariantCulture) + "%");
 			};
-			string[] gl = { "Auto (matches power)", "Stock", "110%", "125%", "150%", "200%", "250%", "300%", "Impossible" };
-			string[] gv = { "auto", "stock", "110", "125", "150", "200", "250", "300", "impossible" };
+			string[] gl = { "Auto (matches power)", "50%", "60%", "70%", "80%", "90%", "Stock", "110%", "125%", "150%", "200%", "250%", "300%", "Impossible" };
+			string[] gv = { "auto", "50", "60", "70", "80", "90", "stock", "110", "125", "150", "200", "250", "300", "impossible" };
 			// 2026-12-19 tester - Gearing, Player Grip, Player Physics, Player Setup and AI Cars
 			// are no longer rows (their tested defaults: auto, match AI, full, own, follow); they still work from horsepower.txt
 			try
 			{
-				if (!DrivingRow.Install(h, "ENGINE", "   Engine Power", "Engine Power", Labels, get, set)) { Entrypoint.Log("no in-game row - edit horsepower.txt instead"); return; }
-				DrivingRow.Install(h, "ENGINE", "   Tire Grip", "Tire Grip", gl,
+				if (!DrivingRow.Install(h, "   Engine Power", "Engine Power", Labels, get, set)) { Entrypoint.Log("no in-game row - edit horsepower.txt instead"); return; }
+				DrivingRow.Install(h, "   Tire Grip", "Tire Grip", gl,
 					() => { int i = Array.IndexOf(gv, s_gripCfg); return i < 0 ? 0 : i; },
 					v => { s_gripCfg = gv[Math.Max(0, Math.Min(gv.Length - 1, v))]; try { Save(); } catch (Exception) { } Entrypoint.Log("tire grip set to " + s_gripCfg); });
-				DrivingRow.Install(h, "ENGINE", "   Smooth Power", "Smooth Power", SmoothLabels,
+				DrivingRow.Install(h, "   Tire Breakaway", "Tire Breakaway", BreakLabels,
+					() => s_break,
+					v => { s_break = Math.Max(0, Math.Min(BreakLabels.Length - 1, v)); try { Save(); } catch (Exception) { } Entrypoint.Log("tire breakaway set to " + BreakLabels[s_break]); });
+				DrivingRow.Install(h, "   Tire Failures", "Tire Failures", H5PitRoad.TireFailures.Labels,
+					() => s_flats,
+					v => { s_flats = Math.Max(0, Math.Min(3, v)); try { Save(); } catch (Exception) { } Entrypoint.Log("tire failures set to " + H5PitRoad.TireFailures.Labels[s_flats]); });
+				DrivingRow.Install(h, "   AI Mistakes", "AI Mistakes", H5PitRoad.AiMistakes.Labels,
+					() => s_mistakes,
+					v => { s_mistakes = Math.Max(0, Math.Min(H5PitRoad.AiMistakes.Labels.Length - 1, v)); try { Save(); } catch (Exception) { } Entrypoint.Log("AI mistakes set to " + H5PitRoad.AiMistakes.Labels[s_mistakes]); });
+				DrivingRow.Install(h, "   AI Aggression", "AI Aggression", LevelLabels,
+					() => s_aggression,
+					v => { s_aggression = Math.Max(0, Math.Min(3, v)); try { Save(); } catch (Exception) { } Entrypoint.Log("AI aggression set to " + LevelLabels[s_aggression]); });
+				DrivingRow.Install(h, "   AI Retaliation", "AI Retaliation", LevelLabels,
+					() => s_retaliation,
+					v => { s_retaliation = Math.Max(0, Math.Min(3, v)); try { Save(); } catch (Exception) { } Entrypoint.Log("AI retaliation set to " + LevelLabels[s_retaliation]); });
+				DrivingRow.Install(h, "   Rival Tags", "Rival Tags", TagLabels,
+					() => s_tags,
+					v => { s_tags = Math.Max(0, Math.Min(2, v)); try { Save(); } catch (Exception) { } Entrypoint.Log("rival tags set to " + TagLabels[s_tags]); });
+				DrivingRow.Install(h, "   Name Tag", "Name Tag", new string[] { "Heat 5", "Classic" },
+					() => s_classic ? 1 : 0,
+					v => { s_classic = v > 0; try { Save(); } catch (Exception) { } Entrypoint.Log("name tag set to " + (s_classic ? "Classic" : "Heat 5")); });
+				DrivingRow.Install(h, "   Grille Debris", "Grille Debris", H5PitRoad.GrilleDebris.Labels,
+					() => s_debris,
+					v => { s_debris = Math.Max(0, Math.Min(H5PitRoad.GrilleDebris.Labels.Length - 1, v)); try { Save(); } catch (Exception) { } Entrypoint.Log("grille debris set to " + H5PitRoad.GrilleDebris.Labels[s_debris]); });
+				DrivingRow.Install(h, "   Smooth Power", "Smooth Power", SmoothLabels,
 					() => s_smooth,
 					v => { s_smooth = Math.Max(0, Math.Min(SmoothLabels.Length - 1, v)); try { Save(); } catch (Exception) { } Entrypoint.Log("smooth power set to " + SmoothLabels[s_smooth]); });
-				DrivingRow.Install(h, "ENGINE", "   Short Track Power", "Short Track Power", ShortLabels,
+				DrivingRow.Install(h, "   Short Track Power", "Short Track Power", ShortLabels,
 					() => s_short,
 					v => { s_short = Math.Max(0, Math.Min(3, v)); try { Save(); } catch (Exception) { } Entrypoint.Log("short track power set to " + ShortLabels[s_short]); });
-				DrivingRow.Install(h, "ENGINE", "   Superspeedway Stability", "Superspeedway Stability", new string[] { "Off", "Mild", "Strong", "Max" },
+				DrivingRow.Install(h, "   Superspeedway Stability", "Superspeedway Stability", new string[] { "Off", "Mild", "Strong", "Max" },
 					() => s_ss,
 					v => { s_ss = Math.Max(0, Math.Min(3, v)); try { Save(); } catch (Exception) { } Entrypoint.Log("superspeedway stability set to " + s_ss); });
-				DrivingRow.Install(h, "ENGINE", "   Handling Balance", "Handling Balance", new string[] { "Rear +3", "Rear +2", "Rear +1", "Neutral", "Front +1", "Front +2", "Front +3" },
+				DrivingRow.Install(h, "   Handling Balance", "Handling Balance", new string[] { "Rear +3", "Rear +2", "Rear +1", "Neutral", "Front +1", "Front +2", "Front +3" },
 					() => s_bal + 3,
 					v => { s_bal = Math.Max(-3, Math.Min(3, v - 3)); try { Save(); } catch (Exception) { } Entrypoint.Log("handling balance set to " + s_bal); });
-				DrivingRow.Install(h, "ENGINE", "   Superspeedway Balance", "Superspeedway Balance", new string[] { "Rear +3", "Rear +2", "Rear +1", "Neutral", "Front +1", "Front +2", "Front +3" },
+				DrivingRow.Install(h, "   Superspeedway Balance", "Superspeedway Balance", new string[] { "Rear +3", "Rear +2", "Rear +1", "Neutral", "Front +1", "Front +2", "Front +3" },
 					() => s_ssBal + 3,
 					v => { s_ssBal = Math.Max(-3, Math.Min(3, v - 3)); try { Save(); } catch (Exception) { } Entrypoint.Log("superspeedway balance set to " + s_ssBal); });
-				DrivingRow.Install(h, "ENGINE", "   Tire Heat", "Tire Heat", HeatLabels,
+				DrivingRow.Install(h, "   Tire Heat", "Tire Heat", HeatLabels,
 					() => s_heat,
 					v => { s_heat = Math.Max(0, Math.Min(HeatLabels.Length - 1, v)); try { Save(); } catch (Exception) { } Entrypoint.Log("tire heat set to " + HeatLabels[s_heat]); });
 				// advanced = on in horsepower.txt (was more_rows; still read) brings the five hidden rows back (tester 2026-12-19)
 				if (!s_moreRows) { Entrypoint.Log("5 advanced rows hidden (advanced = on in horsepower.txt shows them)"); return; }
 				string[] yn = { "Auto", "Stock" }, ai = { "Follow power", "Off" };
-				DrivingRow.Install(h, "ENGINE", "   Gearing", "Gearing", yn,
+				DrivingRow.Install(h, "   Gearing", "Gearing", yn,
 					() => s_gear ? 0 : 1,
 					v => { s_gear = v == 0; try { Save(); } catch (Exception) { } Entrypoint.Log("gearing set to " + (s_gear ? "auto" : "stock")); });
-				DrivingRow.Install(h, "ENGINE", "   Player Grip", "Player Grip", new string[] { "Match AI", "Stock" },
+				DrivingRow.Install(h, "   Player Grip", "Player Grip", new string[] { "Match AI", "Stock" },
 					() => s_match ? 0 : 1,
 					v => { s_match = v == 0; try { Save(); } catch (Exception) { } Entrypoint.Log("player grip set to " + (s_match ? "match AI" : "stock")); });
-				DrivingRow.Install(h, "ENGINE", "   Player Physics", "Player Physics", new string[] { "Full Sim", "Lite (same as AI)" },
+				DrivingRow.Install(h, "   Player Physics", "Player Physics", new string[] { "Full Sim", "Lite (same as AI)" },
 					() => s_lite ? 1 : 0,
 					v => { s_lite = v == 1; try { Save(); } catch (Exception) { } Entrypoint.Log("player physics set to " + (s_lite ? "lite" : "full") + " (from the next session)"); });
-				DrivingRow.Install(h, "ENGINE", "   Player Setup", "Player Setup", new string[] { "My Own", "Same as AI" },
+				DrivingRow.Install(h, "   Player Setup", "Player Setup", new string[] { "My Own", "Same as AI" },
 					() => s_setupAi ? 1 : 0,
 					v => { s_setupAi = v == 1; try { Save(); } catch (Exception) { } Entrypoint.Log("player setup set to " + (s_setupAi ? "AI" : "own")); });
-				DrivingRow.Install(h, "ENGINE", "   AI Cars", "AI Cars", ai,
+				DrivingRow.Install(h, "   AI Cars", "AI Cars", ai,
 					() => s_ai ? 0 : 1,
 					v => { s_ai = v == 0; try { Save(); } catch (Exception) { } Entrypoint.Log("AI cars set to " + (s_ai ? "follow" : "off")); });
 				Entrypoint.Log("5 advanced rows shown (advanced = on)");
@@ -624,9 +673,9 @@ namespace H5Horsepower
 			try
 			{
 				s_active = Math.Abs(s_pct - 100f) >= 0.01f;
-				s_active = s_active || Math.Abs(GripFactor - 1f) > 0.001f || s_bal != 0 || s_ssBal != 0 || s_match;
+				s_active = s_active || Math.Abs(GripFactor - 1f) > 0.001f || s_bal != 0 || s_ssBal != 0 || s_match || s_break != 0;
 				if (__result == null || __result is Wrap || !s_active) return;
-				s_logged = 0; s_gearLogged = 0; s_cmpLogged = 0; s_cmpAi = 0; s_setupCmp = 0; s_gripLogged = 0;
+				s_logged = 0; s_gearLogged = 0; s_cmpLogged = 0; s_cmpAi = 0; s_setupCmp = 0; s_gripLogged = 0; s_breakLogged = 0;
 				s_done.Clear();
 				string inner = __result.GetType().Name;
 				float ef = EngFactor;
@@ -649,10 +698,46 @@ namespace H5Horsepower
 			return e;
 		}
 
+		// Tire Breakaway (2026-12-24, a user wants the car "snappy"): the full model's side force is sin(C atan(B x)) with Heat 5's C = 1, B = 1: it levels off and never
+		// drops, so nothing snaps. C over 1 gives a peak with less grip behind it; B = 1 / C keeps the feel below the limit. Only the full-sim tires (yours) use it:
+		// the AI's simple model cuts off at the limit. (Axle.grip_fade is NOT this: the engine applies it to the wheel's tilt.)
+		private static readonly string[] BreakLabels = { "Stock", "Snappy", "Very Snappy" }, BreakKeys = { "stock", "snappy", "very" };
+		private static readonly float[] BreakC = { 1f, 1.5f, 1.75f };
+		private static int s_break, s_breakLogged;
+		// Tire Failures (PitRoad\TireFailures.cs)
+		private static int s_flats;
+		internal static int TireFailures { get { return s_flats; } }
+		// AI Mistakes (PitRoad\AiMistakes.cs)
+		private static int s_mistakes;
+		internal static int Mistakes { get { return s_mistakes; } }
+		// AI Aggression (PitRoad\AiRacing.cs), AI Retaliation (PitRoad\AiAnger.cs), Rival Tags (PitRoad\RivalTags.cs)
+		private static readonly string[] LevelLabels = { "Off", "Low", "Medium", "High" }, LevelKeys = { "off", "low", "medium", "high" }, TagLabels = { "Off", "Tags Only", "Tags + Alerts" }, TagKeys = { "off", "tags", "alerts" };
+		private static int s_aggression, s_retaliation, s_tags;
+		internal static int Aggression { get { return s_aggression; } }
+		internal static int Retaliation { get { return s_retaliation; } }
+		internal static int Tags { get { return s_tags; } }
+		// Name Tag (PitRoad\ClassicTag.cs)
+		private static bool s_classic;
+		internal static bool ClassicTag { get { return s_classic; } }
+		// Grille Debris (PitRoad\GrilleDebris.cs)
+		private static int s_debris;
+		internal static int Debris { get { return s_debris; } }
+		private static int ReadPick(string key, string[] keys) { try { string v = ReadKeyRaw(key); return v == null ? 0 : Math.Max(0, Array.IndexOf(keys, v.ToLowerInvariant())); } catch (Exception) { return 0; } }
+
+		private static Axle Break(Axle a, string what)
+		{
+			if (a == null || s_break == 0) return a;
+			if (Math.Abs(a.magic_c - 1f) > 0.001f) return a;      // done already, or a car with its own tire curve
+			a.magic_c = BreakC[s_break]; a.magic_b = a.magic_b / BreakC[s_break];
+			if (s_breakLogged++ < 2) Entrypoint.Log("tire breakaway " + BreakLabels[s_break] + " (" + what + "): curve c 1 -> " + F(a.magic_c) + ", b " + F(a.magic_b) + ", d " + F(a.magic_d) + ", e " + F(a.magic_e));
+			return a;
+		}
+
 		private static Axle Grip(Axle a, string what)
 		{
 			if (a == null) return a;
 			float g = GripFactor;
+			if (LessGrip && !s_lite && what.IndexOf("Lite", StringComparison.Ordinal) >= 0) g = 1f;   // the AI's tires
 			bool front = what.IndexOf("Front", StringComparison.Ordinal) >= 0;
 			int bal = IsSuper() ? s_ssBal : s_bal;
 			if (bal != 0) g *= 1f + 0.06f * (front ? Math.Max(0, bal) : Math.Max(0, -bal));
@@ -696,8 +781,8 @@ namespace H5Horsepower
 			Transmission ICarPhysicsData.MakeTransmission() { return m_in.MakeTransmission(); }
 			Axle ICarPhysicsData.MakeLiteFrontAxle() { return Grip(m_in.MakeLiteFrontAxle(), "LiteFrontAxle"); }
 			Axle ICarPhysicsData.MakeLiteRearAxle() { return Grip(m_in.MakeLiteRearAxle(), "LiteRearAxle"); }
-			Axle ICarPhysicsData.MakeFrontAxle() { return Grip(MatchLite(m_in.MakeFrontAxle(), s_match ? m_in.MakeLiteFrontAxle() : null, "front"), "FrontAxle"); }
-			Axle ICarPhysicsData.MakeRearAxle() { return Grip(MatchLite(m_in.MakeRearAxle(), s_match ? m_in.MakeLiteRearAxle() : null, "rear"), "RearAxle"); }
+			Axle ICarPhysicsData.MakeFrontAxle() { return Break(Grip(MatchLite(m_in.MakeFrontAxle(), s_match ? m_in.MakeLiteFrontAxle() : null, "front"), "FrontAxle"), "front"); }
+			Axle ICarPhysicsData.MakeRearAxle() { return Break(Grip(MatchLite(m_in.MakeRearAxle(), s_match ? m_in.MakeLiteRearAxle() : null, "rear"), "RearAxle"), "rear"); }
 			Engine ICarPhysicsData.MakeEngine() { return Scale(m_in.MakeEngine(), m_f, "engine"); }
 			List<OnCarTVCamera> ICarPhysicsData.GetOnCarTVCameras() { return m_in.GetOnCarTVCameras(); }
 

@@ -174,8 +174,8 @@ namespace H5PitSpeed
 		// Options > Driving row (own hook); if that screen's code is not what it expects, Options > Display through the loader's GfxOptions
 		private static void AddRow(Harmony h)
 		{
-			DrivingRow.IntGet get = () => s_choice;
-			DrivingRow.IntSet set = v =>
+			Func<int> get = () => s_choice;
+			Action<int> set = v =>
 			{
 				s_choice = Math.Max(0, Math.Min(Labels.Length - 1, v));
 				SaveChoice(s_choice);
@@ -183,15 +183,25 @@ namespace H5PitSpeed
 			};
 			try
 			{
-				DrivingRow.IntGet rget = () => s_restart;
-				DrivingRow.IntSet rset = v =>
+				Func<int> rget = () => s_restart;
+				Action<int> rset = v =>
 				{
 					s_restart = Math.Max(0, Math.Min(RLabels.Length - 1, v));
 					SaveKey("restart_speed", s_restart == 0 ? "same" : s_restart == 1 ? "default" : RMph[s_restart].ToString("0", CultureInfo.InvariantCulture));
 					Entrypoint.Log("start / restart speed set to " + RLabels[s_restart]);
 					if (Split) Entrypoint.Log(SplitWarning);
 				};
-				if (DrivingRow.Install(h, "PIT ROAD", new DrivingRow.Def[] { new DrivingRow.Def("   Pit Road Speed", "Pit Road Speed", Labels, get, set), new DrivingRow.Def("   Start/Restart Speed", "Start/Restart Speed", RLabels, rget, rset), new DrivingRow.Def("   Pit Road Driving", "Pit Road Driving", H5PitRoad.PitRoad.Labels, () => H5PitRoad.PitRoad.Choice, v => H5PitRoad.PitRoad.Set(v)), new DrivingRow.Def("   Pit Exit Driving", "Pit Exit Driving", H5PitRoad.PitRoad.ExitLabels, () => H5PitRoad.PitRoad.Exit, v => H5PitRoad.PitRoad.SetExit(v)), new DrivingRow.Def("   Pit Exit Speeding Penalty", "Pit Exit Speeding Penalty", H5PitRoad.PitRoad.PenaltyLabels, () => H5PitRoad.PitRoad.ExitPenalty, v => H5PitRoad.PitRoad.SetExitPenalty(v)), new DrivingRow.Def("   Pit Speeding Tolerance", "Pit Speeding Tolerance", H5PitRoad.PitRoad.ToleranceLabels, () => H5PitRoad.PitRoad.ToleranceChoice, v => H5PitRoad.PitRoad.SetTolerance(v)) })) return;
+				if (H5Horsepower.DrivingRow.Install(h, "   Pit Road Speed", "Pit Road Speed", Labels, get, set))
+				{
+					H5Horsepower.DrivingRow.Install(h, "   Start/Restart Speed", "Start/Restart Speed", RLabels, rget, rset);
+					H5Horsepower.DrivingRow.Install(h, "   Pit Road Driving", "Pit Road Driving", H5PitRoad.PitRoad.Labels, () => H5PitRoad.PitRoad.Choice, v => H5PitRoad.PitRoad.Set(v));
+					H5Horsepower.DrivingRow.Install(h, "   Pit Exit Driving", "Pit Exit Driving", H5PitRoad.PitRoad.ExitLabels, () => H5PitRoad.PitRoad.Exit, v => H5PitRoad.PitRoad.SetExit(v));
+					H5Horsepower.DrivingRow.Install(h, "   Pit Exit Speeding Penalty", "Pit Exit Speeding Penalty", H5PitRoad.PitRoad.PenaltyLabels, () => H5PitRoad.PitRoad.ExitPenalty, v => H5PitRoad.PitRoad.SetExitPenalty(v));
+					H5Horsepower.DrivingRow.Install(h, "   Pit Speeding Tolerance", "Pit Speeding Tolerance", H5PitRoad.PitRoad.ToleranceLabels, () => H5PitRoad.PitRoad.ToleranceChoice, v => H5PitRoad.PitRoad.SetTolerance(v));
+					H5Horsepower.DrivingRow.Install(h, "   Caution Driving", "Caution Driving", H5PitRoad.CautionDrive.CautionLabels, () => H5PitRoad.CautionDrive.Caution, v => H5PitRoad.CautionDrive.SetCaution(v));
+					H5Horsepower.DrivingRow.Install(h, "   Restart Driving", "Restart Driving", H5PitRoad.CautionDrive.RestartLabels, () => H5PitRoad.CautionDrive.Restart, v => H5PitRoad.CautionDrive.SetRestart(v));
+					return;
+				}
 			}
 			catch (Exception ex) { Entrypoint.Log("driving options not hooked: " + ex.Message); }
 			Type go = Loader.T("H5TrackLoader.GfxOptions"), o = Loader.T("H5TrackLoader.GfxOption");

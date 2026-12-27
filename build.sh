@@ -15,5 +15,6 @@ refs=()
 for f in "$M"/UnityEngine*.dll "$M"/TextMeshPro*.dll; do [ -f "$f" ] && refs+=("-r:$f"); done
 mapfile -t srcs < <(find "$HERE/src" -name '*.cs' | sort)
 csc -noconfig -nologo -target:library -optimize -nostdlib -unsafe -out:"$OUT/NH5Enhancements.dll" \
+  "-resource:$HERE/src/PitRoad/DirtMaps.bin,DirtMaps.bin" "-resource:$HERE/src/PitRoad/BrakeMaps.bin,BrakeMaps.bin" \
   "-r:$M/mscorlib.dll" "-r:$M/System.dll" "-r:$M/System.Core.dll" "-r:$ACS" "-r:$HARMONY" "${refs[@]}" "${srcs[@]}"
 sha256sum "$OUT/NH5Enhancements.dll"

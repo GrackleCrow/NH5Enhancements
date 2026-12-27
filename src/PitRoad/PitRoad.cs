@@ -42,6 +42,7 @@ namespace H5PitRoad
 		{
 			if (a.GetName().Name != "Assembly-CSharp" || Interlocked.Exchange(ref s_hooked, 1) == 1) return;
 			try { PitRoad.Install(new Harmony("h5.pitroad")); } catch (Exception ex) { Entrypoint.Log("pit road driving not hooked: " + ex); }
+			try { CareerTalk.Install(new Harmony("h5.careertalk")); } catch (Exception ex) { Entrypoint.Log("career answers not hooked: " + ex); }
 		}
 	}
 
@@ -97,7 +98,7 @@ namespace H5PitRoad
 		private static int s_errors;
 
 		// ------------------------------------------------------------------ setting
-		private static string CfgPath() { return Path.Combine(Entrypoint.Dir(), "pit_road.txt"); }
+		internal static string CfgPath() { return Path.Combine(Entrypoint.Dir(), "pit_road.txt"); }
 		public static int Choice { get { return s_choice; } }
 
 		public static int Exit { get { return s_exit; } }
@@ -108,7 +109,7 @@ namespace H5PitRoad
 
 		private static void Read()
 		{
-			s_choice = s_exit = s_penalty = 0; s_tol = TOL_GAME;
+			s_choice = s_exit = s_penalty = 0; s_tol = TOL_GAME; CautionDrive.Reset();
 			try
 			{
 				if (!File.Exists(CfgPath())) return;
@@ -122,12 +123,13 @@ namespace H5PitRoad
 					else if (key == "pit_exit") s_exit = Math.Max(0, Array.IndexOf(ExitKeys, val));
 					else if (key == "exit_penalty") s_penalty = Math.Max(0, Array.IndexOf(PenaltyKeys, val));
 					else if (key == "speeding_tolerance") { int k = Array.IndexOf(ToleranceKeys, val); s_tol = k < 0 ? TOL_GAME : k; }
+					else CautionDrive.Read(key, val);
 				}
 			}
 			catch (Exception ex) { Entrypoint.Log("pit_road.txt not read: " + ex.Message); }
 		}
 
-		private static string Now() { return Labels[s_choice] + ", pit exit: " + ExitLabels[s_exit] + ", exit penalty: " + PenaltyLabels[s_penalty] + ", speeding: " + ToleranceLabels[s_tol]; }
+		private static string Now() { return Labels[s_choice] + ", pit exit: " + ExitLabels[s_exit] + ", exit penalty: " + PenaltyLabels[s_penalty] + ", speeding: " + ToleranceLabels[s_tol] + ", " + CautionDrive.Now(); }
 
 		public static void SetExit(int v) { if (v < 0 || v >= ExitKeys.Length) return; s_exit = v; Save(); }
 
@@ -147,7 +149,7 @@ namespace H5PitRoad
 			Save();
 		}
 
-		private static void Save()
+		internal static void Save()
 		{
 			Entrypoint.Log("pit road driving: " + Now());
 			try
@@ -162,7 +164,11 @@ namespace H5PitRoad
 					"# speeding on the way out, only with pit_road = manual and pit_exit = manual: exit_penalty = on (served at your next stop) | off",
 					"exit_penalty = " + PenaltyKeys[s_penalty],
 					"# only with pit_road = manual: mph over the limit before it is speeding, 1 | 2 | 3 | 5 (the game's own) | 7 | 10 | 15 | 20",
-					"speeding_tolerance = " + ToleranceKeys[s_tol] });
+					"speeding_tolerance = " + ToleranceKeys[s_tol],
+					"# who drives under caution, on the track: caution_driving = auto (the game) | manual (you)",
+					"caution_driving = " + CautionDrive.CautionKeys[CautionDrive.Caution],
+					"# who drives in the 10 s before a restart: restart_driving = auto (the game) | last5 (you, from 5 s before the green) | full (you, all 10 s)",
+					"restart_driving = " + CautionDrive.RestartKeys[CautionDrive.Restart] });
 			}
 			catch (Exception ex) { Entrypoint.Log("pit_road.txt not saved: " + ex.Message); }
 		}
@@ -184,6 +190,9 @@ namespace H5PitRoad
 			MethodInfo ov = AccessTools.Method(typeof(OverlayFactory), "add_pitting_overlays");
 			if (ov != null) h.Patch(ov, null, new HarmonyMethod(typeof(PitRoad), "AfterPittingOverlays"));
 			else Entrypoint.Log("pit menu screen not found - no speedometer with the menu");
+			MethodInfo yf = AccessTools.Method(typeof(OverlayFactory), "add_yf_overlays");
+			if (yf != null) h.Patch(yf, null, new HarmonyMethod(typeof(PitRoad), "AfterCautionOverlays"));
+			else Entrypoint.Log("caution screens not found - no speedometer on them");
 			try { PitLimitLabel.Install(h); } catch (Exception ex) { Entrypoint.Log("pit limit label not hooked: " + ex); }
 			Entrypoint.Log("pit road driving: " + Now());
 		}
@@ -192,9 +201,9 @@ namespace H5PitRoad
 		// car, each shows itself only in its views) are added to that list while pit road is not Automatic.
 		private class MenuVisuals : IEnumerable<Overlay.IVisual>
 		{
-			private readonly IEnumerable<Overlay.IVisual> m_base; private readonly List<Overlay.IVisual> m_all;
-			public MenuVisuals(IEnumerable<Overlay.IVisual> b, List<Overlay.IVisual> extra) { m_base = b; m_all = new List<Overlay.IVisual>(b); m_all.AddRange(extra); }
-			public IEnumerator<Overlay.IVisual> GetEnumerator() { return s_choice == 0 ? m_base.GetEnumerator() : m_all.GetEnumerator(); }
+			private readonly IEnumerable<Overlay.IVisual> m_base; private readonly List<Overlay.IVisual> m_all; private readonly Func<bool> m_show;
+			public MenuVisuals(IEnumerable<Overlay.IVisual> b, List<Overlay.IVisual> extra, Func<bool> show) { m_show = show; m_base = b; m_all = new List<Overlay.IVisual>(b); m_all.AddRange(extra); }
+			public IEnumerator<Overlay.IVisual> GetEnumerator() { return m_show() ? m_all.GetEnumerator() : m_base.GetEnumerator(); }
 			IEnumerator IEnumerable.GetEnumerator() { return GetEnumerator(); }
 		}
 
@@ -207,7 +216,7 @@ namespace H5PitRoad
 				Overlay.IVisualPackage race = vl["Race_InGameOverlaysPerPlayer"];
 				FieldInfo f = AccessTools.Field(typeof(Overlay.GenericOverlay), "m_vis");
 				if (race == null || f == null) { Entrypoint.Log("pit menu screen: parts not found - no speedometer with the menu"); return; }
-				List<Overlay.IVisual> extra = new List<Overlay.IVisual>();
+				List<Overlay.IVisual> extra = new List<Overlay.IVisual>(), driving = new List<Overlay.IVisual>();
 				// 2026-12-22 test 4: "0 speed displays added" - in the running game the names end in "(Clone)"
 				string seen = "";
 				foreach (Overlay.IVisual v in race.GetVisuals())
@@ -216,8 +225,10 @@ namespace H5PitRoad
 					string name = v.GetName() ?? "";
 					seen += " " + name;
 					name = name.Replace("(Clone)", "");
-					if (name == "IG_Speedometer" || name == "IG_CockpitDisplay") extra.Add(v);
+					if (name == "IG_Speedometer" || name == "IG_CockpitDisplay") { extra.Add(v); driving.Add(v); }
+					else if (name == "IG_Trackmap") driving.Add(v);
 				}
+				if (__args.Length > 2 && (int)__args[2] == 0) s_driving = driving;       // first player's, for the caution screens
 				if (extra.Count == 0) { Entrypoint.Log("pit screens: no speed display in the race screen:" + seen); return; }
 				// the menu, the moment before it opens, and the way out (which has only the pit clock)
 				foreach (string name in new string[] { "Pitting_Entry", "PittingOptions", "Pitting_Exit" })
@@ -225,11 +236,52 @@ namespace H5PitRoad
 					Overlay.GenericOverlay screen = l[name] as Overlay.GenericOverlay;
 					IEnumerable<Overlay.IVisual> old = screen == null ? null : f.GetValue(screen) as IEnumerable<Overlay.IVisual>;
 					if (old == null) { Entrypoint.Log("pit screen " + name + " not found - no speedometer on it"); continue; }
-					if (!(old is MenuVisuals)) f.SetValue(screen, new MenuVisuals(old, extra));
+					if (!(old is MenuVisuals)) f.SetValue(screen, new MenuVisuals(old, extra, delegate { return s_choice != 0; }));
 				}
 				Entrypoint.Log("pit screens: " + extra.Count + " speed displays added");
 			}
 			catch (Exception ex) { Entrypoint.Log("pit menu screen: " + ex); }
+		}
+
+		// 2026-12-24, seen in the recording of the first caution test: the caution screens have no speedometer and no track map either, so you drove without them until the green.
+		// Same way as above, for the three screens from the yellow to the green: the pit question, the summary ("Going Green this Lap") and "Ready to go green".
+		private static List<Overlay.IVisual> s_driving;
+
+		private static void AfterCautionOverlays(object[] __args)
+		{
+			try
+			{
+				List<Overlay.IVisual> extra = s_driving;
+				s_driving = null;                       // the next race scene makes its own
+				FieldInfo f = AccessTools.Field(typeof(Overlay.GenericOverlay), "m_vis");
+				if (extra == null || extra.Count == 0 || f == null) { Entrypoint.Log("caution screens: parts not found - no speedometer on them"); return; }
+				OverlayFactory.Library l = (OverlayFactory.Library)__args[0];
+				int done = 0;
+				done += AddTo(l, "YellowFlag_Main", "YellowFlag_BeforeSkip", f, extra, delegate { return CautionDrive.Caution != 0 && OnePlayer(); });
+				done += AddTo(l, "YellowFlag_Summary", "YellowFlag_SharedSummary", f, extra, delegate { return CautionDrive.Restart != 0 && OnePlayer(); });
+				done += AddTo(l, "321Go", "321Go", f, extra, delegate { return CautionDrive.Restart != 0 && OnePlayer(); });
+				Entrypoint.Log("caution screens: " + extra.Count + " displays (speed, track map) added to " + done + " of 3");
+			}
+			catch (Exception ex) { Entrypoint.Log("caution screens: " + ex); }
+		}
+
+		private static bool OnePlayer() { MGIGameMaster gm = MGIGameMaster.GetGlobal(); return gm != null && gm.GetPlayerCount() == 1; }
+
+		private static int AddTo(OverlayFactory.Library l, string set, string part, FieldInfo f, List<Overlay.IVisual> extra, Func<bool> show)
+		{
+			Overlay.OverlaySet s = l[set] as Overlay.OverlaySet;
+			if (s != null)
+				foreach (Overlay.IOverlay o in s.GetChildren())
+				{
+					Overlay.GenericOverlay g = o as Overlay.GenericOverlay;
+					if (g == null || ((Overlay.IOverlay)g).GetName() != part) continue;
+					IEnumerable<Overlay.IVisual> old = f.GetValue(g) as IEnumerable<Overlay.IVisual>;
+					if (old == null) break;
+					if (!(old is MenuVisuals)) f.SetValue(g, new MenuVisuals(old, extra, show));
+					return 1;
+				}
+			Entrypoint.Log("caution screen " + set + "/" + part + " not found - no speedometer on it");
+			return 0;
 		}
 
 		private static int s_menuErrors;
@@ -279,13 +331,14 @@ namespace H5PitRoad
 		}
 
 		private static IntPtr At(IntPtr p, int off) { return new IntPtr(p.ToInt64() + off); }
-		private static float F(IntPtr p, int off) { return BitConverter.ToSingle(BitConverter.GetBytes(Marshal.ReadInt32(p, off)), 0); }
+		internal static float F(IntPtr p, int off) { return BitConverter.ToSingle(BitConverter.GetBytes(Marshal.ReadInt32(p, off)), 0); }
 
 		// ------------------------------------------------------------------ before every physics step (main thread)
 		// for the text above the speedometer: 0 = this car's driver is not driving on pit road now
-		public static void LimitFor(int car, out int mph, out bool over)
+		// restart = the field is lined up after a caution: the engine's limit is the pace speed then (same value, switched by the flag when the two are set apart)
+		public static void LimitFor(int car, out int mph, out bool over, out bool restart)
 		{
-			mph = 0; over = false;
+			mph = 0; over = restart = false;
 			if (s_errors > 3 || s_base == IntPtr.Zero) return;
 			for (int i = 0; i < MAX_HYBRIDS; i++)
 			{
@@ -297,14 +350,38 @@ namespace H5PitRoad
 				over = s_choice == 2 && s.wasOnPitPath && s.phase != Phase.Stop && !(s.phase == Phase.DriveOut && s_penalty == 1) && s.speed > limit + Tolerance;      // = where CheckSpeed reports
 				return;
 			}
+			if (!CautionDrive.Lined || CautionDrive.LinedCar != car) return;
+			float pace = Limit();
+			if (!(pace > 0f && pace < 200f * MPH)) return;                 // not known, or no limit
+			mph = (int)Math.Round(pace / MPH); restart = true;
+			over = CautionDrive.LinedSpeed > pace + 5f * MPH;
 		}
 
 		private static void BeforeTick(object __instance)
 		{
 			bool live = false;
 			if (s_errors <= 3) { BeforeStep(__instance, out live); }
-			PitLimitLabel.Refresh(live && Pitting());
+			Caution(live);
+			PitLimitLabel.Refresh(live && (Pitting() || CautionDrive.Lined));
 		}
+
+		// 2026-12-23 tester (CautionDrive.cs). One player only: the engine's switch is for all of them.
+		private static void Caution(bool live)
+		{
+			IntPtr b = GetModuleHandleW("physimpl.dll");
+			if (b == IntPtr.Zero || b != s_base) { CautionDrive.Step(IntPtr.Zero, false, IntPtr.Zero); AiMistakes.Step(IntPtr.Zero, false, IntPtr.Zero); GrilleDebris.Step(IntPtr.Zero, false, IntPtr.Zero); return; }
+			IntPtr h = live && s_errors <= 3 && Marshal.ReadInt32(b, RVA_COUNT) == 1 ? Marshal.ReadIntPtr(b, RVA_HYBRIDS) : IntPtr.Zero;
+			if (h != IntPtr.Zero && Marshal.ReadIntPtr(h) != At(b, RVA_HYBRID_VT)) h = IntPtr.Zero;
+			CautionDrive.Step(b, live, h);
+			AiMistakes.Step(b, live, h);
+			GrilleDebris.Step(b, live, h);
+		}
+
+		internal static bool IsPitInfo(IntPtr p) { return p != IntPtr.Zero && Marshal.ReadIntPtr(p) == At(s_base, RVA_PITINFO_VT); }
+		internal static int Tick() { return Marshal.ReadInt32(s_base, RVA_TICK); }
+		internal static bool ForceAi() { return Marshal.ReadByte(s_base, RVA_FORCE_AI) != 0; }
+		internal static bool Stopping() { return s_st[0].phase == Phase.Stop; }
+		internal static bool PlayerOnPitRoad() { return s_st[0].phase == Phase.DriveIn || s_st[0].phase == Phase.DriveOut; }
 
 		private static bool Pitting()
 		{
@@ -333,6 +410,7 @@ namespace H5PitRoad
 			}
 			catch (Exception ex)
 			{
+				live = false;                                      // caution driving: not on a half-done step
 				s_errors++;
 				Entrypoint.Log("step failed" + (s_errors > 3 ? " (part is off now)" : "") + ": " + ex);
 			}
@@ -347,6 +425,15 @@ namespace H5PitRoad
 			if (ai == IntPtr.Zero || active == IntPtr.Zero || car == IntPtr.Zero || track == IntPtr.Zero || Marshal.ReadIntPtr(ai) != At(s_base, RVA_AI_VT)) { s.phase = Phase.None; return; }
 			int tick = Marshal.ReadInt32(s_base, RVA_TICK);
 			if (tick < s.tick || forceAi || s_choice == 0) s.owed = false;      // a new session, the end of one, or switched to Automatic
+			// 2026-12-25 (1.5-test18 log): the race was built again after a caution while you were driving in. The visit stayed open, so the car counted as on pit road on the
+			// track: no restart sign, a speeding penalty at 58 mph after the green
+			if (tick < s.tick && s.phase != Phase.None)
+			{
+				Say(i, "the race was built again: this pit visit is over");
+				s.phase = Phase.None; s.leave = s.marked = s.wasOnPitPath = s.menu = s.stopped = false; s.over = s.offPath = 0; s.tick = tick;
+				Marshal.WriteByte(h, 0x50, 1); Marshal.WriteByte(h, 0x58, 0); Marshal.WriteByte(h, 0x59, 1);      // on the track, ready for the next pit entry
+				return;
+			}
 			s.tick = tick;
 			bool inPits = Marshal.ReadByte(h, 0x58) != 0, armed = Marshal.ReadByte(h, 0x59) != 0;
 

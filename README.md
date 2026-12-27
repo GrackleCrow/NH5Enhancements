@@ -1,20 +1,48 @@
 # NH5 Enhancements
 
-Nine extras for NASCAR Heat 5 in one H5 Core plugin:
+Extras for NASCAR Heat 5 in one H5 Core plugin:
 
 - **Race lengths:** 30, 35, 40 ... 95 % on top of Heat 5's own lengths, in every race length menu.
 - **Tire / fuel wear:** 5x up to 12x Normal.
 - **All-Star qualifying:** three timed laps with a four-tire pit stop, ranked by total time (with or without a pit road speed limit).
-- **Pit road speed and start/restart speed:** Default, 35 to 150 mph, or No Limit (Options > Driving > PIT ROAD).
+- **Pit road speed:** Default, 35 to 150 mph, or No Limit (Options > Driving > PIT ROAD). **Start/restart speed** has its own row under RACE.
 - **Pit road driving:** drive pit road yourself instead of the game taking the car, with a speeding check and penalty
   (Options > Driving > PIT ROAD, offline).
 - **Driver ratings:** change how fast any driver is, per track type, with the included editor.
-- **Engine power, grip and handling** (Options > Driving > ENGINE): Engine Power from 100% up to **500%**, Tire Grip, Smooth Power,
-  Short Track Power, Superspeedway Stability, Handling Balance and Tire Heat. The AI keeps up with the power.
+- **Engine power, grip and handling** (Options > Driving > ENGINE and TIRES AND HANDLING): Engine Power from 100% up to **500%**, Tire Grip, Smooth Power,
+  Short Track Power, Superspeedway Stability, Handling Balance, Tire Breakaway and Tire Heat. The AI keeps up with the power.
+- **AI drivers** (Options > Driving > AI DRIVERS): mistakes, aggression, paybacks, friends and rivals, also in the career.
+- **Tire failures**, **caution and restart driving** (Options > Driving > RACE).
+- **Dirt, debris and brake dust** on the cars and a classic name tag (Options > Driving > LOOKS).
+- **All tracks for all series** in single race.
 - **Draft effect:** 0x (off) up to 5x.
-- **Field size** (Options > Driving > FIELD): Default or 10 to 38 cars, you included, offline.
+- **Field size** (Options > Driving > RACE): Default or 10 to 38 cars, you included, offline.
 
 Every row this plugin adds to Options > Driving has an "About" help text, like the game's own settings.
+
+## What's new in 1.5
+
+Every new setting in Options > Driving starts **off** (Heat 5 as it was). Only All Tracks and damaged AI cars pitting are on from the start.
+
+- **AI drivers** (offline races):
+  - **AI Mistakes:** now and then a car gets loose, runs wide or moves over on another one, mostly late in the race.
+  - **AI Aggression:** drivers push harder as the laps run down and the closer they are to the front.
+  - **AI Retaliation:** drivers remember who was rough with them, you or each other, and pay it back. Draft, push and race clean to make friends.
+  - **Rival Tags:** what the driver ahead thinks of you (-100 rival to +100 friend) on the nameplate, and who is after you.
+- **Career and championship:** drivers remember you in the next race. In a career their opinions go into Heat 5's own friends and rivals, they write
+  to you on social media accordingly, and your answers calm them down or stir them up. **This changes your career save** (only with AI Retaliation on).
+- **Tire Failures:** tires can go flat, more likely when worn, hot, damaged or after a hit. A failure can bring out a debris caution.
+- **Caution Driving / Restart Driving:** drive your own car under caution and up to the green.
+- **Damaged AI cars pit** at the next caution (always on, offline).
+- **Tire Breakaway** (Snappy, Very Snappy) and **Tire Grip below Stock** (50% to 90%) for cars that let go.
+- **Looks:** grille debris, dirt and brake dust on the cars, and a **Classic** name tag (a glowing balloon with the car number).
+- **All Tracks:** every installed track with every series in single race. On by default; `on = 0` in `H5TrackLoader/all_tracks.txt` turns it off.
+- **Driver Ratings editor 1.2:** new look, a temper for each driver, and one click to give all drivers even skill.
+- The rows in Options > Driving are now sorted under RACE, PIT ROAD, AI DRIVERS, ENGINE, TIRES AND HANDLING and LOOKS.
+
+**Not tried in a race yet:** the career part (friends, rivals and social media), the "after you" tag at long distance, Tire Grip below Stock, and with
+All Tracks: dirt cars on pavement and ARCA or IndyCar on dirt. Copy your career save before the first career race with AI Retaliation:
+the `SaveData` folder in `C:\Users\<you>\NASCAR Heat 5`.
 
 ## What's new in 1.4.1
 
@@ -47,7 +75,7 @@ You need NASCAR Heat 5 on PC and **H5 Core**, the mod loader that starts the plu
 the GitHub download: get it from the [NASCAR Heat Modding Discord](https://discord.gg/nascar-heat-5-modding-1543811899009794070).
 
 1. Close the game.
-2. Download `NH5Enhancements_Heat5_V1.4.1_without_H5Core.zip` from the [releases page](https://github.com/GrackleCrow/NH5Enhancements/releases)
+2. Download `NH5Enhancements_Heat5_V1.5_without_H5Core.zip` from the [releases page](https://github.com/GrackleCrow/NH5Enhancements/releases)
    and unpack it.
 3. Run `install.bat`. It finds the game through Steam and puts the mod in `<game>\Mods\NH5Enhancements_Heat5`. H5 Core puts it in
    place the next time the game starts. You can also use NH5 Mod Manager > Mods Folder... > Add zip..., or copy the folder into
@@ -57,7 +85,7 @@ To update, close the game and run the new `install.bat`. To switch the mod off, 
 To remove it, run `uninstall.bat`. Before removing it, set race lengths, tire wear and draft effect back to one of Heat 5's own choices.
 
 Settings and logs are in `<game>\H5TrackLoader\` (`horsepower.txt`, `field_size.txt`, `pit_speed.txt`, `pit_road.txt`, `driverratings.txt`,
-`qualifying.txt` and a `.log` file per part). The full description of every setting is in [package/README.txt](package/README.txt).
+`qualifying.txt`, `all_tracks.txt`, `rivals.txt` and a `.log` file per part). The full description of every setting is in [package/README.txt](package/README.txt).
 
 ## Build
 

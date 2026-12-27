@@ -3,7 +3,7 @@
 // An H5 Core plugin: <game>\H5TrackLoader\plugins\H5PitSpeed.dll. Options > Driving gets a "Pit Road Speed" row (heading PIT ROAD, end of the list):
 //   Default (the track's own limit), 35 / 45 / 55 / 65 / 75 / 85 / 100 / 125 / 150 mph, No Limit.
 // The choice is saved in <game>\H5TrackLoader\pit_speed.txt (pit_speed = default | <mph> | nolimit) and applies in every session (practice,
-// qualifying, race) from the next time the race screen opens. The row is hooked in here (DrivingRow.cs); only if the Driving screen is not as expected it falls back to Options > Display through the running loader's GfxOptions.
+// qualifying, race) from the next time the race screen opens. The row is hooked in here (Horsepower/DrivingRow.cs); only if the Driving screen is not as expected it falls back to Options > Display through the running loader's GfxOptions.
 // How (the engine facts come from H5AllStarQualifying's no-limit qualifying, tests 1-9, 2026-12-07):
 //   - the HUD number and the AI's pit speed come from CPitInfoProvider (GetPitSpeed / calc_pit_speed) - patched here
 //   - the engine enforces its own limit: a cached value in physimpl.dll (RVA 0x9d9c4, m/s), re-filled on pit entry by the instruction at

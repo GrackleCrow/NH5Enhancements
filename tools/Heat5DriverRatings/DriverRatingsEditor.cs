@@ -1,9 +1,10 @@
-// Heat 5 Driver Ratings 1.0 - change how fast every driver is in NASCAR Heat 5, per track type (Windows: double-click; Linux: mono Heat5DriverRatings.exe).
+// Heat 5 Driver Ratings 1.2 - change how fast, and how short-tempered, every driver is in NASCAR Heat 5, per track type (Windows: double-click; Linux: mono Heat5DriverRatings.exe).
 // It writes <game>/H5TrackLoader/driverratings.txt, which NH5 Enhancements (H5TrackLoader/plugins/NH5Enhancements.dll, an H5 Core plugin) reads when a race starts.
 //   Rating 0-100: 100 = the best driver of that race's field, 0 = the worst. Blank = the game's own rating. One rating per track type:
-//   short tracks / intermediates / superspeedways / road courses / dirt. Driver names come from H5TrackLoader/multiclass_drivers.txt (written by the track loader's
+//   short tracks / intermediates / superspeedways / road courses / dirt. Temper 0-100: 100 = hothead, 0 = very patient (AI Retaliation in NH5 Enhancements 1.5 or
+//   newer); blank = the automatic one, which goes by the driver's name. Driver names come from H5TrackLoader/multiclass_drivers.txt (written by the track loader's
 //   multi-class module) and the game's own ratings from H5TrackLoader/driverratings_roster.txt (written by the plugin: they fill in as you race).
-// Nothing of the game itself is changed. "Turn off" renames driverratings.txt to driverratings.txt.off.
+// "even = on" (the Even skill button): every AI driver equally good, the ratings stay in the file. Nothing of the game itself is changed. "Turn off" renames driverratings.txt to driverratings.txt.off.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -15,9 +16,9 @@ using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Heat 5 Driver Ratings")]
 [assembly: System.Reflection.AssemblyProduct("Heat 5 Driver Ratings")]
-[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.0")]
+[assembly: System.Reflection.AssemblyVersion("1.2.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.2.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.2")]
 
 namespace Heat5DriverRatings
 {
@@ -33,84 +34,295 @@ namespace Heat5DriverRatings
 		};
 		public string Series { get { int i = Id.IndexOf('_'); string k = i > 0 ? Id.Substring(0, i) : Id; string n; return Names.TryGetValue(k, out n) ? n : k; } }
 		public string League, Id, Name, Number;
+		// the list's text: a driver whose name is not known yet is shown from the id ("ar26_alex_malycke" -> "Alex Malycke")
+		public string Shown
+		{
+			get
+			{
+				int i = Id.IndexOf('_');
+				if (Name != Id || i < 0 || i + 1 >= Id.Length) return Name;
+				return string.Join(" ", Id.Substring(i + 1).Split(new[] { '_' }, StringSplitOptions.RemoveEmptyEntries).Select(w => char.ToUpperInvariant(w[0]) + w.Substring(1)).ToArray());
+			}
+		}
 		public string[] Own = { "", "", "", "", "" };   // the game's own rating per track type ("" = not seen yet)
-		public string[] Mine = { "", "", "", "", "" };  // the override ("" = keep)
+		public string[] Mine = { "", "", "", "", "", "" };  // the override ("" = keep); [5] = temper
+
+		// the temper NH5 Enhancements gives a driver by his name when none is set here (AiAnger.Trait in its source: keep both the same)
+		public string AutoTemper
+		{
+			get
+			{
+				string n = (Name ?? "").Trim().ToLowerInvariant();
+				if (n == "" || Name == Id) return "-";
+				unchecked
+				{
+					uint x = 2166136261u + 7919u;
+					foreach (char c in n) x = (x ^ c) * 16777619u;
+					x ^= x >> 16; x *= 0x85ebca6bu; x ^= x >> 13; x *= 0xc2b2ae35u; x ^= x >> 16;
+					return ((int)Math.Round(100.0 - (x % 10000u) / 99.99)).ToString(CultureInfo.InvariantCulture);
+				}
+			}
+		}
 	}
 
 	public class MainForm : Form
 	{
-		static readonly string[] Cols = { "Short tracks", "Intermediates", "Superspeedways", "Road courses", "Dirt" };
-		static readonly string[] Keys = { "short", "intermediate", "superspeedway", "road", "dirt" };
+		static readonly string[] Cols = { "Short tracks", "Intermediates", "Superspeedways", "Road courses", "Dirt", "Temper" };
+		const int FIRST = 3;      // the first rating column of the list
 		readonly List<Row> rows = new List<Row>();
-		readonly TextBox gameBox = new TextBox(), search = new TextBox();
+		readonly TextBox search = new TextBox(), setValue = new TextBox();
 		readonly ComboBox league = new ComboBox();
 		readonly DataGridView grid = new DataGridView();
-		readonly CheckBox[] apply = new CheckBox[5];
-		readonly NumericUpDown setValue = new NumericUpDown();
-		readonly Label status = new Label();
-		bool loading;
+		readonly CheckBox[] apply = new CheckBox[6];
+		readonly Label lblTitle = new Label(), lblGame = new Label(), lblStatus = new Label(), lblCount = new Label();
+		readonly Button btnGame = new Button(), btnReload = new Button(), btnEven = new Button(), btnApply = new Button(), btnClear = new Button(), btnOff = new Button(), btnSave = new Button();
+		string game = "";
+		bool loading, dirty, even, off;
+		bool badEdit;
+		int editRow = -1, editCol = -1, sortCol = -1;
+		bool sortDown;
+		Font bold;
 
-		string LoaderDir { get { return Path.Combine(gameBox.Text, "H5TrackLoader"); } }
+		// 1.2 (tester 2026-12-25): the look of the Heat 5 Music Manager
+		static readonly Color BG = Color.FromArgb(24, 25, 30), PANEL = Color.FromArgb(32, 34, 41), FIELD = Color.FromArgb(44, 47, 56),
+			LINE = Color.FromArgb(58, 61, 72), TEXT = Color.FromArgb(232, 234, 240), DIM = Color.FromArgb(150, 155, 168), FAINT = Color.FromArgb(108, 113, 127),
+			ACCENT = Color.FromArgb(232, 76, 61), WARN = Color.FromArgb(255, 150, 130), GOOD = Color.FromArgb(120, 200, 140);
+
+		// the screen's scale (1.75 at 168 dpi): the layout is drawn at that size
+		float K = 1f;
+		int P(float v) { return (int)Math.Round(v * K); }
+		static readonly bool IsWindows = Environment.OSVersion.Platform == PlatformID.Win32NT;
+
+		// Mono on Linux draws fonts at 96 dpi whatever the screen's scale; Windows (DPI aware) grows points by itself
+		static float s_fontK = -1f;
+		static float FontK
+		{
+			get
+			{
+				if (s_fontK < 0f)
+				{
+					s_fontK = 1f;
+					if (!IsWindows) try { using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) s_fontK = Math.Max(1f, g.DpiX / 96f); } catch (Exception) { }
+				}
+				return s_fontK;
+			}
+		}
+
+		static Font UiFont(float size, FontStyle st = FontStyle.Regular)
+		{
+			size *= FontK;
+			foreach (string f in new[] { "Segoe UI", "Noto Sans", "DejaVu Sans" })
+			{
+				try { var font = new Font(f, size, st); if (font.Name == f) return font; font.Dispose(); } catch (Exception) { }
+			}
+			return new Font(FontFamily.GenericSansSerif, size, st);
+		}
+
+		static void Flat(Button b, bool primary)
+		{
+			b.FlatStyle = FlatStyle.Flat;
+			b.FlatAppearance.BorderSize = primary ? 0 : 1;
+			b.FlatAppearance.BorderColor = LINE;
+			b.FlatAppearance.MouseOverBackColor = primary ? Color.FromArgb(245, 100, 85) : Color.FromArgb(56, 60, 70);
+			b.FlatAppearance.MouseDownBackColor = primary ? Color.FromArgb(200, 60, 48) : Color.FromArgb(66, 70, 82);
+			b.BackColor = primary ? ACCENT : FIELD;
+			b.ForeColor = Color.White;
+			b.Cursor = Cursors.Hand;
+			b.UseVisualStyleBackColor = false;
+		}
+
+		string LoaderDir { get { return game == "" ? Path.Combine(Path.GetTempPath(), "no-heat5-folder") : Path.Combine(game, "H5TrackLoader"); } }
 
 		public MainForm()
 		{
 			Text = "Heat 5 Driver Ratings";
-			Width = 1080; Height = 720; MinimumSize = new Size(900, 520);
-			Label gl = new Label { Text = "Heat 5 folder:", Left = 10, Top = 14, Width = 90 };
-			gameBox.SetBounds(100, 10, 600, 24);
-			Button browse = new Button { Text = "Browse...", Left = 706, Top = 9, Width = 80 };
-			browse.Click += (s, e) => { using (FolderBrowserDialog d = new FolderBrowserDialog()) { if (d.ShowDialog() == DialogResult.OK) { gameBox.Text = d.SelectedPath; Reload(); } } };
-			Button reload = new Button { Text = "Reload", Left = 792, Top = 9, Width = 70 };
-			reload.Click += (s, e) => Reload();
+			Size = new Size(1100, 740);
+			MinimumSize = new Size(1060, 560);
+			StartPosition = FormStartPosition.CenterScreen;
+			BackColor = BG; ForeColor = TEXT;
+			Font = UiFont(9.75f); bold = UiFont(9.75f, FontStyle.Bold);
+			try { using (Graphics g = CreateGraphics()) K = Math.Max(1f, g.DpiX / 96f); } catch (Exception) { }
 
-			Label fl = new Label { Text = "Series:", Left = 10, Top = 48, Width = 50 };
-			league.SetBounds(62, 44, 170, 24); league.DropDownStyle = ComboBoxStyle.DropDownList;
+			// header: title, game folder, what is going on; buttons on the right
+			var top = new Panel { Dock = DockStyle.Top, Height = 92, BackColor = PANEL };
+			top.Paint += (s, e) => { using (var p = new Pen(ACCENT, 3)) e.Graphics.DrawLine(p, 0, top.Height - 2, top.Width, top.Height - 2); };
+			lblTitle.Text = "Heat 5 Driver Ratings"; lblTitle.Font = UiFont(17f, FontStyle.Bold); lblTitle.AutoSize = true; lblTitle.Location = new Point(18, 10);
+			lblGame.ForeColor = DIM; lblGame.SetBounds(20, 43, 700, 21); lblGame.UseMnemonic = false;
+			lblStatus.SetBounds(20, 64, 700, 21); lblStatus.UseMnemonic = false;
+			btnGame.Text = "Game folder..."; btnGame.SetBounds(940, 14, 140, 30); btnGame.Click += (s, e) => PickGame();
+			btnReload.Text = "Reload"; btnReload.SetBounds(840, 14, 90, 30); btnReload.Click += (s, e) => { if (KeepChanges()) Reload(); };
+			top.Controls.AddRange(new Control[] { lblTitle, lblGame, lblStatus, btnGame, btnReload });
+
+			// series, search, and the Even skill switch
+			var bar = new Panel { Dock = DockStyle.Top, Height = 58, BackColor = BG };
+			league.SetBounds(18, 16, 210, 26); league.DropDownStyle = ComboBoxStyle.DropDownList; league.FlatStyle = FlatStyle.Flat; league.BackColor = FIELD; league.ForeColor = TEXT;
 			league.SelectedIndexChanged += (s, e) => Fill();
-			Label sl = new Label { Text = "Find:", Left = 246, Top = 48, Width = 40 };
-			search.SetBounds(288, 44, 200, 24); search.TextChanged += (s, e) => Fill();
+			var find = new Label { Text = "Find", AutoSize = true, ForeColor = DIM, Location = new Point(244, 20) };
+			search.SetBounds(282, 16, 190, 26); search.TextChanged += (s, e) => Fill();
+			lblCount.AutoSize = true; lblCount.ForeColor = DIM; lblCount.Location = new Point(486, 20);
+			btnEven.SetBounds(880, 12, 200, 34); btnEven.Font = bold; btnEven.Click += (s, e) => ToggleEven();
+			bar.Controls.AddRange(new Control[] { league, find, search, lblCount, btnEven });
 
-			grid.SetBounds(10, 80, 1050, 480);
-			grid.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-			grid.AllowUserToAddRows = false; grid.AllowUserToDeleteRows = false; grid.RowHeadersVisible = false;
-			grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect; grid.MultiSelect = true;
-			grid.BackgroundColor = SystemColors.Window;
-			grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "name", HeaderText = "Driver", Width = 190, ReadOnly = true, SortMode = DataGridViewColumnSortMode.Automatic });
-			grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "num", HeaderText = "#", Width = 40, ReadOnly = true });
-			grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "lg", HeaderText = "Series", Width = 120, ReadOnly = true });
-			grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "id", HeaderText = "Persona id", Width = 190, ReadOnly = true });
-			for (int i = 0; i < 5; i++) grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "c" + i, HeaderText = Cols[i], Width = 95 });
-			grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "own", HeaderText = "Game's own (short / int. / super / road / dirt)", Width = 260, ReadOnly = true });
+			grid.Dock = DockStyle.Fill;
+			grid.BackgroundColor = BG; grid.BorderStyle = BorderStyle.None; grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal; grid.GridColor = Color.FromArgb(38, 40, 48);
+			grid.RowHeadersVisible = false; grid.AllowUserToAddRows = grid.AllowUserToDeleteRows = grid.AllowUserToResizeRows = false;
+			grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect; grid.MultiSelect = true; grid.AutoGenerateColumns = false;
+			grid.EnableHeadersVisualStyles = false; grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
+			grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+			grid.ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle { BackColor = PANEL, ForeColor = DIM, SelectionBackColor = PANEL, SelectionForeColor = DIM, Font = UiFont(9f, FontStyle.Bold), Padding = new Padding(6, 0, 0, 0), Alignment = DataGridViewContentAlignment.MiddleLeft };
+			grid.DefaultCellStyle = new DataGridViewCellStyle { BackColor = BG, ForeColor = TEXT, SelectionBackColor = Color.FromArgb(74, 38, 40), SelectionForeColor = Color.White, Font = Font, Padding = new Padding(6, 0, 6, 0), Alignment = DataGridViewContentAlignment.MiddleLeft, WrapMode = DataGridViewTriState.False };
+			grid.AlternatingRowsDefaultCellStyle = new DataGridViewCellStyle { BackColor = Color.FromArgb(28, 29, 35) };
+			grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "name", HeaderText = "Driver", ReadOnly = true, DefaultCellStyle = new DataGridViewCellStyle { Padding = new Padding(18, 0, 6, 0) } });
+			grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "num", HeaderText = "#", ReadOnly = true });
+			grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "lg", HeaderText = "Series", ReadOnly = true });
+			for (int i = 0; i < 6; i++)
+				grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "c" + i, HeaderText = Cols[i], ToolTipText = i == 5 ? "0 = very patient, 100 = hothead. Used by AI Retaliation in NH5 Enhancements 1.5 or newer. Grey = automatic." : "0 = slowest, 100 = fastest of the field. Grey = the game's own rating." });
+			grid.CellBeginEdit += (s, e) => { editRow = e.RowIndex; editCol = e.ColumnIndex; };
 			grid.CellEndEdit += OnEdit;
+			grid.CellFormatting += OnFormat;
+			// sorted here, not by the grid: Mono moves the rows while it sorts them
+			foreach (DataGridViewColumn c in grid.Columns) c.SortMode = DataGridViewColumnSortMode.Programmatic;
+			grid.ColumnHeaderMouseClick += (s, e) => { if (e.Button == MouseButtons.Left) SortBy(e.ColumnIndex); };
+			grid.SelectionChanged += (s, e) => { if (!loading) Count(); };
+			grid.DataError += (s, e) => { e.ThrowException = false; };
+			grid.KeyDown += (s, e) => { if (e.KeyCode == Keys.Delete) { SetSelected(""); e.Handled = true; } };
 
-			GroupBox set = new GroupBox { Text = "Set the selected drivers", Left = 10, Top = 568, Width = 640, Height = 70, Anchor = AnchorStyles.Bottom | AnchorStyles.Left };
-			setValue.SetBounds(12, 28, 60, 24); setValue.Minimum = 0; setValue.Maximum = 100; setValue.Value = 80;
-			set.Controls.Add(setValue);
-			int x = 82;
-			for (int i = 0; i < 5; i++)
+			// the selected drivers, and saving
+			var edit = new Panel { Dock = DockStyle.Bottom, Height = 112, BackColor = PANEL };
+			edit.Paint += (s, e) => { using (var p = new Pen(LINE)) e.Graphics.DrawLine(p, 0, 0, edit.Width, 0); };
+			edit.Controls.Add(new Label { Text = "SET THE SELECTED DRIVERS  (0 - 100)", AutoSize = true, ForeColor = DIM, Location = new Point(18, 12) });
+			setValue.SetBounds(18, 40, 60, 26); setValue.Text = "80"; setValue.MaxLength = 3;
+			foreach (TextBox t in new[] { search, setValue }) { t.BackColor = FIELD; t.ForeColor = TEXT; t.BorderStyle = BorderStyle.FixedSingle; }
+			int[] xs = { 94, 206, 326, 462, 582, 650 };
+			for (int i = 0; i < 6; i++) { apply[i] = new CheckBox { Text = Cols[i], AutoSize = true, ForeColor = TEXT, Checked = i < 5, Location = new Point(xs[i], 42) }; edit.Controls.Add(apply[i]); }
+			btnApply.Text = "Apply"; btnApply.SetBounds(750, 37, 90, 30); btnApply.Click += (s, e) => ApplyValue();
+			btnClear.Text = "Clear"; btnClear.SetBounds(848, 37, 90, 30); btnClear.Click += (s, e) => SetSelected("");
+			edit.Controls.Add(new Label { Text = "Double-click a number to change one driver. Grey = the game's own rating, or the automatic temper.", AutoSize = true, ForeColor = FAINT, Location = new Point(18, 80), UseMnemonic = false });
+			btnOff.Text = "Turn all off"; btnOff.SetBounds(850, 72, 110, 32); btnOff.Click += (s, e) => TurnOff();
+			btnSave.Text = "Save"; btnSave.SetBounds(970, 72, 110, 32); btnSave.Font = bold; btnSave.Click += (s, e) => Save();
+			edit.Controls.AddRange(new Control[] { setValue, btnApply, btnClear, btnOff, btnSave });
+			foreach (Button b in new[] { btnGame, btnReload, btnApply, btnClear, btnOff, btnEven }) Flat(b, false);
+			Flat(btnSave, true);
+			var tip = new ToolTip();
+			tip.SetToolTip(btnEven, "Every AI driver gets the same skill, in every series and on every track. Your ratings are kept for when you turn it off.");
+			tip.SetToolTip(btnOff, "The game uses its own ratings again and tempers are automatic. Save turns yours back on.");
+			tip.SetToolTip(btnClear, "Back to the game's own for the ticked columns (or press Delete)");
+
+			Controls.Add(grid); Controls.Add(edit); Controls.Add(bar); Controls.Add(top);
+			// right-hand buttons placed from the panels' real width (anchors set before docking pushed them off-screen under Mono)
+			EventHandler place = (s, e) =>
 			{
-				apply[i] = new CheckBox { Text = Cols[i], Left = x, Top = 28, Width = i == 2 ? 112 : 96, Checked = true };
-				set.Controls.Add(apply[i]); x += apply[i].Width;
+				int cx = setValue.Right + P(16);
+				foreach (CheckBox a in apply) { a.Left = cx; cx = a.Right + P(12); }
+				btnApply.Left = cx + P(4); btnClear.Left = btnApply.Right + P(8);
+				btnGame.Left = top.ClientSize.Width - btnGame.Width - P(18);
+				btnReload.Left = btnGame.Left - btnReload.Width - P(10);
+				lblGame.Width = Math.Max(P(200), btnReload.Left - P(32));
+				lblStatus.Width = Math.Max(P(200), top.ClientSize.Width - P(40));
+				btnEven.Left = bar.ClientSize.Width - btnEven.Width - P(18);
+				btnSave.Left = edit.ClientSize.Width - btnSave.Width - P(18);
+				btnOff.Left = btnSave.Left - btnOff.Width - P(10);
+				int w = grid.ClientSize.Width - SystemInformation.VerticalScrollBarWidth - 2, used = P(50) + P(130) + P(100) + 3 * P(122) + P(136) + P(80);
+				int[] cw = { Math.Max(P(150), w - used), P(50), P(130), P(122), P(122), P(136), P(122), P(80), P(100) };
+				for (int i = 0; i < cw.Length; i++) grid.Columns[i].Width = cw[i];
+			};
+			foreach (Control c in new Control[] { top, bar, edit, grid }) c.Resize += place;
+			Load += place;
+			FormClosing += (s, e) => { if (!KeepChanges()) e.Cancel = true; };
+			// everything above is in 96-dpi pixels: grown to the screen's scale (fonts are in points and grow by themselves)
+			if (K > 1.01f)
+			{
+				foreach (Control c in new Control[] { top, bar, edit })
+				{
+					c.Height = P(c.Height);
+					foreach (Control x in c.Controls)
+						if (x is CheckBox || (x is Label && ((Label)x).AutoSize)) x.Location = new Point(P(x.Left), P(x.Top));
+						else x.SetBounds(P(x.Left), P(x.Top), P(x.Width), P(x.Height));
+				}
+				Rectangle wa = Screen.PrimaryScreen.WorkingArea;
+				MinimumSize = new Size(Math.Min(P(1060), wa.Width), Math.Min(P(560), wa.Height));
+				Size = new Size(Math.Min(P(1100), wa.Width), Math.Min(P(740), wa.Height));
 			}
-			Button go = new Button { Text = "Apply", Left = x + 6, Top = 26, Width = 60 };
-			go.Click += (s, e) => { foreach (Row r in Selected()) for (int i = 0; i < 5; i++) if (apply[i].Checked) r.Mine[i] = ((int)setValue.Value).ToString(CultureInfo.InvariantCulture); Fill(); };
-			set.Controls.Add(go);
-			Button clear = new Button { Text = "Clear selected", Left = 664, Top = 586, Width = 110, Anchor = AnchorStyles.Bottom | AnchorStyles.Left };
-			clear.Click += (s, e) => { foreach (Row r in Selected()) for (int i = 0; i < 5; i++) if (apply[i].Checked) r.Mine[i] = ""; Fill(); };
-			Button save = new Button { Text = "Save", Left = 790, Top = 586, Width = 90, Anchor = AnchorStyles.Bottom | AnchorStyles.Left };
-			save.Click += (s, e) => Save(false);
-			Button off = new Button { Text = "Turn off", Left = 886, Top = 586, Width = 90, Anchor = AnchorStyles.Bottom | AnchorStyles.Left };
-			off.Click += (s, e) => Save(true);
-			status.SetBounds(10, 646, 1050, 36); status.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-
-			Controls.AddRange(new Control[] { gl, gameBox, browse, reload, fl, league, sl, search, grid, set, clear, save, off, status });
-			gameBox.Text = FindGame();
+			grid.RowTemplate.Height = P(30);
+			grid.ColumnHeadersHeight = P(34);
+			game = FindGame();
 			Reload();
 		}
 
-		IEnumerable<Row> Selected()
+		IEnumerable<Row> Selected() { foreach (DataGridViewRow gr in grid.SelectedRows) if (gr.Tag is Row) yield return (Row)gr.Tag; }
+
+		void Say(string text, Color c) { lblStatus.Text = text; lblStatus.ForeColor = c; }
+
+		void Dirty() { dirty = true; Say("Changes not saved yet.", WARN); }
+
+		// asks about unsaved changes; false = the user wants to stay
+		bool KeepChanges()
 		{
-			foreach (DataGridViewRow gr in grid.SelectedRows) if (gr.Tag is Row) yield return (Row)gr.Tag;
+			grid.EndEdit();      // a number still being typed counts too
+			if (!dirty) return true;
+			DialogResult r = MessageBox.Show(this, "Save your changes?", Text, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+			return r == DialogResult.No || (r == DialogResult.Yes && Save());
 		}
+
+		void PickGame()
+		{
+			if (!KeepChanges()) return;
+			using (FolderBrowserDialog d = new FolderBrowserDialog { Description = "Pick the NASCAR Heat 5 folder" })
+				if (d.ShowDialog(this) == DialogResult.OK) { game = d.SelectedPath; Reload(); }
+		}
+
+		void ApplyValue()
+		{
+			int v;
+			if (!int.TryParse(setValue.Text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out v) || v < 0 || v > 100) { Say("Type a number from 0 to 100.", WARN); setValue.Focus(); return; }
+			SetSelected(v.ToString(CultureInfo.InvariantCulture));
+		}
+
+		void SetSelected(string v)
+		{
+			int n = 0;
+			foreach (DataGridViewRow gr in grid.SelectedRows)
+			{
+				Row r = gr.Tag as Row;
+				if (r == null) continue;
+				for (int i = 0; i < 6; i++) if (apply[i].Checked) { r.Mine[i] = v; gr.Cells[FIRST + i].Value = v; }
+				n++;
+			}
+			if (n == 0) { Say("Select one or more drivers in the list first.", WARN); return; }
+			if (!apply.Any(a => a.Checked)) { Say("Tick at least one column first.", WARN); return; }
+			Dirty();
+		}
+
+		void Count() { lblCount.Text = grid.Rows.Count + " drivers" + (grid.SelectedRows.Count > 1 ? ", " + grid.SelectedRows.Count + " selected" : ""); }
+
+		void ShowEven()
+		{
+			bool on = even && !off;
+			btnEven.Text = on ? "Even skill: ON" : "Even skill: off";
+			Flat(btnEven, on);
+			grid.Invalidate();
+		}
+
+		// one click: on or off, and saved at once
+		void ToggleEven()
+		{
+			bool was = even;
+			even = off || !even;      // everything turned off: one click still means "on"
+			if (!Save()) { even = was; return; }
+			ShowEven();
+			Say(even ? "Even skill is on and saved: every AI driver is equally good from the next race on. Your ratings are kept." : "Even skill is off and saved: the ratings in the list count again from the next race on.", GOOD);
+		}
+
+		// the user's own file: unreadable must not look like an empty one, or Save would wipe it
+		bool unread;
+		string[] Mine(string f)
+		{
+			try { return File.ReadAllLines(f); }
+			catch (Exception ex) { unread = true; MessageBox.Show(this, "Your ratings could not be read: " + ex.Message + "\nClick Reload to try again; saving is blocked until then.", Text); return new string[0]; }
+		}
+
+		// a file that cannot be read counts as empty: the window must open anyway
+		static string[] Lines(string f) { try { return File.ReadAllLines(f); } catch (Exception) { return new string[0]; } }
 
 		static string FindGame()
 		{
@@ -121,7 +333,7 @@ namespace Heat5DriverRatings
 			{
 				string vdf = Path.Combine(root, "steamapps/libraryfolders.vdf");
 				if (!File.Exists(vdf)) continue;
-				foreach (string l in File.ReadAllLines(vdf))
+				foreach (string l in Lines(vdf))
 				{
 					string s = l.Trim();
 					if (s.StartsWith("\"path\"")) { string[] q = s.Split('"'); if (q.Length > 3) libs.Add(q[3].Replace("\\\\", "\\")); }
@@ -131,13 +343,15 @@ namespace Heat5DriverRatings
 			return "";
 		}
 
+		static bool IsOn(string v) { v = v.Trim().ToLowerInvariant(); return v == "on" || v == "yes" || v == "true" || v == "1"; }
+
 		void Reload()
 		{
-			rows.Clear();
+			grid.EndEdit(); rows.Clear(); dirty = false; even = false; unread = false;
 			Dictionary<string, Row> byId = new Dictionary<string, Row>(StringComparer.OrdinalIgnoreCase);
 			string f = Path.Combine(LoaderDir, "multiclass_drivers.txt");
 			if (File.Exists(f))
-				foreach (string l in File.ReadAllLines(f))
+				foreach (string l in Lines(f))
 				{
 					string[] p = l.Split('|');
 					if (l.StartsWith("#") || p.Length < 4) continue;
@@ -147,7 +361,7 @@ namespace Heat5DriverRatings
 			string ro = Path.Combine(LoaderDir, "driverratings_roster.txt");
 			int seen = 0;
 			if (File.Exists(ro))
-				foreach (string l in File.ReadAllLines(ro))
+				foreach (string l in Lines(ro))
 				{
 					string[] p = l.Split('|');
 					if (l.StartsWith("#") || p.Length < 6) continue;
@@ -165,7 +379,7 @@ namespace Heat5DriverRatings
 			List<string> indyFiles = new List<string> { Path.Combine(LoaderDir, "indycar", "indycar_roster.txt") };
 			try
 			{
-				string mods = Path.Combine(gameBox.Text, "Mods");
+				string mods = Path.Combine(game, "Mods");
 				if (Directory.Exists(mods))
 					foreach (string m in Directory.GetDirectories(mods))
 					{
@@ -179,7 +393,7 @@ namespace Heat5DriverRatings
 			{
 				if (!File.Exists(inf)) continue;
 				List<string[]> ps = new List<string[]>();
-				foreach (string l in File.ReadAllLines(inf))
+				foreach (string l in Lines(inf))
 				{
 					string[] p = l.Split('|');
 					int rk;
@@ -196,18 +410,22 @@ namespace Heat5DriverRatings
 				}
 			}
 			string cf = Path.Combine(LoaderDir, "driverratings.txt");
+			off = !File.Exists(cf) && File.Exists(cf + ".off");
+			if (off) cf += ".off";      // turned off: still shown, Save turns them on again
 			int mine = 0;
 			if (File.Exists(cf))
-				foreach (string raw in File.ReadAllLines(cf))
+				foreach (string raw in Mine(cf))
 				{
 					string line = raw.Split('#')[0].Trim();
 					int eq = line.IndexOf('=');
 					if (eq <= 0) continue;
 					string id = line.Substring(0, eq).Trim();
 					string[] v = line.Substring(eq + 1).Split(',');
+					if (id.Equals("even", StringComparison.OrdinalIgnoreCase)) { even = IsOn(line.Substring(eq + 1)); continue; }
 					Row r;
 					if (!byId.TryGetValue(id, out r)) { r = new Row { League = "?", Id = id, Name = id, Number = "" }; rows.Add(r); byId[id] = r; }
-					for (int i = 0; i < 5; i++)
+					r.Mine[5] = "";
+					for (int i = 0; i < (v.Length == 1 ? 5 : 6); i++)      // a single number: the speed on all track types
 					{
 						string s = (v.Length == 1 ? v[0] : (i < v.Length ? v[i] : "")).Trim();
 						r.Mine[i] = (s == "-" ? "" : s);
@@ -215,56 +433,138 @@ namespace Heat5DriverRatings
 					mine++;
 				}
 			loading = true;
-			league.Items.Clear(); league.Items.Add("All");
+			league.Items.Clear(); league.Items.Add("All series");
 			foreach (string lg in rows.Select(r => r.Series).Distinct().OrderBy(x => x)) league.Items.Add(lg);
 			league.SelectedIndex = 0;
 			loading = false;
 			Fill();
-			status.Text = rows.Count == 0
-				? "No driver list yet: start the game once, open a race setup, close the game, then press Reload (the track loader writes multiclass_drivers.txt)."
-				: rows.Count + " drivers, " + mine + " with your ratings, the game's own rating known for " + seen + " (it fills in as you race with NH5 Enhancements installed). Blank = the game's own. Click Save, then start the game.";
+			ShowEven();
+			lblGame.Text = game == "" ? "NASCAR Heat 5 was not found: click Game folder..." : game;
+			if (rows.Count == 0) Say("No drivers yet: start the game once, open a race setup, close the game, then click Reload.", WARN);
+			else if (off) Say("Turned off: the game uses its own ratings. Click Save to turn yours back on.", WARN);
+			else Say(mine == 0 ? "No ratings of your own yet." : mine + (mine == 1 ? " driver has" : " drivers have") + " a rating or temper of yours.", DIM);
 		}
 
 		void Fill()
 		{
 			if (loading) return;
+			grid.EndEdit();
+			loading = true;
 			grid.Rows.Clear();
 			string q = search.Text.Trim().ToLowerInvariant();
-			string lg = league.SelectedItem == null ? "All" : league.SelectedItem.ToString();
-			foreach (Row r in rows.OrderBy(x => x.Series).ThenBy(x => x.Name))
+			string lg = league.SelectedItem == null ? "All series" : league.SelectedItem.ToString();
+			List<DataGridViewRow> add = new List<DataGridViewRow>();
+			foreach (Row r in Sorted())
 			{
-				if (lg != "All" && r.Series != lg) continue;
-				if (q.Length > 0 && !(r.Name + " " + r.Id + " " + r.Number).ToLowerInvariant().Contains(q)) continue;
-				int ix = grid.Rows.Add(r.Name, r.Number, r.Series, r.Id, r.Mine[0], r.Mine[1], r.Mine[2], r.Mine[3], r.Mine[4], string.Join(" / ", r.Own.Select(s => s == "" ? "-" : s).ToArray()));
-				grid.Rows[ix].Tag = r;
+				if (lg != "All series" && r.Series != lg) continue;
+				if (q.Length > 0 && !(r.Shown + " " + r.Id + " " + r.Number).ToLowerInvariant().Contains(q)) continue;
+				DataGridViewRow gr = (DataGridViewRow)grid.RowTemplate.Clone();
+				gr.CreateCells(grid, r.Shown, r.Number, r.Series, r.Mine[0], r.Mine[1], r.Mine[2], r.Mine[3], r.Mine[4], r.Mine[5]);
+				gr.Cells[0].ToolTipText = r.Id;
+				gr.Tag = r;
+				add.Add(gr);
 			}
+			grid.Rows.AddRange(add.ToArray());
+			grid.ClearSelection();
+			loading = false;
+			Count();
 		}
+
+		// what a cell stands for when nothing is set: the game's own rating, the automatic temper
+		static string Own(Row r, int i) { return i == 5 ? r.AutoTemper : r.Own[i] == "" ? "-" : r.Own[i]; }
+
+		void OnFormat(object sender, DataGridViewCellFormattingEventArgs e)
+		{
+			if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
+			if (e.ColumnIndex < FIRST)
+			{
+				// Mono draws "&" as a shortcut mark: doubled there
+				string v = e.Value as string;
+				if (!IsWindows && v != null && v.Contains("&")) { e.Value = v.Replace("&", "&&"); e.FormattingApplied = true; }
+				if (e.ColumnIndex > 0) e.CellStyle.ForeColor = DIM;
+				return;
+			}
+			if (e.RowIndex == editRow && e.ColumnIndex == editCol) return;      // being typed in: only what is really set
+			Row r = grid.Rows[e.RowIndex].Tag as Row;
+			if (r == null) return;
+			int i = e.ColumnIndex - FIRST;
+			bool set = r.Mine[i] != "";
+			e.Value = set ? r.Mine[i] : Own(r, i); e.FormattingApplied = true;
+			if (set) e.CellStyle.Font = bold;
+			Color c = !set || (off || (even && i < 5)) ? FAINT : Color.White;
+			e.CellStyle.ForeColor = c; e.CellStyle.SelectionForeColor = set ? Color.White : DIM;
+		}
+
+		// a header click: numbers from high to low first, names from A to Z; again = the other way round
+		void SortBy(int col)
+		{
+			sortDown = col == sortCol ? !sortDown : col >= FIRST;
+			sortCol = col;
+			foreach (DataGridViewColumn c in grid.Columns) c.HeaderCell.SortGlyphDirection = c.Index != col ? SortOrder.None : sortDown ? SortOrder.Descending : SortOrder.Ascending;
+			Fill();
+		}
+
+		IEnumerable<Row> Sorted()
+		{
+			IOrderedEnumerable<Row> o;
+			int i = sortCol - FIRST;
+			if (sortCol == 1 || i >= 0)
+			{
+				Func<Row, int> key = r => i < 0 ? Num(r.Number) : Num(r.Mine[i] != "" ? r.Mine[i] : Own(r, i));
+				o = sortDown ? rows.OrderByDescending(key) : rows.OrderBy(key);
+			}
+			else if (sortCol == 0) return sortDown ? rows.OrderByDescending(x => x.Shown) : rows.OrderBy(x => x.Shown);
+			else o = sortDown ? rows.OrderByDescending(x => x.Series) : rows.OrderBy(x => x.Series);
+			return o.ThenBy(x => x.Shown);
+		}
+
+		static int Num(string s) { int v; return int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out v) ? v : -1; }
 
 		void OnEdit(object sender, DataGridViewCellEventArgs e)
 		{
-			if (e.RowIndex < 0 || e.ColumnIndex < 4 || e.ColumnIndex > 8) return;
+			editRow = editCol = -1; badEdit = false;
+			if (e.RowIndex < 0 || e.ColumnIndex < FIRST || e.ColumnIndex > FIRST + 5) return;
+			DataGridViewCell cell = grid.Rows[e.RowIndex].Cells[e.ColumnIndex];
 			Row r = grid.Rows[e.RowIndex].Tag as Row;
 			if (r == null) return;
-			string s = Convert.ToString(grid.Rows[e.RowIndex].Cells[e.ColumnIndex].Value ?? "").Trim();
-			int v;
-			if (s.Length > 0 && !(int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out v) && v >= 0 && v <= 100)) s = "";
-			r.Mine[e.ColumnIndex - 4] = s;
-			grid.Rows[e.RowIndex].Cells[e.ColumnIndex].Value = s;
+			int i = e.ColumnIndex - FIRST, v;
+			string s = Convert.ToString(cell.Value ?? "").Trim();
+			if (s.Length > 0)
+			{
+				if (!int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out v) || v < 0 || v > 100) { cell.Value = r.Mine[i]; badEdit = true; Say("Only a number from 0 to 100, or empty for the game's own.", WARN); return; }
+				s = v.ToString(CultureInfo.InvariantCulture);
+			}
+			cell.Value = s;
+			if (s == r.Mine[i]) return;
+			r.Mine[i] = s;
+			Dirty();
 		}
 
-		void Save(bool turnOff)
+		void TurnOff()
 		{
+			if (!KeepChanges()) return;
 			try
 			{
 				string f = Path.Combine(LoaderDir, "driverratings.txt");
-				if (!Directory.Exists(LoaderDir)) { MessageBox.Show("Heat 5's H5TrackLoader folder was not found: pick the Heat 5 folder first.", Text); return; }
-				if (turnOff)
-				{
-					if (File.Exists(f)) { File.Delete(f + ".off"); File.Move(f, f + ".off"); }
-					status.Text = "Turned off (driverratings.txt.off): the game uses its own ratings. Save turns it back on.";
-					return;
-				}
-				StringBuilder sb = new StringBuilder("# Heat 5 Driver Ratings: persona id = rating 0-100 (100 = best of the field) for all track types, or short,intermediate,superspeedway,road,dirt ('-' = the game's own)\n");
+				if (File.Exists(f)) { File.Delete(f + ".off"); File.Move(f, f + ".off"); }
+				Reload();
+				if (!off) Say("Nothing to turn off: the game already uses its own ratings.", DIM);
+			}
+			catch (Exception ex) { MessageBox.Show(this, "Could not turn it off: " + ex.Message, Text); }
+		}
+
+		bool Save()
+		{
+			badEdit = false;
+			grid.EndEdit();
+			if (badEdit) return false;      // a wrong number was just typed: the message says so
+			if (unread) { Say("Your ratings file could not be read: click Reload first.", WARN); return false; }
+			try
+			{
+				string f = Path.Combine(LoaderDir, "driverratings.txt");
+				if (game == "" || !Directory.Exists(LoaderDir)) { MessageBox.Show(this, "Heat 5's H5TrackLoader folder was not found: pick the Heat 5 folder first.", Text); return false; }
+				StringBuilder sb = new StringBuilder("# Heat 5 Driver Ratings: persona id = rating 0-100 (100 = best of the field) for all track types, or short,intermediate,superspeedway,road,dirt,temper ('-' = the game's own; temper 0 = patient, 100 = hothead)\n");
+				if (even) sb.Append("even = on    # every AI driver equally good (NH5 Enhancements 1.5 or newer); the ratings below count again when this line is gone\n");
 				int n = 0;
 				foreach (Row r in rows.OrderBy(x => x.Id))
 				{
@@ -272,17 +572,27 @@ namespace Heat5DriverRatings
 					sb.Append(r.Id).Append(" = ").Append(string.Join(",", r.Mine.Select(s => s == "" ? "-" : s).ToArray())).Append("  # ").Append(r.Name).Append('\n');
 					n++;
 				}
-				File.WriteAllText(f, sb.ToString());
-				if (File.Exists(f + ".off")) File.Delete(f + ".off");
-				status.Text = "Saved " + n + " drivers to " + f + ". Start the game (NH5 Enhancements must be installed, nothing else is needed).";
+				// written beside it first, so a full disk or a crash never leaves half a file
+				File.WriteAllText(f + ".tmp", sb.ToString());
+				if (File.Exists(f)) File.Replace(f + ".tmp", f, null); else File.Move(f + ".tmp", f);
+				try { if (File.Exists(f + ".off")) File.Delete(f + ".off"); } catch (Exception) { }
+				dirty = false; off = false;
+				ShowEven();
+				Say("Saved: " + n + (n == 1 ? " driver" : " drivers") + " with your ratings" + (even ? ", Even skill on" : "") + ". It counts from the next race on.", GOOD);
+				return true;
 			}
-			catch (Exception ex) { MessageBox.Show("Could not save: " + ex.Message, Text); }
+			catch (Exception ex) { MessageBox.Show(this, "Could not save: " + ex.Message, Text); return false; }
 		}
+
+		[System.Runtime.InteropServices.DllImport("user32.dll")]
+		static extern bool SetProcessDPIAware();
 
 		[STAThread]
 		static void Main()
 		{
+			if (IsWindows) try { SetProcessDPIAware(); } catch (Exception) { }      // drawn at the screen's real size, not stretched (blurry)
 			Application.EnableVisualStyles();
+			Application.SetCompatibleTextRenderingDefault(false);
 			Application.Run(new MainForm());
 		}
 	}

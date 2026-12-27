@@ -1,6 +1,7 @@
 // Pit Road Driving - the pit limit above the speedometer (2026-12-22, tester).
 // The game has two speed displays (VSSpeedometer): the dial for outside views and the small box for in-car views. Each gets one text of its own, made with the font, material and
 // style of its speed number, as a child of the display - so it shows, hides and fades with it. Seen only while you drive pit road; red from the speed that brings the penalty.
+// 2026-12-25 the same text shows the pace speed while the field is lined up for a restart ("RESTART 30 MPH"), red from 5 mph over it.
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -13,12 +14,28 @@ namespace H5PitRoad
 	public static class PitLimitLabel
 	{
 		private const string Name = "H5PitLimit";
-		private class Item { public VSSpeedometer owner; public TextMeshProUGUI text; public Color normal; public int shown = -1; public bool red; }
+		private class Item { public VSSpeedometer owner; public TextMeshProUGUI text; public RivalCard card; public AfterYouLines lines; public Color normal; public int shown = int.MinValue; public bool red; }
 		private static readonly List<Item> s_items = new List<Item>();
 		private static readonly Color Over = new Color(1f, 0.25f, 0.2f, 1f);
 		private static FieldInfo f_root, f_viewport;
 		private static int s_errors;
-		private static bool s_visible;
+		private static bool s_visible, s_told;
+		internal static TMP_FontAsset Font;                                       // of the speed number
+		private const float NOTICE = 6f;
+		private static int s_noticeCar = -1, s_noticeId; private static float s_noticeEnd, s_noticeStart;
+
+		// the rival card in the same place for 6 s, when nothing else is shown there (RivalTags)
+		internal static void Notice(int car)
+		{
+			float age;
+			if (Showing(out age) != car) s_noticeStart = Time.time;      // the same driver again: the card stays and only gets the new score
+			s_noticeCar = car; s_noticeEnd = Time.time + NOTICE; s_noticeId++;
+		}
+		// the card stays at least this much longer
+		internal static void Hold(float seconds) { if (s_noticeCar >= 0 && s_noticeEnd > Time.time) s_noticeEnd = Math.Max(s_noticeEnd, Time.time + Math.Min(seconds, NOTICE)); }
+		internal static void ClearNotice() { s_noticeCar = -1; }
+		// the car whose card is up now, -1 = none
+		internal static int Showing(out float age) { age = Time.time - s_noticeStart; float left = s_noticeEnd - Time.time; return s_noticeCar >= 0 && left > 0f && left <= NOTICE ? s_noticeCar : -1; }
 
 		public static void Install(Harmony h)
 		{
@@ -52,7 +69,7 @@ namespace H5PitRoad
 				r.anchoredPosition = inCar ? new Vector2(0f, 66f) : new Vector2(-120f, 246f);      // the dial is 240 wide and 240 high, in the lower right corner
 				r.sizeDelta = new Vector2(300f, 36f);
 				TextMeshProUGUI text = go.AddComponent<TextMeshProUGUI>();
-				text.font = src.font;
+				text.font = src.font; Font = src.font;
 				text.fontSharedMaterial = src.fontSharedMaterial;
 				text.fontStyle = src.fontStyle;
 				text.color = src.color;
@@ -62,7 +79,11 @@ namespace H5PitRoad
 				text.overflowMode = TextOverflowModes.Overflow;
 				text.alignment = inCar ? TextAlignmentOptions.BottomRight : TextAlignmentOptions.Bottom;
 				text.raycastTarget = false;
+				bool fresh = true; foreach (Item o in s_items) if (o.owner != null) fresh = false;
+				if (fresh) s_noticeCar = -1;                                      // another race: nothing left over from the last one
 				Item it = new Item(); it.owner = __instance; it.text = text; it.normal = src.color;
+				try { it.card = RivalCard.Make(root, src, inCar); } catch (Exception ex) { Entrypoint.Log("rival card not made: " + ex); }
+				try { it.lines = new AfterYouLines(root, src, inCar); } catch (Exception ex) { Entrypoint.Log("after you list not made: " + ex); }
 				s_items.Add(it);
 				Entrypoint.Log("pit limit added above " + __instance.name + " (font " + (src.font == null ? "?" : src.font.name) + ", speed number size " + src.fontSize + ")");
 			}
@@ -72,7 +93,15 @@ namespace H5PitRoad
 		// every physics step; pitting = somebody is driving pit road, else the texts are only switched off once
 		public static void Refresh(bool pitting)
 		{
-			if (s_items.Count == 0 || (!pitting && !s_visible)) return;
+			for (int i = s_items.Count - 1; i >= 0; i--) if (s_items[i].owner == null) s_items.RemoveAt(i);      // the race scene is gone
+			if (s_items.Count > 0)
+			{
+				AfterYouList.Step();
+				foreach (Item it in s_items) if (it.owner != null && it.lines != null) { try { it.lines.Show(); } catch (Exception ex) { it.lines = null; Entrypoint.Log("after you list: " + ex); } }
+			}
+			float left = s_noticeEnd - Time.time;
+			bool note = s_noticeCar >= 0 && left > 0f && left <= NOTICE && s_errors <= 3;
+			if (s_items.Count == 0 || (!pitting && !s_visible && !note)) return;
 			if (s_errors > 3) pitting = false;
 			s_visible = false;
 			MGIGameMaster gm = pitting ? MGIGameMaster.GetGlobal() : null;
@@ -82,13 +111,20 @@ namespace H5PitRoad
 				if (it.owner == null || it.text == null) { s_items.RemoveAt(i); continue; }        // the race scene is gone
 				try
 				{
-					int mph = 0; bool red = false;
-					if (gm != null) PitRoad.LimitFor(gm.GetFocusCar((int)f_viewport.GetValue(it.owner)), out mph, out red);
+					int mph = 0; bool red = false, restart = false;
+					if (gm != null) PitRoad.LimitFor(gm.GetFocusCar((int)f_viewport.GetValue(it.owner)), out mph, out red, out restart);
 					if (mph > 0) s_visible = true;
-					if (mph != it.shown)
+					if (it.card != null && it.card.Alive)
 					{
-						it.shown = mph;
-						if (mph > 0) it.text.text = mph >= 200 ? "NO PIT LIMIT" : "PIT LIMIT " + mph + " MPH";
+						if (note && mph <= 0) { s_visible = true; it.card.Show(s_noticeId, s_noticeCar, Time.time - s_noticeStart, left); }
+						else it.card.Hide();
+					}
+					int sign = restart ? -mph : mph;
+					if (sign != it.shown)
+					{
+						it.shown = sign;
+						if (restart && !s_told) { s_told = true; Entrypoint.Log("restart sign on: " + mph + " mph"); }
+						if (mph > 0) it.text.text = restart ? "RESTART " + mph + " MPH" : mph >= 200 ? "NO PIT LIMIT" : "PIT LIMIT " + mph + " MPH";
 						it.text.gameObject.SetActive(mph > 0);
 					}
 					if (red != it.red) { it.red = red; it.text.color = red ? Over : it.normal; }

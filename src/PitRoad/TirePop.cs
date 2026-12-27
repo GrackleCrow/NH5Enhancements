@@ -1,0 +1,182 @@
+// NH5 Enhancements - the bang of a tire that goes (2026-12-26 tester).
+//
+// The game has no such sound: "TIRE_BLOWN" is only the spotter. So it is put together from recordings the game has in its FMOD banks: two bangs of the failing engine (slowed down), two hard
+// suspension hits for the thump, and gravel for the pieces of rubber. They are read from the player's own bank files, nothing of the game is copied into this plugin.
+// Instead of that a file of the player's own is used when there is one: H5TrackLoader/sounds/tire_blow.wav. tire_flap.wav there = a loop while you drive on a flat.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+
+namespace H5PitRoad
+{
+	internal static class TirePop
+	{
+		private struct Part { public string bank, name; public float pitch, volume; public FMOD.Sound sound; public bool ok; }
+		private static readonly Part[] s_parts =
+		{
+			P("vehicles_cup", "failure_engine_01a_regioned_mono_38", 0.5f, 0.9f), P("vehicles_cup", "failure_engine_01a_regioned_mono_07", 0.75f, 0.55f),
+			P("vehicles_misc", "susp_imp_lrg_06", 0.75f, 1f), P("vehicles_misc", "susp_imp_lrg_16", 1.1f, 0.6f), P("surfaces", "sfc_grav_kup_lrg_007", 0.7f, 0.5f)
+		};
+		private const float LOUD = 0.8f, FAR = 70f;      // FAR = metres from which another car's tire is not heard any more
+		private static bool s_tried, s_ready, s_busOk, s_own;
+		private static FMOD.Sound s_file;
+		private static FMOD.Studio.Bus s_bus;
+
+		private static Part P(string bank, string name, float pitch, float volume) { return new Part { bank = bank, name = name, pitch = pitch, volume = volume }; }
+		private static void Say(string what) { Entrypoint.Log("tire sound: " + what); }
+
+		// before the race gets going, so nothing has to be read when the tire goes
+		internal static void Ready()
+		{
+			if (s_tried) return;
+			s_tried = true;
+			try
+			{
+				string dir = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(typeof(UnityEngine.Object).Assembly.Location)), "StreamingAssets/PC/FMOD");
+				string mine = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(typeof(UnityEngine.Object).Assembly.Location))), "H5TrackLoader/sounds"), own = Path.Combine(mine, "tire_blow.wav"), flap = Path.Combine(mine, "tire_flap.wav");
+				if (File.Exists(flap))
+				{
+					FMOD.RESULT r = FMODUnity.RuntimeManager.LowlevelSystem.createSound(flap, FMOD.MODE.CREATESAMPLE | FMOD.MODE._2D | FMOD.MODE.LOOP_NORMAL, out s_flap);
+					FMOD.SPEAKERMODE sm; int raw;
+					s_hasFlap = r == FMOD.RESULT.OK && FMODUnity.RuntimeManager.LowlevelSystem.getSoftwareFormat(out s_rate, out sm, out raw) == FMOD.RESULT.OK && s_rate > 0;
+					Say(s_hasFlap ? "using sounds/tire_flap.wav while you drive on a flat" : "sounds/tire_flap.wav: " + r);
+				}
+				if (File.Exists(own))
+				{
+					FMOD.RESULT r = FMODUnity.RuntimeManager.LowlevelSystem.createSound(own, FMOD.MODE.CREATESAMPLE | FMOD.MODE._2D | FMOD.MODE.LOOP_OFF, out s_file);
+					s_own = s_ready = r == FMOD.RESULT.OK;
+					Say(s_own ? "using sounds/tire_blow.wav" : "sounds/tire_blow.wav: " + r + ", the game's sounds instead");
+					if (s_own) return;
+				}
+				int have = 0;
+				foreach (string bank in new[] { "vehicles_cup", "vehicles_misc", "surfaces" }) have += Load(Path.Combine(dir, bank + ".assets.bank"), bank);
+				s_ready = have > 0;
+				Say(have + " of " + s_parts.Length + " parts found in the game's sound banks" + (s_ready ? "" : ": no sound"));
+			}
+			catch (Exception ex) { Say("not available: " + ex); }
+		}
+
+		// a bank file is a small header and then an FSB5 block: 60 bytes, sample headers, names, data
+		private static int Load(string file, string bank)
+		{
+			if (!File.Exists(file)) { Say("no " + file); return 0; }
+			long at = -1; uint length = 0; int count = 0; List<string> names = new List<string>();
+			using (FileStream f = File.OpenRead(file))
+			{
+				byte[] d = new byte[(int)Math.Min(f.Length, 1 << 20)]; int n = 0, r;
+				while (n < d.Length && (r = f.Read(d, n, d.Length - n)) > 0) n += r;
+				for (int i = 0; i + 64 < n && at < 0; i++) if (d[i] == 'F' && d[i + 1] == 'S' && d[i + 2] == 'B' && d[i + 3] == '5') at = i;
+				if (at < 0) { Say(bank + ": no sounds inside"); return 0; }
+				int p = (int)at, head = BitConverter.ToInt32(d, p + 4) == 0 ? 64 : 60, samples = BitConverter.ToInt32(d, p + 12), table = BitConverter.ToInt32(d, p + 16), data = BitConverter.ToInt32(d, p + 20);
+				count = BitConverter.ToInt32(d, p + 8);
+				long start = p + (long)head + samples;
+				if (count <= 0 || count > 5000 || samples < 0 || table <= 0 || data <= 0 || start + table > n || at + head + samples + table + (long)data > f.Length) { Say(bank + ": not as expected"); return 0; }
+				length = (uint)(head + samples + table + data);
+				for (int i = 0; i < count; i++)
+				{
+					int o = (int)start + BitConverter.ToInt32(d, (int)start + 4 * i), e = o;
+					if (o < start || o >= start + table) { names.Add(""); continue; }
+					while (e < start + table && d[e] != 0) e++;
+					names.Add(Encoding.ASCII.GetString(d, o, e - o));
+				}
+			}
+			List<int> want = new List<int>();
+			foreach (Part q in s_parts) if (q.bank == bank && names.IndexOf(q.name) >= 0) want.Add(names.IndexOf(q.name));
+			if (want.Count == 0) { Say(bank + ": none of the sounds in it"); return 0; }
+			want.Sort();
+			FMOD.CREATESOUNDEXINFO x = new FMOD.CREATESOUNDEXINFO();
+			x.cbsize = Marshal.SizeOf(typeof(FMOD.CREATESOUNDEXINFO)); x.fileoffset = (uint)at; x.length = length; x.suggestedsoundtype = FMOD.SOUND_TYPE.FSB; x.inclusionlistnum = want.Count;
+			GCHandle list = GCHandle.Alloc(want.ToArray(), GCHandleType.Pinned);
+			FMOD.Sound all; FMOD.RESULT res;
+			try
+			{
+				x.inclusionlist = list.AddrOfPinnedObject();
+				res = FMODUnity.RuntimeManager.LowlevelSystem.createSound(file, FMOD.MODE.CREATESAMPLE | FMOD.MODE._2D | FMOD.MODE.LOOP_OFF, ref x, out all);
+			}
+			finally { list.Free(); }
+			if (res != FMOD.RESULT.OK) { Say(bank + ": " + res); return 0; }
+			int got = 0;
+			for (int i = 0; i < s_parts.Length; i++)
+				if (s_parts[i].bank == bank && names.IndexOf(s_parts[i].name) >= 0 && all.getSubSound(names.IndexOf(s_parts[i].name), out s_parts[i].sound) == FMOD.RESULT.OK) { s_parts[i].ok = true; got++; }
+			return got;
+		}
+
+		// into the game's effects, so the Effects Volume setting and the pause menu count
+		private static FMOD.ChannelGroup Group()
+		{
+			FMOD.ChannelGroup g;
+			if (!s_busOk)
+			{
+				FMOD.Studio.System sys = FMODUnity.RuntimeManager.StudioSystem;
+				if (sys.getBus("bus:/SUB_MASTER/SFX_Post", out s_bus) == FMOD.RESULT.OK) { s_bus.lockChannelGroup(); sys.flushCommands(); s_busOk = true; }
+			}
+			if (s_busOk && s_bus.getChannelGroup(out g) == FMOD.RESULT.OK) return g;
+			s_busOk = false;      // looked for again next time
+			FMODUnity.RuntimeManager.LowlevelSystem.getMasterChannelGroup(out g);
+			return g;
+		}
+
+		private static FMOD.Sound s_flap; private static FMOD.Channel s_flapCh; private static bool s_hasFlap, s_flapping; private static int s_rate, s_flapBad;
+		private const float FLAP = 0.45f, KEEP = 0.4f;
+
+		// 2026-12-26 tester. Ten times a second in a race: your car, v = its speed in m/s. The sound always gets only KEEP seconds more, so it ends by itself when
+		// the race stops, pauses or is left (no more steps, nobody to stop it)
+		internal static void Flap(bool flat, float v)
+		{
+			if (!s_hasFlap || (!flat && !s_flapping)) return;
+			try
+			{
+				bool on = false;
+				if (s_flapping && (s_flapCh.isPlaying(out on) != FMOD.RESULT.OK)) on = false;
+				if (!flat || !(v > 2f))      // new tires, or he stands
+				{
+					if (on) s_flapCh.stop();
+					if (s_flapping && !flat) Say("flapping ends");
+					if (!flat) s_flapping = false;
+					return;
+				}
+				if (!on)
+				{
+					if (FMODUnity.RuntimeManager.LowlevelSystem.playSound(s_flap, Group(), true, out s_flapCh) != FMOD.RESULT.OK) return;
+					s_flapCh.setPriority(1);
+					if (!s_flapping) Say("flapping" + (s_busOk ? "" : ", effects bus not found"));
+					s_flapping = true;
+				}
+				s_flapCh.setVolume(FLAP * Math.Min(1f, v / 25f)); s_flapCh.setPitch(Math.Min(1.3f, 0.55f + v / 70f));
+				ulong own, clock;
+				if (s_flapCh.getDSPClock(out own, out clock) != FMOD.RESULT.OK || s_flapCh.setDelay(0, clock + (ulong)(KEEP * s_rate), true) != FMOD.RESULT.OK) { s_flapCh.stop(); if (++s_flapBad > 20) { s_hasFlap = false; Say("flapping: no end time, off"); } return; }      // lost: again in 0.1 s
+				if (!on) s_flapCh.setPaused(false);
+			}
+			catch (Exception ex) { s_hasFlap = false; Say("flapping failed, off now: " + ex); }
+		}
+
+		// metres = how far away it goes, 0 = your own
+		internal static void Play(float metres)
+		{
+			if (!s_ready || !(metres < FAR)) return;
+			try
+			{
+				float near = 1f - metres / FAR, loud = LOUD * (metres > 0f ? 0.8f * near * near : 1f);
+				FMOD.ChannelGroup g = Group();
+				if (s_own)
+				{
+					FMOD.Channel o; FMOD.RESULT r = FMODUnity.RuntimeManager.LowlevelSystem.playSound(s_file, g, true, out o);
+					if (r == FMOD.RESULT.OK) { o.setVolume(loud); o.setPriority(0); o.setPaused(false); }
+					Say((metres > 0f ? "a tire " + metres.ToString("0") + " m away" : "yours") + ", own file: " + r + (s_busOk ? "" : ", effects bus not found"));
+					return;
+				}
+				FMOD.Channel[] c = new FMOD.Channel[s_parts.Length]; bool[] on = new bool[c.Length]; int n = 0;
+				for (int i = 0; i < c.Length; i++)
+				{
+					if (!s_parts[i].ok || FMODUnity.RuntimeManager.LowlevelSystem.playSound(s_parts[i].sound, g, true, out c[i]) != FMOD.RESULT.OK) continue;
+					c[i].setPitch(s_parts[i].pitch); c[i].setVolume(s_parts[i].volume * loud); c[i].setPriority(0); on[i] = true; n++;
+				}
+				for (int i = 0; i < c.Length; i++) if (on[i]) c[i].setPaused(false);
+				Say(metres > 0f ? "a tire " + metres.ToString("0") + " m away, " + n + " parts" : "yours, " + n + " parts" + (s_busOk ? "" : ", effects bus not found"));
+			}
+			catch (Exception ex) { s_ready = false; Say("failed, off now: " + ex); }
+		}
+	}
+}

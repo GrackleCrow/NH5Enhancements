@@ -1,3 +1,4 @@
+// NH5 Enhancements 1.5 (2026-12-26): + All Tracks (AllTracks\, was H5AllTracks.dll), AI drivers, tire failures, caution and restart driving, dirt (PitRoad\).
 // NH5 Enhancements 1.4 (2026-12-23): + Pit Road Driving (PitRoad\).
 // NH5 Enhancements 1.3 (2026-12-22): + Field Size (FieldSize\).
 // NH5 Enhancements 1.2 (2026-12-19; 1.1 same day): + Horsepower (Horsepower\, was H5Horsepower.dll), more Draft Effect choices (DraftEffect\).
@@ -18,9 +19,9 @@ using System.Threading;
 
 [assembly: AssemblyTitle("NH5 Enhancements")]
 [assembly: AssemblyProduct("NH5 Enhancements")]
-[assembly: AssemblyVersion("1.4.0.0")]
-[assembly: AssemblyFileVersion("1.4.0.0")]
-[assembly: AssemblyInformationalVersion("1.4")]
+[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyFileVersion("1.5.0.0")]
+[assembly: AssemblyInformationalVersion("1.5")]
 
 namespace NH5Enhancements
 {
@@ -49,6 +50,7 @@ namespace NH5Enhancements
 			Part("H5Horsepower", dir, H5Horsepower.Feature.Start);   // 2026-12-19 (1.1): engine power, grip, gearing, handling, tire heat, AI - Options > Driving > ENGINE
 			Part("H5DraftEffect", dir, H5DraftEffect.Feature.Start);   // 2026-12-19 (1.1): Draft Effect rows get 0x, 0.25x, 0.5x and 1.5x ... 5x
 			Part("H5FieldSize", dir, H5FieldSize.Feature.Start);   // 2026-12-22 (1.3): Options > Driving > FIELD > Field Size (Default, 10 ... 38 cars)
+			Part("H5AllTracks", dir, H5AllTracks.Feature.Start);   // 2026-12-25 (1.5): every installed track with every series in single race
 		}
 
 		private static void Part(string oldName, string dir, Action start)
