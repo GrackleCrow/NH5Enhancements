@@ -76,7 +76,7 @@ namespace H5PitRoad
 				if (car == IntPtr.Zero || car == myCar || Marshal.ReadInt32(ai, DECIDED) != 1) continue;      // he has not made up his mind yet: his own answer would come after this one
 				known = true;
 				int num = TireFailures.Number(car);
-				if (num < 0 || s_asked[num]) continue;
+				if (num < 0 || s_asked[num] || AiDnf.IsOut(num)) continue;
 				string what; float hurt = Hurt(car, num, out what);
 				if (hurt >= 0.05f && !s_listed) { seen++; list += (list == "" ? "" : ", ") + "car " + num + " " + what; }
 				if (hurt >= HURT && hurt < Enough()) { if (!s_stays[num]) Say("car " + num + " in P" + AiRacing.Position(ai) + " (" + what + ") stays out: with " + AiMistakes.LapsLeft() + " laps left only from " + (Enough() * 100f).ToString("0") + "%"); s_stays[num] = true; continue; }
@@ -118,7 +118,7 @@ namespace H5PitRoad
 		}
 
 		// the worst zone, 0..1; a bent wheel counts as damaged enough
-		private static float Hurt(IntPtr car, int num, out string what)
+		internal static float Hurt(IntPtr car, int num, out string what)
 		{
 			PhysType.LCarComponentStatus st; float most = 0f; what = "";
 			PhysDLL.LMPhysicsGetCarComponentStatus(out st, num);

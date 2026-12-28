@@ -20,7 +20,7 @@ namespace H5PitRoad
 	internal static class CareerTalk
 	{
 		private const int MOST = 4;                                                   // messages in one feed, those who still owe you a payback come on top
-		private sealed class Racer { public PersonaId id; public string name; public int now; public bool owed; public PhysType.AIIncidentType what; }
+		private sealed class Racer { public PersonaId id; public string name; public int now; public bool owed; public PhysType.AIIncidentType what; public CareerTexts.Why bad, good; }
 		private static readonly List<Racer> s_race = new List<Racer>(), s_send = new List<Racer>();
 		private static bool s_works, s_fresh;
 		private static FieldInfo s_tweets; private static MethodInfo s_clean, s_can;
@@ -80,14 +80,14 @@ namespace H5PitRoad
 		{
 			try
 			{
-				string name; int from, low, now; bool owed; PersonaId id;
-				if (GSProxy.GetCurrentGameMode() != GSProxy.GameMode.CAREER || !Book || !AiAnger.Race(p, out id, out name, out from, out low, out now, out owed)) return;
+				string name; int car, from, low, now; bool owed; PersonaId id;
+				if (GSProxy.GetCurrentGameMode() != GSProxy.GameMode.CAREER || !Book || !AiAnger.Race(p, out id, out name, out car, out from, out low, out now, out owed)) return;
 				PhysType.AIIncidentType mine = owed ? PhysType.AIIncidentType.Severe : Judge(from, low, now);
 				if (mine != PhysType.AIIncidentType.None || t != PhysType.AIIncidentType.None)
 					Say("after the race, " + name + ": " + now + " " + RivalTags.Word(now) + (owed ? ", still owes you a payback" : "") + " (from " + from + ", lowest " + low + "): " + mine + ", the game's own: " + t);
 				t = mine;
 				for (int i = s_race.Count - 1; i >= 0; i--) if (s_race[i].id == id) s_race.RemoveAt(i);
-				s_race.Add(new Racer { id = id, name = name, now = now, owed = owed, what = mine });
+				s_race.Add(new Racer { id = id, name = name, now = now, owed = owed, what = mine, bad = CareerTexts.Worst(car), good = CareerTexts.Best(car) });
 			}
 			catch (Exception ex) { Say("no verdict: " + ex.Message); }
 		}
@@ -100,9 +100,9 @@ namespace H5PitRoad
 				CarList l = CarList.GetGlobal();
 				if (GSProxy.GetCurrentGameMode() != GSProxy.GameMode.CAREER || !Book || l == null || PhysDLL.GetRaceMode() != PhysType.RaceMode.RM_RACE) return;
 				IParticipantAngerCoordinator a = GSProxy.gameState.GetParticipantAngerCoordinator();
-				string name; int from, low, now; bool owed; PersonaId id;
+				string name; int car, from, low, now; bool owed; PersonaId id;
 				for (int i = 0; a != null && i < l.Count(); i++)
-					if (l[i] != null && AiAnger.Race(l[i].passport.participant_id, out id, out name, out from, out low, out now, out owed)) a.NotifyIncidentOccurred(l[i].passport.participant_id, PhysType.AIIncidentType.None);
+					if (l[i] != null && AiAnger.Race(l[i].passport.participant_id, out id, out name, out car, out from, out low, out now, out owed)) a.NotifyIncidentOccurred(l[i].passport.participant_id, PhysType.AIIncidentType.None);
 			}
 			catch (Exception ex) { Say("out of the race, not counted: " + ex.Message); }
 		}
@@ -155,10 +155,10 @@ namespace H5PitRoad
 			{
 				case "Rival": return 1f;
 				case "Angry": return hit ? 0.6f : 0.25f;
-				case "Annoyed": return hit ? 0.3f : 0f;
+				case "Annoyed": return hit || r.bad == CareerTexts.Why.Even ? 0.3f : 0f;
 				case "Friendly": return hit ? 0.3f : 0.2f;
 				case "Friend": return 0.6f;
-				default: return hit ? 0.2f : 0.05f;
+				default: return hit ? 0.2f : r.good != CareerTexts.Why.None ? 0.15f : 0.05f;
 			}
 		}
 
@@ -174,7 +174,7 @@ namespace H5PitRoad
 					if (hit) return new string[] { "Dirty1 Rival3 Win (150)", hard ? "Dirty3 (325)" : "Dirty1 Rival5 (182)" };
 					mean = true; return new string[] { "None Rival3 Win", "None Rival3" };
 				case "Angry": return hit ? new string[] { "Dirty1 Rival3 Win (150)", hard ? "Dirty2" : "Dirty1 Rival1" } : new string[] { "Clean Rival4 (282)" };
-				case "Annoyed": return new string[] { "Dirty1 Rival1" };
+				case "Annoyed": mean = true; return new string[] { "Dirty1 Rival1" };
 				case "Friendly": return hit ? new string[] { "Dirty1 Friend1" } : new string[] { "Clean Friend1 Win (183)", "Clean Friend1 (180)" };
 				case "Friend": return hit ? new string[] { "Dirty1 Friend5 (316)" } : new string[] { "Clean Friend1 Win (183)", "Clean Friend5 (181)" };
 				default: return hit ? new string[] { hard ? "Dirty2" : "Dirty1 Rival1" } : new string[] { "None Neutral Win" };
@@ -190,11 +190,18 @@ namespace H5PitRoad
 			{
 				ICareerProgress c = GSProxy.gameState.GetCareerProgress(); LeagueType league = c.GetLeagueTypeForPreviousEvent();
 				List<ITweetInfo> all = (List<ITweetInfo>)s_tweets.GetValue(__instance);
+				string track = null, handle = null, you = null;
+				try { track = Track(__instance); IPersona p = ((CareerPersonaList)GSProxy.gameState.GetGameDataProvider().personaList).GetPlayerPersona(); handle = p.twitterHandle; you = p.driverName; }
+				catch (Exception ex) { Say("only the game's own texts: " + ex.Message); }
 				List<TweetDisplayInfo> ours = new List<TweetDisplayInfo>(); List<string> used = new List<string>();
 				foreach (Racer r in s_send)
 				{
 					TweetDisplayInfo t = null; bool mean;
-					foreach (string text in Texts(r, out mean)) { t = Write(__instance, all, "Incident - Any - " + text, league, r, mean, used); if (t != null) break; }
+					string[] texts = Texts(r, out mean); bool fits;
+					// 1.6-test2: mostly our own words about what happened in this race (CareerTexts), sometimes the game's
+					string own = !string.IsNullOrEmpty(handle) && !string.IsNullOrEmpty(you) && UnityEngine.Random.value < OWN ? CareerTexts.Write(r.bad, r.good, r.now, r.owed, r.what >= PhysType.AIIncidentType.Mild, out fits) : Nothing(out fits);
+					if (own != null) { t = Write(all, texts, league, r, fits, Fill(own, track, handle, you)); if (t != null) mean = fits; }
+					if (t == null) foreach (string text in texts) { t = Write(__instance, all, "Incident - Any - " + text, league, r, mean, used); if (t != null) break; }
 					if (t == null) { if (r.owed || r.now <= -80) Say("no message from " + r.name); continue; }
 					ours.Add(t); Say("message from " + r.name + " (" + r.now + " " + RivalTags.Word(r.now) + (r.owed ? ", owes you" : "") + "): " + t.message);
 				}
@@ -207,7 +214,34 @@ namespace H5PitRoad
 				__result.AddRange(ours);
 			}
 			catch (Exception ex) { Say("messages not written: " + ex); }
-			s_send.Clear();
+			s_send.Clear(); CareerTexts.Save();
+		}
+
+		private const float OWN = 0.75f;
+		private static string Nothing(out bool mean) { mean = false; return null; }
+
+		// our own words. The number and series of one of the game's texts go with it: the feed asks for them
+		private static TweetDisplayInfo Write(List<ITweetInfo> all, string[] like, LeagueType league, Racer r, bool mean, string words)
+		{
+			foreach (string name in like) foreach (ITweetInfo info in all)
+			{
+				UnityEngine.Object o = info as UnityEngine.Object;
+				if (o != null && o.name == "Incident - Any - " + name) return new TweetDisplayInfo(info.id, ConditionalMessageType.INCIDENT, r.id, words, 0, mean, info.league);
+			}
+			return null;
+		}
+
+		private static string Track(TweetManager m)
+		{
+			object d = AccessTools.Field(typeof(TweetManager), "m_data").GetValue(m);
+			string t = d == null ? null : AccessTools.Field(d.GetType(), "lastTrack").GetValue(d) as string;
+			return string.IsNullOrEmpty(t) ? "the track" : t;
+		}
+
+		// the same as the game does with its texts (TweetManager.clean_up_message)
+		private static string Fill(string words, string track, string handle, string you)
+		{
+			return words.Replace("@Player_1", "\u0001").Replace("Player_1", you).Replace("TRACK", track).Replace("\u0001", "<color=#0d84cfff>" + handle + "</color>");
 		}
 
 		private static TweetDisplayInfo Write(TweetManager m, List<ITweetInfo> all, string name, LeagueType league, Racer r, bool mean, List<string> used)

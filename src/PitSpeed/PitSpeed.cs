@@ -105,7 +105,7 @@ namespace H5PitSpeed
 			foreach (string s in keep) { string t = s.Trim(); if (!(t.StartsWith(key) && t.Contains("="))) l.Add(s); }
 			if (l.Count == 0)
 			{
-				l.Add("# NH5 Enhancements pit speed (also in Options > Driving > PIT ROAD). pit_speed = default | 35 ... 150 (mph) | nolimit");
+				l.Add("# NH5 Enhancements pit speed (also in Options > Driving > PIT ROAD AND CAUTIONS). pit_speed = default | 35 ... 150 (mph) | nolimit");
 				l.Add("# restart_speed = same (default: pit road and start/restart use ONE speed, as in Heat 5 itself) | default (the track's own) | 35 ... 150 (mph)");
 				l.Add("# Anything but 'same' SPLITS them. Known issue when split: a green-flag pit stop can end in 'Assessing Penalty' (stall hold), and pit stops");
 				l.Add("# under caution run at the restart speed. 'same' has neither problem. With pit_speed = nolimit and 'same', the pace car has no limit either.");
@@ -193,12 +193,24 @@ namespace H5PitSpeed
 				};
 				if (H5Horsepower.DrivingRow.Install(h, "   Pit Road Speed", "Pit Road Speed", Labels, get, set))
 				{
+					H5Horsepower.DrivingRow.Needs("Pit Exit Driving", () => H5PitRoad.PitRoad.Choice != 0);
+					H5Horsepower.DrivingRow.Needs("Pit Speeding Tolerance", () => H5PitRoad.PitRoad.Choice == 2 && s_choice != Labels.Length - 1);      // No Limit: nothing to go over
+					H5Horsepower.DrivingRow.Needs("Pit Exit Speeding Penalty", () => H5PitRoad.PitRoad.Choice == 2 && H5PitRoad.PitRoad.Exit == 0 && s_choice != Labels.Length - 1);
 					H5Horsepower.DrivingRow.Install(h, "   Start/Restart Speed", "Start/Restart Speed", RLabels, rget, rset);
 					H5Horsepower.DrivingRow.Install(h, "   Pit Road Driving", "Pit Road Driving", H5PitRoad.PitRoad.Labels, () => H5PitRoad.PitRoad.Choice, v => H5PitRoad.PitRoad.Set(v));
 					H5Horsepower.DrivingRow.Install(h, "   Pit Exit Driving", "Pit Exit Driving", H5PitRoad.PitRoad.ExitLabels, () => H5PitRoad.PitRoad.Exit, v => H5PitRoad.PitRoad.SetExit(v));
 					H5Horsepower.DrivingRow.Install(h, "   Pit Exit Speeding Penalty", "Pit Exit Speeding Penalty", H5PitRoad.PitRoad.PenaltyLabels, () => H5PitRoad.PitRoad.ExitPenalty, v => H5PitRoad.PitRoad.SetExitPenalty(v));
 					H5Horsepower.DrivingRow.Install(h, "   Pit Speeding Tolerance", "Pit Speeding Tolerance", H5PitRoad.PitRoad.ToleranceLabels, () => H5PitRoad.PitRoad.ToleranceChoice, v => H5PitRoad.PitRoad.SetTolerance(v));
 					H5Horsepower.DrivingRow.Install(h, "   Caution Driving", "Caution Driving", H5PitRoad.CautionDrive.CautionLabels, () => H5PitRoad.CautionDrive.Caution, v => H5PitRoad.CautionDrive.SetCaution(v));
+					H5Horsepower.DrivingRow.Install(h, "   Caution Replay", "Caution Replay", H5PitRoad.CautionReplay.Labels, () => H5PitRoad.CautionReplay.Setting, v => H5PitRoad.CautionReplay.Set(v));
+					H5Horsepower.DrivingRow.Install(h, "   Replay Length", "Replay Length", H5PitRoad.CautionReplay.LengthLabels, () => H5PitRoad.CautionReplay.Length, v => H5PitRoad.CautionReplay.SetLength(v));
+					H5Horsepower.DrivingRow.Install(h, "   Last Lap Wreck", "Last Lap Wreck", H5PitRoad.CautionReplay.WreckLabels, () => H5PitRoad.CautionReplay.Wreck, v => H5PitRoad.CautionReplay.SetWreck(v));
+					H5Horsepower.DrivingRow.Needs("Last Lap Wreck", () => H5PitRoad.CautionReplay.Setting == 1);      // On: also the finish
+					H5Horsepower.DrivingRow.Install(h, "   Crash Limiter", "Crash Limiter", H5PitRoad.CrashLift.Labels, () => H5PitRoad.CrashLift.Setting, v => H5PitRoad.CrashLift.Set(v));
+					H5Horsepower.DrivingRow.Needs("Replay Length", () => H5PitRoad.CautionReplay.Setting != 0);
+					H5Horsepower.DrivingRow.Install(h, "   Last Lap Cautions", "Last Lap Cautions", H5PitRoad.LastLap.Labels, () => H5PitRoad.LastLap.Setting, v => H5PitRoad.LastLap.Set(v));
+					H5Horsepower.DrivingRow.Install(h, "   Start Formation", "Start Formation", H5PitRoad.StartFormation.Labels, () => H5PitRoad.StartFormation.Setting, v => H5PitRoad.StartFormation.Set(v));
+					H5Horsepower.DrivingRow.Install(h, "   AI DNFs", "AI DNFs", H5PitRoad.AiDnf.Labels, () => H5PitRoad.AiDnf.Setting, v => H5PitRoad.AiDnf.Set(v));
 					H5Horsepower.DrivingRow.Install(h, "   Restart Driving", "Restart Driving", H5PitRoad.CautionDrive.RestartLabels, () => H5PitRoad.CautionDrive.Restart, v => H5PitRoad.CautionDrive.SetRestart(v));
 					return;
 				}

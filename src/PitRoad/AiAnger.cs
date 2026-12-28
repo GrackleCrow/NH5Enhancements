@@ -16,7 +16,34 @@ namespace H5PitRoad
 {
 	public static class AiAnger
 	{
-		private static readonly int[] MaxPerRace = { 0, 2, 5, 10 };
+		// setting Quick Race Mood (2026-12-27, tester): what everybody thinks of you when a quick race begins, and where he goes back to with time.
+		// Fan Favorite stays at +100 whatever you do; Hocevar: everybody is after you all race long. Read when the race begins; careers, championships and challenges are not touched
+		private const int FAN = 0, CLEAN = 1, NEUTRAL = 2, ROUGH = 3, HOCEVAR = 4; private const float HATE = 1.5f;      // HATE x what he can take: hard paybacks
+		private static readonly float[] MoodStart = { 100f, 50f, 0f, -50f, -100f };
+		private static int s_mood = NEUTRAL; private static bool s_loose;
+		private static void Mood()
+		{
+			s_mood = NEUTRAL; s_loose = false;
+			if (MGI.GameState.GSProxy.GetCurrentGameMode() != MGI.GameState.GSProxy.GameMode.QUICK_RACE) return;
+			s_mood = H5Horsepower.Horsepower.QuickMood; if (s_mood == NEUTRAL) return;
+			int n = 0;
+			for (int i = 0; i < N; i++)
+			{
+				if (i == s_you || !(s_temper[i] > 0f)) continue;
+				s_rest[i] = -MoodStart[s_mood] / 100f * Can(i); s_anger[i, s_you] = s_rest[i]; s_moved[i] = 0f; if (s_mood == HOCEVAR) s_told[i] = true;      // no card for every one of them
+				if (s_cars[i] != IntPtr.Zero) n++;
+			}
+			Pin(); Say("quick race mood " + H5Horsepower.Horsepower.QuickMoodLabel + ": " + n + " drivers begin at " + MoodStart[s_mood].ToString("0") + (s_mood == FAN || s_mood == HOCEVAR ? " and stay there" : ""));
+		}
+		private static void Pin() { if (s_mood == FAN || s_mood == HOCEVAR) for (int i = 0; i < N; i++) Pin(i); }
+		private static void Pin(int i)
+		{
+			if (s_you < 0 || i == s_you || !(s_temper[i] > 0f)) return;
+			if (s_mood == FAN) s_anger[i, s_you] = -Can(i); else if (s_mood == HOCEVAR) s_anger[i, s_you] = Math.Max(s_anger[i, s_you], HATE * Can(i));
+		}
+		// 2026-12-27 tester (until 1.6-test20: 2 / 5 / 10 in a race). What a driver can take, Payback Cooldown and one move at a time are what is left
+		private static bool On { get { return H5Horsepower.Horsepower.Retaliation > 0; } }
+
 		private static readonly float[] Patience = { 9f, 1.7f, 1.3f, 1f };
 		private const float TOUCH = 500f, STEP = 1f / 60f, HALF = 240f, HALFYOU = 480f;       // N s; a 5 mph hit from behind is about 1700
 		private const int N = 64;
@@ -31,7 +58,7 @@ namespace H5PitRoad
 		private static readonly IntPtr[] s_cars = new IntPtr[N];                          // car number -> car, of this step
 		private static readonly Vector3[] s_vel = new Vector3[N];                         // speed before the step (the report comes after the contact)
 		private static readonly List<Hit> s_fresh = new List<Hit>();
-		private static float s_now; private static int s_lap = -1, s_done, s_bad, s_me = -1, s_tick;
+		private static float s_now; private static int s_lap = -1, s_bad, s_me = -1, s_tick;
 		private static bool s_hooked, s_green, s_learned;
 		private const float OWES = 0.6f;                                                 // anger you may have: his tag says OWES YOU
 		private static readonly IntPtr[] s_ais = new IntPtr[N];
@@ -55,7 +82,7 @@ namespace H5PitRoad
 			if (s_you < 0 || AiRacing.Payback(who, s_you)) return;
 			float got = Grow(who, points);
 			if (got < 1f) return;
-			s_favor[who] = true;
+			s_favor[who] = true; CareerTexts.Good(who, got, why);
 			int score; Say("car " + who + ": +" + got.ToString("0") + " points, now " + (Score(who, out score) ? score.ToString() : "?") + " (" + why + ")");
 		}
 		// points without a word; what he really got (not above 100)
@@ -83,13 +110,14 @@ namespace H5PitRoad
 				float m = s_moved[i], size = m < 0f ? -m / DOWN : m / UP;
 				if (size < 1f || size <= most || s_cars[i] == IntPtr.Zero || AiRacing.Payback(i, s_you)) continue;      // while he pays you back his score stands at -100
 				if (m > 0f && m < 30f && !s_favor[i] && s_now - s_upAt[i] < 25f) continue;      // goodwill that grows: not a card every few seconds
+				if (m < 0f && m > -25f && s_now - s_slowAt[i] < 4f && s_now - s_cardAt[i] < 15f) continue;      // stuck behind you: it grows all the time, a card every 15 s
 				if (up >= 0 && up != i && age < 2.5f) continue;                                // another card is being read
 				best = i; most = size;
 			}
 			int score;
 			if (best < 0 || !Score(best, out score)) return;
 			Say("card: car " + best + " " + (s_moved[best] > 0f ? "+" : "") + s_moved[best].ToString("0") + " points, now " + score);
-			if (s_moved[best] > 0f) s_upAt[best] = s_now;
+			s_cardAt[best] = s_now; if (s_moved[best] > 0f) s_upAt[best] = s_now;
 			s_moved[best] = 0f; s_favor[best] = false;
 			PitLimitLabel.Notice(best);
 		}
@@ -151,13 +179,13 @@ namespace H5PitRoad
 
 		private static void New()
 		{
-			PitLimitLabel.ClearNotice(); AfterYouList.Clear(); AiFavors.New(); AiFriends.New(); s_greenFor = 0f; Array.Clear(s_favor, 0, N); for (int i = 0; i < N; i++) s_upAt[i] = -99f; Array.Clear(s_moved, 0, N); Array.Clear(s_anger, 0, s_anger.Length); s_fresh.Clear(); s_reports.Clear(); s_walls.Clear(); Array.Clear(s_heldTo, 0, N); Array.Clear(s_press, 0, N); Array.Clear(s_vel, 0, N); s_now = 0f; s_done = 0; AiDefend.New(); s_me = s_you = -1; s_sign = 0; s_learned = false; s_seeded = false; Array.Clear(s_rest, 0, N); Array.Clear(s_hurt, 0, N); Array.Clear(s_tries, 0, N); Array.Clear(s_told, 0, N); Array.Clear(s_wild, 0, N); s_listLap = -1;
+			PitLimitLabel.ClearNotice(); AfterYouList.Clear(); AiFavors.New(); AiSlow.New(); CareerTexts.New(); AiFriends.New(); s_greenFor = 0f; Array.Clear(s_favor, 0, N); for (int i = 0; i < N; i++) s_upAt[i] = -99f; Array.Clear(s_moved, 0, N); Array.Clear(s_anger, 0, s_anger.Length); s_fresh.Clear(); s_reports.Clear(); s_walls.Clear(); Array.Clear(s_heldTo, 0, N); Array.Clear(s_press, 0, N); Array.Clear(s_vel, 0, N); s_now = 0f; s_mood = NEUTRAL; AiDefend.New(); s_me = s_you = -1; s_sign = 0; s_learned = false; s_seeded = false; Array.Clear(s_rest, 0, N); Array.Clear(s_hurt, 0, N); Array.Clear(s_tries, 0, N); Array.Clear(s_told, 0, N); Array.Clear(s_wild, 0, N); s_listLap = -1;
 			Characters();
-			for (int i = 0; i < N; i++) { s_ready[i] = 0f; s_walled[i] = -99f; for (int j = 0; j < N; j++) { s_last[i, j] = -99f; s_rub[i, j] = -99f; } s_offAt[i] = s_offPaid[i] = s_offFrom[i] = s_shoved[i] = -99f; }
+			for (int i = 0; i < N; i++) { s_slowAt[i] = s_cardAt[i] = -99f; s_ready[i] = 0f; s_walled[i] = -99f; for (int j = 0; j < N; j++) { s_last[i, j] = -99f; s_rub[i, j] = -99f; } s_offAt[i] = s_offPaid[i] = s_offFrom[i] = s_shoved[i] = -99f; }
 		}
 
 		// the cars are built again (a caution) or gone: the anger stays, the addresses do not
-		internal static void Clear() { RivalMemory.Save(); AiFavors.Clear(); s_greenFor = 0f; Array.Clear(s_cars, 0, N); s_fresh.Clear(); s_reports.Clear(); s_walls.Clear(); Array.Clear(s_heldTo, 0, N); Array.Clear(s_press, 0, N); Array.Clear(s_vel, 0, N); Array.Clear(s_ais, 0, N); Array.Clear(s_drift, 0, N); for (int i = 0; i < N; i++) s_beside[i] = float.NaN; Array.Clear(s_wild, 0, N); s_green = s_active = false; s_open = true; s_wait = 0; }
+		internal static void Clear() { RivalMemory.Save(); AiFavors.Clear(); AiSlow.Clear(); s_greenFor = 0f; Array.Clear(s_cars, 0, N); s_fresh.Clear(); s_reports.Clear(); s_walls.Clear(); Array.Clear(s_heldTo, 0, N); Array.Clear(s_press, 0, N); Array.Clear(s_vel, 0, N); Array.Clear(s_ais, 0, N); Array.Clear(s_drift, 0, N); for (int i = 0; i < N; i++) s_beside[i] = float.NaN; Array.Clear(s_wild, 0, N); s_green = s_active = false; s_open = true; s_wait = 0; }
 
 		// AI Retaliation is off: everything is forgotten
 		internal static void Off() { if (s_lap < 0) return; New(); Clear(); s_lap = -1; }
@@ -195,7 +223,9 @@ namespace H5PitRoad
 			}
 			if (s_tick % 30 == 0 && Math.Abs(s_sign) < 30) Learn();
 			if (!s_seeded && s_me >= 0) Seed();
-			if (s_tick % 6 == 0 && green) { Clean(); AiFavors.Step(s_cars, s_me, s_now); }
+			Pin();
+			if (s_mood == HOCEVAR && green && !s_loose) { s_loose = true; for (int i = 0; i < N; i++) s_ready[i] = s_now + 3f + 25f * (float)s_rnd.NextDouble(); }      // not all of them in the first corner
+			if (s_tick % 6 == 0 && green) { AiSlow.Step(s_cars, s_ais, h, s_me, s_now, s_greenFor); Clean(); AiFavors.Step(s_cars, s_me, s_now); } else if (!green) AiSlow.Clear();
 			if (s_tick % 15 == 0 && s_me >= 0)
 				for (int i = 0; i < N; i++)
 				{
@@ -263,23 +293,37 @@ namespace H5PitRoad
 			return k.t > 2.5f;
 		}
 
+		// stuck behind him (AiSlow): up to this share of what he can take; what it really was
+		internal static float HeldUp(int who, int by, float x, float share)
+		{
+			if (!(s_temper[who] > 0f) || (s_mood == FAN && by == s_you)) return 0f;
+			x = Math.Min(x, share * Can(who) - s_anger[who, by]);
+			if (!(x > 0f)) return 0f;
+			if (by == s_you) s_slowAt[who] = s_now;
+			Add(who, by, x, "stuck behind you");
+			return x;
+		}
+		private static readonly float[] s_slowAt = new float[N], s_cardAt = new float[N];
+
 		private static void Add(int who, int with, float x, string why)
 		{
-			if (who < 0 || with < 0 || who == with) return;
+			if (who < 0 || with < 0 || who == with || (s_mood == FAN && with == s_you)) return;
 			float old = s_anger[who, with], now = Math.Min(3f, old + x), can = Can(who);
 			s_anger[who, with] = now;
+			if (with == s_you && why != "stuck behind you") s_slowAt[who] = -99f;
 			if (with == s_you && (why == "spun him" || why == "put him into the wall")) s_hurt[who] = true;
+			if (with == s_you && can > 0f) CareerTexts.Bad(who, 100f * x / can, why);
 			if (with == s_you) { float p = Points(who, now) - Points(who, old); s_moved[who] += p; if (p <= -1f) Say("car " + who + ": " + p.ToString("0") + " points, now " + Points(who, now).ToString("0") + " (" + why + ")"); }
 			if (who == s_me) return;                                                          // what you do about it is up to you: only his tag shows it
 			if (old < can && now >= can) { s_ready[who] = Math.Max(s_ready[who], s_now + 3f + 5f * (float)s_rnd.NextDouble()); Say("car " + who + " has had enough of " + Name(with) + " (" + now.ToString("0.0") + ", he takes " + can.ToString("0.0") + "): " + why); }
 		}
 
 		// 2026-12-26 tester (Ragan, wrecked and last, was over it after 6 minutes without a payback; Logano went from the wall to +52 in the same time)
-		private static bool Set(int who) { return who != s_you && s_you >= 0 && s_temper[who] > 0f && s_anger[who, s_you] >= Can(who) && s_done < MaxPerRace[H5Horsepower.Horsepower.Retaliation]; }
+		private static bool Set(int who) { return who != s_you && s_you >= 0 && s_temper[who] > 0f && s_anger[who, s_you] >= Can(who) && On; }
 		private static readonly int[] s_tries = new int[N];                              // paybacks that did not reach you
 		private static readonly bool[] s_hurt = new bool[N];                             // you wrecked him or put him into the wall, not paid back yet
 		private static float Can(int who) { return s_temper[who] * Patience[H5Horsepower.Horsepower.Retaliation]; }
-		private static string Name(int i) { return i == s_me ? "you" : "car " + i; }
+		internal static string Name(int i) { return i == s_me ? "you" : "car " + i; }
 
 		private static void Hook()
 		{
@@ -464,7 +508,7 @@ namespace H5PitRoad
 			if (line && i != j && (ahead > 0f ? i : j) == s_me && Math.Min(vi, vj) > 80f && f < 2500f && si < 0.1f && sj < 0.1f && !AiRacing.Attacks(a, o) && !AiRacing.Attacks(o, a))
 			{
 				int his = i == s_me ? j : i;
-				Like(his, 0.04f); Say("you gave car " + his + " a push (" + (f / 1000f).ToString("0.0") + " kN s)");
+				Like(his, 0.04f); CareerTexts.Good(his, 4f, "push"); Say("you gave car " + his + " a push (" + (f / 1000f).ToString("0.0") + " kN s)");
 				return;
 			}
 			string how = line ? "hit him from behind" : "leaned on him";
@@ -566,7 +610,7 @@ namespace H5PitRoad
 		internal static bool After(int who)
 		{
 			if (!s_active || s_you < 0 || who < 0 || who >= N || who == s_you || s_cars[who] == IntPtr.Zero || s_ais[who] == IntPtr.Zero || !(s_temper[who] > 0f)) return false;
-			return AiRacing.Payback(who, s_you) || (s_anger[who, s_you] >= Can(who) && s_done < MaxPerRace[H5Horsepower.Horsepower.Retaliation]);
+			return AiRacing.Payback(who, s_you) || (s_anger[who, s_you] >= Can(who) && On);
 		}
 
 		// 0..1: how angry this driver is with that one
@@ -591,7 +635,7 @@ namespace H5PitRoad
 			for (int i = 0; i < N; i++)
 			{
 				float ahead, lat;
-				if (i == s_me || s_cars[i] == IntPtr.Zero || s_ais[i] == IntPtr.Zero || s_anger[i, s_me] >= Can(i) || s_now - s_last[Math.Min(i, s_me), Math.Max(i, s_me)] < 10f || AiRacing.Payback(i, s_me)) continue;
+				if (i == s_me || s_cars[i] == IntPtr.Zero || s_ais[i] == IntPtr.Zero || AiSlow.Stuck(i, s_me) || s_anger[i, s_me] >= Can(i) || s_now - s_last[Math.Min(i, s_me), Math.Max(i, s_me)] < 10f || AiRacing.Payback(i, s_me)) continue;
 				if (!(PitRoad.F(s_cars[i], 0x1420) > 22f) || !AiMistakes.Offset(s_cars[s_me], s_cars[i], out ahead, out lat)) continue;
 				ahead = Math.Abs(ahead); lat = Math.Abs(lat);
 				if (ahead > 3.8f && lat < 1.6f && PitRoad.F(s_cars[s_me], 0x1420) > 45f) continue;      // in the draft: AiFavors
@@ -660,6 +704,7 @@ namespace H5PitRoad
 				}
 			}
 			catch (Exception ex) { Say("career relationships not read: " + ex.Message); }
+			try { Mood(); } catch (Exception ex) { s_mood = NEUTRAL; Say("quick race mood not set: " + ex.Message); }
 			if (did != null) Say(did + "; " + kept + " drivers bring their opinion of you from the last race; everybody begins with the number of their level");
 			if (n > 0) Say("career: " + n + " drivers are your friend or rival in the game's own book");
 		}
@@ -667,9 +712,9 @@ namespace H5PitRoad
 
 		private static readonly float[] s_from = new float[N], s_low = new float[N];     // this race: at the start, the lowest
 		// how the race went for this driver and you (CareerTalk)
-		internal static bool Race(ParticipantId p, out PersonaId id, out string name, out int from, out int low, out int now, out bool owed)
+		internal static bool Race(ParticipantId p, out PersonaId id, out string name, out int car, out int from, out int low, out int now, out bool owed)
 		{
-			id = null; name = ""; from = low = now = 0; owed = false;
+			id = null; car = -1; name = ""; from = low = now = 0; owed = false;
 			CarList l = CarList.GetGlobal();
 			if (!s_seeded || s_you < 0 || l == null) return false;
 			for (int i = 0; i < N && i < l.Count(); i++)
@@ -677,7 +722,7 @@ namespace H5PitRoad
 				if (i == s_you || s_id[i] == null || l[i] == null || !(l[i].passport.participant_id == p)) continue;
 				float n = Points(i, s_anger[i, s_you]);
 				owed = n <= -99.5f || AiRacing.Payback(i, s_you); id = l[i].passport.persona_id; if (owed) n = -100f;
-				name = "car " + i + " " + l[i].driver_name; from = (int)Math.Round(s_from[i]); low = (int)Math.Round(Math.Min(s_low[i], n)); now = (int)Math.Round(n);
+				car = i; name = "car " + i + " " + l[i].driver_name; from = (int)Math.Round(s_from[i]); low = (int)Math.Round(Math.Min(s_low[i], n)); now = (int)Math.Round(n);
 				return true;
 			}
 			return false;
@@ -702,28 +747,37 @@ namespace H5PitRoad
 			if (with != s_you) return;
 			s_moved[who] = 0f;                                                                // no card "+20" for having been hit
 			s_rest[who] = Math.Max(s_rest[who], GRUDGE * Can(who));                           // here and not when it is over: a caution can cut it short
+			Pin(who);
 		}
 		// his payback is over (AiRacing.Release)
 		internal static void Settled(int who, int with, bool hit, bool touched)
 		{
 			if (who < 0 || with < 0 || who >= N || with >= N || !(s_temper[who] > 0f)) return;
 			float can = Can(who);
-			if (hit) { Left(who, with, Math.Max(0f, s_anger[who, with] - HITBACK * can)); if (with == s_you) s_hurt[who] = false; }
-			if (with != s_you) return;
-			// 1.5-test60: one try that does not get to you is not the end of it. Up to three, and only one that hits counts for the race
+			if (hit) { Left(who, with, Math.Max(0f, s_anger[who, with] - HITBACK * can)); if (with == s_you) { s_hurt[who] = false; CareerTexts.Even(who); } }
+			if (with != s_you) { Wait(who); return; }
+			// 1.5-test60: one try that does not get to you is not the end of it. Up to three, then he lets it rest
 			if (hit) s_tries[who] = 0;
 			else
 			{
-				s_done = Math.Max(0, s_done - 1);
 				if (s_green) s_tries[who]++;                                                 // a caution in between does not count as a try
 				if (s_tries[who] < 3) { s_anger[who, with] = Math.Max(s_anger[who, with], can * 1.01f); s_ready[who] = s_now + (touched ? 12f : 20f); } else s_tries[who] = 0;
 			}
+			Wait(who);
 			Say("car " + who + (hit ? " paid you back" : touched ? " only brushed you" : " wanted to pay you back and did not reach you") + ", now " + Points(who, s_anger[who, with]).ToString("0"));
+		}
+
+		// setting Payback Cooldown (2026-12-27, tester): counted from the end of the try, hit or miss, and nothing he gets angry about makes it shorter.
+		// Default (0): 30 s after going for you, 12-20 s after a try that missed, 90 s after one on another AI car
+		private static void Wait(int who)
+		{
+			float c = H5Horsepower.Horsepower.PaybackWait;
+			if (c > 0f) s_ready[who] = s_now + c;
 		}
 
 		internal static bool Try(IntPtr b, IntPtr h, float progress)
 		{
-			if (s_done >= MaxPerRace[H5Horsepower.Horsepower.Retaliation]) return false;
+			if (!On) return false;
 			int ais; List<AiRacing.Racer> all = AiRacing.Racers(b, h, out ais);
 			for (int i = 0; i < ais; i++)
 			{
@@ -738,7 +792,7 @@ namespace H5PitRoad
 					if (!AiRacing.InReach(all[i], all[j], out beside, out near) || s_rnd.NextDouble() > (with == s_you ? 0.12 : 0.05)) continue;      // some 2 s in reach
 					float rage = Math.Min(1f, s_anger[who, with] / (2f * can));
 					if (with == s_you) Tell(who);
-					s_done++; Left(who, with, can * MISSED); s_ready[who] = s_now + (with == s_you ? 30f : 90f);      // two AI cars must not use up the race's paybacks between them
+					Left(who, with, can * MISSED); s_ready[who] = s_now + (with == s_you ? 30f : 90f); Wait(who);
 					AiRacing.Begin(b, all[i], all[j], beside, near, (3.5f + 3f * rage) * Hard(who), progress, " to pay it back", rage);
 					return true;
 				}
@@ -747,7 +801,7 @@ namespace H5PitRoad
 		}
 
 		// the car this driver goes after, or -1
-		internal static bool Angry(int who, int with) { return who >= 0 && with >= 0 && who < N && with < N && s_temper[who] > 0f && s_done < MaxPerRace[H5Horsepower.Horsepower.Retaliation] && s_now >= s_ready[who] && s_anger[who, with] >= Can(who); }
+		internal static bool Angry(int who, int with) { return who >= 0 && with >= 0 && who < N && with < N && s_temper[who] > 0f && On && s_now >= s_ready[who] && s_anger[who, with] >= Can(who); }
 
 		private static void Say(string what) { Entrypoint.Log("AI anger: " + what); }
 	}

@@ -5,22 +5,63 @@ Extras for NASCAR Heat 5 in one H5 Core plugin:
 - **Race lengths:** 30, 35, 40 ... 95 % on top of Heat 5's own lengths, in every race length menu.
 - **Tire / fuel wear:** 5x up to 12x Normal.
 - **All-Star qualifying:** three timed laps with a four-tire pit stop, ranked by total time (with or without a pit road speed limit).
-- **Pit road speed:** Default, 35 to 150 mph, or No Limit (Options > Driving > PIT ROAD). **Start/restart speed** has its own row under RACE.
+- **Pit road speed:** Default, 35 to 150 mph, or No Limit (Options > Driving). **Start/restart speed** has its own row in Options > Gameplay.
 - **Pit road driving:** drive pit road yourself instead of the game taking the car, with a speeding check and penalty
-  (Options > Driving > PIT ROAD, offline).
+  (Options > Driving > PIT ROAD AND CAUTIONS, offline).
 - **Driver ratings:** change how fast any driver is, per track type, with the included editor.
 - **Engine power, grip and handling** (Options > Driving > ENGINE and TIRES AND HANDLING): Engine Power from 100% up to **500%**, Tire Grip, Smooth Power,
   Short Track Power, Superspeedway Stability, Handling Balance, Tire Breakaway and Tire Heat. The AI keeps up with the power.
-- **AI drivers** (Options > Driving > AI DRIVERS): mistakes, aggression, paybacks, friends and rivals, also in the career.
-- **Tire failures**, **caution and restart driving** (Options > Driving > RACE).
-- **Dirt, debris and brake dust** on the cars and a classic name tag (Options > Driving > LOOKS).
+- **AI drivers** (Options > Driving > AI SETTINGS): pace, mistakes, aggression, paybacks, friends and rivals, also in the career.
+- **Wrecks and starts** (Options > Gameplay > RACE SETTINGS): big wrecks, a crash limiter, cars that drop out, tire failures, 1 to 4 wide starts, no caution on the last lap.
+- **Caution and restart driving** (Options > Driving > PIT ROAD AND CAUTIONS).
+- **Replays** of cautions, the finish and a last lap wreck (Options > Display > REPLAYS).
+- **Displays** (Options > Display > LOOKS): TV style tickers, lap counters, position counters, speedometers and name tags.
+- **Dirt, debris and brake dust** on the cars (Options > Display > LOOKS).
 - **All tracks for all series** in single race.
 - **Draft effect:** 0x (off) up to 5x.
-- **Field size** (Options > Driving > RACE): Default or 10 to 38 cars, you included, offline.
+- **Field size** (Options > Gameplay): Default or 10 to 38 cars, you included, offline.
 
-Every row this plugin adds to Options > Driving has an "About" help text, like the game's own settings.
+Every row this plugin adds to Options > Driving and Options > Gameplay has an "About" help text, like the game's own settings.
+
+## What's new in 1.6
+
+Everything new starts **off**, or as in stock Heat 5, except the **Crash Limiter** (on). The new page with the points and the repairs to the
+restart line-up have no setting and are always there.
+
+- **Replays** (Options > Display > REPLAYS):
+  - **Caution Replay:** after you pick your pit option, a replay shows what brought the yellow out, then the hit in slow motion and from on board,
+    with a list of the cars involved. When you pit, your stop comes after it. Set to On (not Cautions Only) it also shows the finish before the results.
+  - **Replay Length** (Short, Normal, Long) and **Last Lap Wreck**: a wreck on the last lap follows the replay of the finish.
+  - Your own pictures or short videos between the parts: `H5TrackLoader/replay_screens`.
+- **Displays** (Options > Display > LOOKS), each one its own setting:
+  - **Ticker:** the running order at the top of the screen as on TV, in 11 looks from 2001 to 2020.
+  - **Lap Counter, Position Counter, Speedometer:** in the style of older and newer NASCAR games.
+  - **Name Tag:** three more styles.
+- **As They Run:** in a career or championship, one more page on the button for the lap times and the leaderboard. It shows the points as the cars
+  run now, with the playoff bubble or the title race.
+- **Racing** (Options > Gameplay > RACE SETTINGS, offline):
+  - **Big Wrecks:** AI cars that are hit hard lose control instead of bouncing off, more so late in the race.
+  - **Crash Limiter:** cars that are hit or squeezed no longer fly through the air or spin like a top.
+  - **AI DNFs:** wrecked cars and blown engines drop out. They limp to the pits, or bring out a caution when they can't move.
+  - **Start Formation:** Single File, 2, 3 or 4 Wide, for starts and restarts.
+  - **Last Lap Cautions:** turn them off and the race is run to the line.
+- **AI drivers** (Options > Driving > AI SETTINGS):
+  - **AI Pace** (90% to 115%): when the AI is too slow or too fast even at the end of the difficulty scale. The AI also slows down less with
+    Tire Grip below Stock.
+  - **Payback Cooldown** and **Quick Race Mood**, from Fan Favorite to Hocevar.
+  - Paybacks have no limit per race any more. Drivers also get angry when a slower or lapped car holds them up.
+  - More messages from the drivers on the career's social media.
+- **Fixed:** cars that stood see-through or dead on the track after a restart.
+- **The settings moved.** They are now next to Heat 5's own on three pages: Options > Gameplay, Options > Driving and Options > Display. Your settings are kept.
+  Rows that need another setting are grey until that one is on.
+
+**Not tried in a race yet:** the As They Run page, Quick Race Mood, AI Pace together with low Tire Grip, 3 Wide on a short track, the caution for a car that
+can't move, and some of the ticker looks. The career part of 1.5 hasn't been driven in a career race either: copy your career save (the `SaveData`
+folder in `C:\Users\<you>\NASCAR Heat 5`) before the first one with AI Retaliation.
 
 ## What's new in 1.5
+
+The rows have moved since then, see 1.6.
 
 Every new setting in Options > Driving starts **off** (Heat 5 as it was). Only All Tracks and damaged AI cars pitting are on from the start.
 
@@ -75,7 +116,7 @@ You need NASCAR Heat 5 on PC and **H5 Core**, the mod loader that starts the plu
 the GitHub download: get it from the [NASCAR Heat Modding Discord](https://discord.gg/nascar-heat-5-modding-1543811899009794070).
 
 1. Close the game.
-2. Download `NH5Enhancements_Heat5_V1.5_without_H5Core.zip` from the [releases page](https://github.com/GrackleCrow/NH5Enhancements/releases)
+2. Download `NH5Enhancements_Heat5_V1.6_without_H5Core.zip` from the [releases page](https://github.com/GrackleCrow/NH5Enhancements/releases)
    and unpack it.
 3. Run `install.bat`. It finds the game through Steam and puts the mod in `<game>\Mods\NH5Enhancements_Heat5`. H5 Core puts it in
    place the next time the game starts. You can also use NH5 Mod Manager > Mods Folder... > Add zip..., or copy the folder into

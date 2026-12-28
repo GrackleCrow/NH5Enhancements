@@ -1,3 +1,4 @@
+// NH5 Enhancements 1.6 (2026-12-27): + replays, tickers and other displays, big wrecks, DNFs, start formation, crash limiter (PitRoad\).
 // NH5 Enhancements 1.5 (2026-12-26): + All Tracks (AllTracks\, was H5AllTracks.dll), AI drivers, tire failures, caution and restart driving, dirt (PitRoad\).
 // NH5 Enhancements 1.4 (2026-12-23): + Pit Road Driving (PitRoad\).
 // NH5 Enhancements 1.3 (2026-12-22): + Field Size (FieldSize\).
@@ -19,9 +20,9 @@ using System.Threading;
 
 [assembly: AssemblyTitle("NH5 Enhancements")]
 [assembly: AssemblyProduct("NH5 Enhancements")]
-[assembly: AssemblyVersion("1.5.0.0")]
-[assembly: AssemblyFileVersion("1.5.0.0")]
-[assembly: AssemblyInformationalVersion("1.5")]
+[assembly: AssemblyVersion("1.6.0.0")]
+[assembly: AssemblyFileVersion("1.6.0.0")]
+[assembly: AssemblyInformationalVersion("1.6")]
 
 namespace NH5Enhancements
 {

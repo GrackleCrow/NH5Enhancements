@@ -18,7 +18,7 @@ namespace H5PitRoad
 		private static readonly Color Green = new Color(0.16f, 0.82f, 0.3f), Blue = new Color(0.15f, 0.55f, 1f), Yellow = new Color(1f, 0.78f, 0.1f), Red = new Color(1f, 0.12f, 0.1f), Dark = new Color(0.07f, 0.08f, 0.1f);
 		private sealed class Pin { public GameObject go; public RectTransform rect; public Image balloon, oval; public TextMeshProUGUI text; public Color edge = Green; public int car = -1; public CarEntry entry; public float alpha; public bool shown, after; public Graphic[] own; public CanvasGroup icons; public Image arrow; }
 		private static readonly Dictionary<CarHat, Pin> s_pins = new Dictionary<CarHat, Pin>();
-		private static readonly string[] Own = { "m_hat_arrow", "m_pos_rect", "m_driver_rect", "m_playoff_bar_rect", "m_playoff_text", "m_driver_name_text", "m_driver_pos_text" };
+		internal static readonly string[] Own = { "m_hat_arrow", "m_pos_rect", "m_driver_rect", "m_playoff_bar_rect", "m_playoff_text", "m_driver_name_text", "m_driver_pos_text" };
 		private static readonly Vector3[] s_corners = new Vector3[4];
 		private static Sprite s_balloon, s_dark, s_empty;
 		private static readonly Dictionary<Sprite, Sprite> s_ovals = new Dictionary<Sprite, Sprite>();      // number picture -> oval with it, for this race
@@ -106,7 +106,7 @@ namespace H5PitRoad
 			return Picture(PinPicture.Oval(c.r, c.g, c.b, raw, w, h), "H5PinNumber");
 		}
 
-		private static bool PlateColor(Color32[] n, int w, int h, out Color32 c)
+		internal static bool PlateColor(Color32[] n, int w, int h, out Color32 c)
 		{
 			int x = w / 12, y = h / 10, r = 0, g = 0, b = 0; c = Dark;
 			Color32[] q = { n[y * w + x], n[y * w + w - 1 - x], n[(h - 1 - y) * w + x], n[(h - 1 - y) * w + w - 1 - x] };
@@ -119,7 +119,7 @@ namespace H5PitRoad
 		}
 
 		// the game's picture cannot be read directly: through a copy in the wanted size
-		private static Color32[] Read(Sprite s, Rect r, int w, int h)
+		internal static Color32[] Read(Sprite s, Rect r, int w, int h)
 		{
 			Texture t = s.texture;
 			RenderTexture rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB), old = RenderTexture.active; bool srgb = GL.sRGBWrite; Texture2D copy = null;

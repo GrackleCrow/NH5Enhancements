@@ -114,6 +114,8 @@ namespace H5PitRoad
 			// pit road: the pit road part decides (you while it lets you drive, else the game: only the AI does a stop)
 			bool pits = Marshal.ReadByte(h, 0x58) != 0;
 			if (finished || PitRoad.ForceAi() || PitRoad.Stopping() || (pits && !PitRoad.PlayerOnPitRoad())) want = false;
+			// 2026-12-27 tester
+			if ((ReplayCard.Blind || CautionReplay.Covered) && flag != FLAG_GREEN) want = false;
 
 			Lined = flag == FLAG_ROLLING && s_after && s_restart != 0 && !finished && !pits && !PitRoad.ForceAi();
 			if (Lined) { LinedCar = Marshal.ReadInt32(h, 0x40); LinedSpeed = Math.Abs(PitRoad.F(car, 0x1420)); }

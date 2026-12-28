@@ -1,4 +1,4 @@
-﻿UPDATED 2026-12-26 (V1.5) - AI DRIVERS WITH A MEMORY, TIRE FAILURES, CAUTION DRIVING, DIRT, ALL TRACKS
+﻿UPDATED 2026-12-27 (V1.6) - REPLAYS, TICKERS AND DISPLAYS, BIG WRECKS, CRASH LIMITER, DNFS, START FORMATION
 To update: close the game and run install.bat again.
 
 INSTALLS THROUGH H5 CORE
@@ -12,14 +12,24 @@ If this mod was installed with the OLD installer, run that old package's uninsta
 What happened at game start: <game>\H5TrackLoader\core\core.log. More: core\README.txt.
 Everything below is the mod's own description (its install steps there are replaced by the above).
 
-NH5 ENHANCEMENTS V1.5 (H5 Core plugin) - 26 December 2026
+NH5 ENHANCEMENTS V1.6 (H5 Core plugin) - 27 December 2026
 ========================================================
 Open source (MIT licence, LICENSE.txt): https://github.com/GrackleCrow/NH5Enhancements - new versions are published there.
 H5 Core and help: NASCAR Heat Modding Discord, https://discord.gg/nascar-heat-5-modding-1543811899009794070
 Extras for NASCAR Heat 5 in one plugin: more race lengths, more tire / fuel wear choices (up to 12x), All-Star qualifying, a pit road
 speed setting, pit road driving, driver ratings per track type, engine power / grip / handling settings, more draft effect choices, a field size setting,
-AI drivers who make mistakes and hold grudges, tire failures, caution and restart driving, dirt and debris on the cars, and all tracks for all series.
-Everything new in 1.5 in Options > Driving starts OFF. Only All Tracks and damaged AI cars pitting are on from the start.
+AI drivers who make mistakes and hold grudges, tire failures, caution and restart driving, dirt and debris on the cars, all tracks for all series, wrecks, starts, replays, tickers and other displays.
+Everything new in 1.6 starts OFF or as in stock Heat 5, except the Crash Limiter (On; Last Lap Wreck is On too but needs Caution Replay). Always there, no setting: the As They Run page and the repaired restart line-up.
+
+WHERE THE SETTINGS ARE (new places in 1.6, your settings are kept). Rows that need another setting are grey until that one is on.
+ The five advanced rows (Gearing, Player Grip, Player Physics, Player Setup, AI Cars; see 5) are in Options > Driving too.
+ Options > Gameplay, RACE SETTINGS   Field Size, Start Formation, Start/Restart Speed, Tire Failures, AI DNFs, Big Wrecks, Crash Limiter, Last Lap Cautions
+ Options > Driving, AI SETTINGS      AI Pace, AI Mistakes, AI Aggression, AI Retaliation, Payback Cooldown, Quick Race Mood
+   PIT ROAD AND CAUTIONS             Pit Road Speed, Pit Road Driving, Pit Exit Driving, Pit Speeding Tolerance, Pit Exit Speeding Penalty, Caution Driving, Restart Driving
+   ENGINE                            Engine Power, Smooth Power, Short Track Power
+   TIRES AND HANDLING                Tire Grip, Tire Breakaway, Tire Heat, Handling Balance, Superspeedway Balance, Superspeedway Stability
+ Options > Display, LOOKS            Name Tag, Rival Tags, Lap Counter, Position Counter, Speedometer, Ticker, Grille Debris
+   REPLAYS                           Caution Replay, Replay Length, Last Lap Wreck
 
 1. MORE RACE LENGTHS
  Heat 5 offers 2, 3, 4, 7, 13, 25, 50 and 100 % race lengths. This adds 30, 35, 40 ... 95 %, in every race length menu (Quick Race,
@@ -43,7 +53,7 @@ Everything new in 1.5 in Options > Driving starts OFF. Only All Tracks and damag
  Settings: <game>\H5TrackLoader\qualifying.txt (made the first time you pick a choice; every line explained in the file).
 
 3. PIT ROAD SPEED AND START/RESTART SPEED
- Options > Driving, headings PIT ROAD and RACE (Start/Restart Speed):
+ Options > Driving, heading PIT ROAD AND CAUTIONS, and Options > Gameplay (Start/Restart Speed):
    Pit Road Speed         Default (the track's own limit), 35, 45, 55, 65, 75, 85, 100, 125, 150 mph, or No Limit
    Start/Restart Speed    Same as Pit Road (THE DEFAULT), Track Default, 35 ... 150 mph
  It applies in practice, qualifying and races, from the next time the race screen opens, and changes the number on the HUD, the speed the
@@ -60,7 +70,7 @@ Everything new in 1.5 in Options > Driving starts OFF. Only All Tracks and damag
 
  Use either this setting or the "no pit limit" All-Star choice, not both at once.
 
-3b. PIT ROAD DRIVING (new in 1.4) - Options > Driving, heading PIT ROAD
+3b. PIT ROAD DRIVING (new in 1.4) - Options > Driving, heading PIT ROAD AND CAUTIONS
    Pit Road Driving           Automatic (Heat 5's own way, THE DEFAULT): the game drives your car on pit road.
                               Manual + Limiter: you drive, the car is held to the pit speed.
                               Manual: you drive and watch your own speed.
@@ -117,21 +127,27 @@ Everything new in 1.5 in Options > Driving starts OFF. Only All Tracks and damag
  0x (Off), 0.25x, 0.5x, Lowest, Low, Normal, High, 1.5x, 2x, 2.5x, 3x, 4x, 5x. The multipliers are Normal times that number.
  Single player only (the online lobby keeps Heat 5's four). Set both rows back to a stock choice before removing the mod. Not tried in a race yet.
 
-7. FIELD SIZE (new in 1.3) - Options > Driving, heading RACE
+7. FIELD SIZE (new in 1.3) - Options > Gameplay
  Field Size: Default (Heat 5's own field, up to 40 cars) or 10, 12 ... 38 Cars, you included. Applies to practice, qualifying and the
  race offline, from the next session. A smaller field drops AI cars from the end of the entry list (never your car). Off in multiplayer.
  A track that allows fewer cars keeps its own limit. Saved in <game>\H5TrackLoader\field_size.txt (field = 0 for Default, or 2-40).
  Tried in game: a 30-car race at Monza ("field: 40 -> 30 cars" in field_size.log).
 
-8. AI DRIVERS (new in 1.5) - Options > Driving, heading AI DRIVERS. Offline races only, OFF until you turn them on.
+8. AI DRIVERS (new in 1.5) - Options > Driving, heading AI SETTINGS. Offline races only, OFF until you turn them on.
+   AI Pace          (new in 1.6) 90% to 115%, 100% = normal: how fast the AI drives on top of the difficulty. One step is about 0.3 seconds on a 30 second
+                    lap. For when you are too quick for the AI at 105, for example with less Tire Grip. Takes effect from the next session.
    AI Mistakes      Off / A Few / Some / A Lot: about 3 / 8 / 16 times in a race a car gets loose, runs wide or moves over when it isn't clear.
                     Rare early on, most likely in the closing laps and for cars under pressure near the front.
    AI Aggression    Off / Low / Medium / High: drivers leave less room and lean on others as the laps run down and the closer to the front.
    AI Retaliation   Off / Low / Medium / High: drivers remember who was rough with them (hits, squeezing into the wall, pushing off the line), you or
-                    another AI car, and pay it back: at most 2 / 5 / 10 paybacks in a race. Every driver has a character of their own. Drafting, pushing,
+                    another AI car, and pay it back (no limit per race any more since 1.6). A slower or lapped car that holds them up makes them angry too. Every driver has a character of their own. Drafting, pushing,
                     letting faster cars by and clean racing make friends, who push you and give you room.
    Rival Tags       Off / Tags Only / Tags + Alerts (default, but nothing shows while AI Retaliation is off): the number and word on the nameplate of the car ahead (-100 Rival ... 0 Neutral ... +100 Friend),
                     who is after you and how far away. Alerts adds a card when a driver's opinion of you changes. Needs AI Retaliation.
+   Payback Cooldown (new in 1.6) Default (about 30 seconds) or 5 seconds to 5 minutes: how long a driver waits before he tries again. Needs AI Retaliation.
+   Quick Race Mood  (new in 1.6) what everybody thinks of you when a quick race starts: Fan Favorite (+100, never drops), Clean Driver (+50), Neutral (default),
+                    Rough Driver (-50) or Hocevar (all of them after you, all race long). Needs AI Retaliation.
+   (Rival Tags is in Options > Display, LOOKS.)
  CAREER AND CHAMPIONSHIP: drivers remember you. The level at the end of a race decides the number they start the next one with:
    Rival -80, Angry -60, Annoyed -25, Neutral 0, Friendly +40, Friend +80.
  In a career Heat 5's own friends and rivals get the numbers of the race, the drivers' social media messages follow from their level (whoever still
@@ -140,18 +156,42 @@ Everything new in 1.5 in Options > Driving starts OFF. Only All Tracks and damag
  C:\Users\<you>\NASCAR Heat 5 first. Championships keep the numbers in <game>\H5TrackLoader\rivals.txt.
  Damaged AI cars pit for repairs at the next caution. Offline, always on, no setting.
 
-9. RACE (new in 1.5) - Options > Driving, heading RACE. Offline only.
+9. RACE - Options > Gameplay, under Heat 5's own race settings. Offline only.
+   Start Formation   (new in 1.6) 2 Wide (default), Single File, 3 Wide or 4 Wide, for the start and every restart, as many rows as fit the track.
+   Big Wrecks        (new in 1.6) Off (default) / Some / A Lot: AI cars that are hit hard lose control instead of bouncing off, so a wreck can grow. It builds up
+                     over the race. Expect more cautions.
+   Crash Limiter     (new in 1.6) On (THE DEFAULT) or Off (stock): a hit or a squeeze can't throw a car high into the air or spin it like a top. Your car too.
+   AI DNFs           (new in 1.6) Off (default) / Some / A Lot: badly wrecked cars and blown engines drop out. They limp to the pits, or bring out a caution when
+                     they can't move, and are not in the line-up after it.
+   Last Lap Cautions (new in 1.6) On (default) or Off: Off = no caution once the leader is on the last lap.
    Tire Failures     Off (default) / Rare / Some / Often: about 1 / 3 / 7 flat tires in a race for the whole field. Worn, hot or damaged tires and hits make
                      them likelier. A flat has hardly any grip: get to the pits. A failure can bring out a debris caution, if cautions are on.
                      The bang is made from the game's own sounds. A tire_blow.wav of your own in <game>\H5TrackLoader\sounds is used instead,
                      and a tire_flap.wav there is played while you drive on a flat.
+   (The next two are in Options > Driving, PIT ROAD AND CAUTIONS.)
    Caution Driving   Automatic (default) or You Drive: you keep the car when the yellow comes out.
    Restart Driving   Automatic (default), Last 5 Seconds or Full 10 Seconds: you drive up to the green yourself, with the restart speed above the speedometer.
 
-10. LOOKS (new in 1.5) - Options > Driving, heading LOOKS
-   Name Tag          Heat 5 (default) or Classic: a glowing balloon with the car number. With Rival Tags its edge shows what the driver thinks of you.
+10. LOOKS AND REPLAYS - Options > Display (this page has no "About" texts)
+   Name Tag          Heat 5 (default), Classic (a glowing balloon with the car number), Ignition, NASCAR '15 or Heat 2. With Rival Tags its edge or strip shows what
+                     the driver thinks of you.
+   Lap Counter       (new in 1.6) Heat 5 (default), NASCAR 26, NASCAR 08 or Thunder 2004.
+   Position Counter  (new in 1.6) Heat 5 (default), NASCAR 26 (your position), NASCAR '15 (leader, car ahead, you, car behind) or Ignition (the seven cars around you).
+   Speedometer       (new in 1.6) Heat 5 (default), NASCAR 26, NASCAR 09, NASCAR 08 or Thunder 2004.
+   Ticker            (new in 1.6) Off (default) or the running order at the top of the screen as on TV: TNT 2001, 2004, 2007, 2009, 2013, SPEED 2008, ESPN 2008,
+                     FOX 2013, 2016, 2020 or NBC 2015. Shows the logo of your series and the sponsors in your game. Only in races over laps.
    Grille Debris     Off (default) / Some / A Lot: wrappers, leaves and rubber on the nose, dirt after a trip through the grass, clay at Bristol Dirt, brake
                      dust around the wheels. Looks only.
+   Caution Replay    (new in 1.6) Off (default), On or Cautions Only: after your pit choice a replay shows what brought the yellow out, up to the moment you advance to the
+                     green, then the hit in slow motion and from on board, with the cars involved. When you pit, your stop comes after it. On also shows the finish before
+                     the results. Any button skips it. One player, offline. Not for stage cautions.
+   Replay Length     (new in 1.6) Short (main replay only), Normal (default) or Long (slow motion and on board last 10 seconds each).
+   Last Lap Wreck    (new in 1.6) On (default) or Off: a wreck on the last lap is shown after the replay of the finish. Only with Caution Replay on On.
+ YOUR OWN PICTURES: .png, .jpg, .webm or .mp4 files in <game>\H5TrackLoader\replay_screens are shown between the parts of a replay instead of the loading screen (see
+ READ ME.txt there; settings.txt is for videos with see-through parts). Round .png logos in <game>\H5TrackLoader\hud_logos join the ones on the NASCAR 08 lap card and
+ the ticker. Make the folder hud_logos yourself.
+ AS THEY RUN (new in 1.6): in a career or championship the button for the lap times and the leaderboard has one more page: the points as the cars run now, with the
+ playoff bubble near the end of the regular season and in each round, or the title race when there are no playoffs. Not tried in a race yet.
 
 11. ALL TRACKS (new in 1.5) - every installed track with every series, on the single race track screen. Career, championship and multiplayer stay as they are.
  No row in the menu: it is on; <game>\H5TrackLoader\all_tracks.txt, on = 0 turns it off (game restart). dirt_ai = the pace of pavement AI cars on dirt.
@@ -180,6 +220,17 @@ WITH OTHER MODS
 
 LOGS        <game>\H5TrackLoader\race_length.log, tire_wear.log, allstar_qualifying.log, pit_speed.log, pit_road.log, driver_ratings.log, race_settings.log, horsepower.log, draft_effect.log, field_size.log, all_tracks.log (this plugin; pit_road.log also has the AI drivers, tires and career);
             H5TrackLoader\loader.log (track loader); H5TrackLoader\core\core.log (what H5 Core installed).
+
+V1.6 - 27 December 2026
+  - New: Caution Replay, Replay Length and Last Lap Wreck (Options > Display > REPLAYS), with your own pictures and short videos.
+  - New: Ticker, Lap Counter, Position Counter and Speedometer styles, and three more Name Tags (Options > Display > LOOKS).
+  - New: Big Wrecks, Crash Limiter (on by default), AI DNFs, Start Formation and Last Lap Cautions (Options > Gameplay).
+  - New: AI Pace, Payback Cooldown and Quick Race Mood (Options > Driving > AI SETTINGS). As They Run page in a career or championship.
+  - Changed: no limit on paybacks any more; drivers also get angry at slower and lapped cars that hold them up; more career messages.
+  - Changed: with Tire Grip below Stock the AI slows down less than in 1.5.
+  - Changed: the rows are now on three pages, next to Heat 5's own settings (see WHERE THE SETTINGS ARE). Your settings are kept.
+  - Fixed: see-through or dead cars on the track after a restart.
+  - Not tried in a race yet: As They Run, Quick Race Mood, AI Pace with low Tire Grip, 3 Wide on a short track, the caution for a car that can't move, some tickers.
 
 V1.5 - 26 December 2026
   - New: AI Mistakes, AI Aggression, AI Retaliation and Rival Tags (Options > Driving > AI DRIVERS).

@@ -68,7 +68,7 @@ namespace H5PitRoad
 			s_long += DT;
 			if (s_long < 0.4f) return;                                                    // a bump is no push
 			s_pushed[s_push] = now;
-			s_got += AiAnger.Grow(s_push, PUSH * DT);
+			{ float got = AiAnger.Grow(s_push, PUSH * DT); s_got += got; CareerTexts.Good(s_push, got, "push"); }
 		}
 
 		// one behind the other in a line at speed, whoever is in front
@@ -81,7 +81,7 @@ namespace H5PitRoad
 				bool line = i != me && cars[i] != IntPtr.Zero && v > 45f && Math.Abs(Speed(cars[i]) - v) < 5f && AiMistakes.Offset(cars[me], cars[i], out ahead, out lat) && Tucked(ahead, lat, out s_ahead);
 				if (!line) { s_tow[i] = Math.Max(0f, s_tow[i] - DT); continue; }
 				s_tow[i] = s_ahead > 0f ? Math.Min(4f, s_tow[i] + DT) : 0f;                       // he is in front: you help him along
-				if (i != s_push && !AiAnger.Sore(i)) AiAnger.Grow(i, DRAFT * DT);
+				if (i != s_push && !AiSlow.Stuck(i, me) && !AiAnger.Sore(i)) CareerTexts.Good(i, AiAnger.Grow(i, DRAFT * DT), "drafted");
 			}
 		}
 		private static float s_ahead;

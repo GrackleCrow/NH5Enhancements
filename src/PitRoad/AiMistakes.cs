@@ -51,16 +51,18 @@ namespace H5PitRoad
 		private static IntPtr s_other; private static int s_otherNum; private static float s_side, s_gap;      // the car it moves over on (-1 = yours)
 
 		internal static bool IsAi(IntPtr b, IntPtr ai) { return Marshal.ReadIntPtr(ai) == At(b, RVA_AI_VT); }
-		private static void Leave(IntPtr b) { TireFailures.Idle(); if (s_rc == IntPtr.Zero) return; if (b != IntPtr.Zero && b == s_base) AiRacing.Off(b); Clear(); }
+		private static void Leave(IntPtr b) { TireFailures.Idle(); AiWrecks.Clear(); if (s_rc == IntPtr.Zero) return; if (b != IntPtr.Zero && b == s_base) AiRacing.Off(b); Clear(); }
 		internal static bool Errs(IntPtr car) { return s_ai != IntPtr.Zero && car == s_car; }
 		internal static bool Acting(IntPtr car) { return s_ai != IntPtr.Zero && (car == s_car || car == s_other); }
 
-		private static void Clear() { AiRacing.Clear(); s_ai = s_car = s_rc = IntPtr.Zero; s_green = s_run = s_guess = 0f; s_wait = -1f; s_count = 0; s_startLap = -1; s_lap = s_laps = s_looks = s_missed = 0; s_acting = false; s_other = IntPtr.Zero; }
+		private static void Clear() { AiRacing.Clear(); AiWrecks.Clear(); s_ai = s_car = s_rc = IntPtr.Zero; s_green = s_run = s_guess = 0f; s_wait = -1f; s_count = 0; s_startLap = -1; s_lap = s_laps = s_looks = s_missed = 0; s_acting = false; s_other = IntPtr.Zero; }
 
 		// before every physics step. b = physimpl.dll (checked), live = an offline race that runs, h = the only player's hybrid driver or 0
 		internal static void Step(IntPtr b, bool live, IntPtr h)
 		{
 			if (live && h != IntPtr.Zero) RivalTags.Ready();
+			LineUp.Step(b, live, h);
+			AiDnf.Step(b, live, h);
 			DamagePits.Step(b, live, h);
 			if (s_errors > 3) return;
 			try { Run(b, live, h); }
@@ -76,7 +78,7 @@ namespace H5PitRoad
 		private static void Run(IntPtr b, bool live, IntPtr h)
 		{
 			int level = H5Horsepower.Horsepower.Mistakes, hard = H5Horsepower.Horsepower.Aggression;
-			if (b == IntPtr.Zero || !live || h == IntPtr.Zero || (level <= 0 && hard <= 0 && H5Horsepower.Horsepower.Retaliation <= 0 && H5Horsepower.Horsepower.TireFailures <= 0)) { Leave(b); return; }
+			if (b == IntPtr.Zero || !live || h == IntPtr.Zero || (level <= 0 && hard <= 0 && H5Horsepower.Horsepower.Retaliation <= 0 && H5Horsepower.Horsepower.TireFailures <= 0 && H5Horsepower.Horsepower.BigWrecks <= 0)) { Leave(b); return; }
 			IntPtr rc = Marshal.ReadIntPtr(b, RVA_RACE_CONTROL);
 			if (rc == IntPtr.Zero || Marshal.ReadIntPtr(rc) != At(b, RVA_RACE_CONTROL_VT) || Marshal.ReadInt32(b, RVA_RACE_MODE) != RM_RACE) { Leave(b); return; }
 			int tick = PitRoad.Tick();
@@ -92,6 +94,7 @@ namespace H5PitRoad
 			s_green = green ? s_green + STEP : 0f;
 			if (s_laps == 0) try { s_laps = MGIGameMaster.GetGlobal().GetNumLaps(); } catch (Exception) { s_laps = -1; }
 			AiRacing.Step(b, h, hard, green, green && s_green >= (Progress() > 0.7f ? 7f : SETTLE), Progress(), RaceTime(), lap);
+			AiWrecks.Step(b, h, green, green && s_green >= 3f);
 			TireFailures.Step(b, h, green && s_green >= SETTLE, RaceTime(), PitRoad.IsPitInfo(info) ? lap : -1, CautionDrive.Cautions(b, rc));
 			if (s_ai != IntPtr.Zero) { Watch(b, green, h); return; }
 			if (!green || s_green < SETTLE) return;
@@ -107,7 +110,7 @@ namespace H5PitRoad
 		private static float Progress() { return s_laps > 0 && s_laps < 2000 ? Clamp(s_lap / (float)s_laps) : 0.5f; }
 		internal static int Laps() { return s_laps > 0 && s_laps < 2000 ? s_laps : 0; }      // 0 = not known
 		internal static int LapsLeft() { return Math.Max(0, Laps() - s_lap); }
-		private static float Pace() { return 0.4f + 1.2f * Progress(); }      // how fast the wait runs down: 0.4 at the start, 1.6 at the end, 1 on average
+		internal static float Pace() { return 0.4f + 1.2f * Progress(); }      // how fast the wait runs down: 0.4 at the start, 1.6 at the end, 1 on average
 
 		// seconds to the next mistake: random around (race time / mistakes per race), so a short and a long race get about the same number
 		private static void Draw(int level)
@@ -123,7 +126,7 @@ namespace H5PitRoad
 
 		// the game builds the race again after every caution, so the measured time is often not there: until 1.5-test16 that meant 50 s, a third of the mistakes on an 18 s lap
 		private static float s_guess;
-		private static float RaceTime()
+		internal static float RaceTime()
 		{
 			if (!(s_laps > 0 && s_laps < 2000)) return 1200f;
 			if (s_startLap >= 0 && s_lap - s_startLap >= 2) return s_laps * Math.Max(12f, Math.Min(200f, s_run / (s_lap - s_startLap)));
@@ -272,11 +275,12 @@ namespace H5PitRoad
 		}
 
 		// lowered grip where the track allows it (both track values at 1.0: no lever, the car is only steered)
-		private static bool Grip(IntPtr b, float share)
+		private static bool Grip(IntPtr b, float share) { return Grip(b, s_car, share); }
+		internal static bool Grip(IntPtr b, IntPtr car, float share)
 		{
 			float x;
-			if (!Solve(PitRoad.F(b, RVA_LITE_GRIP), PitRoad.F(b, RVA_LITE_LAT) * PitRoad.F(s_car, 0x1538), share, out x)) return false;
-			Put(s_car, 0x1530, x);
+			if (!Solve(PitRoad.F(b, RVA_LITE_GRIP), PitRoad.F(b, RVA_LITE_LAT) * PitRoad.F(car, 0x1538), share, out x)) return false;
+			Put(car, 0x1530, x);
 			return true;
 		}
 
@@ -330,7 +334,7 @@ namespace H5PitRoad
 		internal static bool Runs(IntPtr b, int i, IntPtr car)
 		{
 			IntPtr ai = Marshal.ReadIntPtr(b, RVA_AI + i * 8);
-			return ai != IntPtr.Zero && Marshal.ReadIntPtr(ai) == At(b, RVA_AI_VT) && Marshal.ReadIntPtr(ai, 0xf20) == car && (uint)Marshal.ReadInt32(ai, 0xc34) < 2;
+			return ai != IntPtr.Zero && !AiDnf.IsOut(i) && Marshal.ReadIntPtr(ai) == At(b, RVA_AI_VT) && Marshal.ReadIntPtr(ai, 0xf20) == car && (uint)Marshal.ReadInt32(ai, 0xc34) < 2;
 		}
 
 		// the per-car value that leaves this share of the car's grip: grip = (1 + (s-1) x) (1 + (l-1) x)
@@ -352,7 +356,7 @@ namespace H5PitRoad
 		{
 			if (Marshal.ReadIntPtr(b, RVA_AI + s_num * 8) != s_ai || Marshal.ReadIntPtr(s_ai) != At(b, RVA_AI_VT) || Marshal.ReadIntPtr(s_ai, 0xf20) != s_car) { s_ai = s_car = s_other = IntPtr.Zero; s_acting = false; return; }
 			s_t += STEP;
-			if (s_acting && !(green && Runs(b, s_num, s_car) && Act(b, h))) { s_acting = false; s_free = s_t; }
+			if (s_acting && !(green && !AiWrecks.Wrecking(s_car) && Runs(b, s_num, s_car) && Act(b, h))) { s_acting = false; s_free = s_t; }
 			float v = PitRoad.F(s_car, 0x1420);
 			s_vMin = Math.Min(s_vMin, Math.Abs(v));
 			s_maxTurn = Math.Max(s_maxTurn, PitRoad.F(s_car, SPIN) * s_turn);

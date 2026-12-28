@@ -115,7 +115,7 @@ namespace H5PitRoad
 			if (s_debrisCar >= 0 && green && (s_debris -= 1f) <= 0f)
 			{
 				IntPtr dirty = IntPtr.Zero;
-				foreach (IntPtr c in cars) if (Number(c) == s_debrisCar) dirty = c;
+				if (!LastLap.NoCaution) foreach (IntPtr c in cars) if (Number(c) == s_debrisCar) dirty = c;
 				if (dirty != IntPtr.Zero) Yellow(b, dirty); else s_debrisCar = -1;
 			}
 			if (s_pause > 0f) s_pause -= 1f;
@@ -185,6 +185,7 @@ namespace H5PitRoad
 		}
 		internal static void Plan(IntPtr b, IntPtr ai, IntPtr car)
 		{
+			if (AiDnf.IsOut(Number(car))) return;                                                // his race is over
 			IntPtr state = Marshal.ReadIntPtr(ai, 0xf08);
 			bool races = Marshal.ReadInt32(car, 0x158) == 0x50 ? state != IntPtr.Zero && Marshal.ReadByte(state, 0x3c) != 0 : Marshal.ReadByte(ai, 0xf5f) == 0;
 			if (!races) return;
@@ -200,22 +201,28 @@ namespace H5PitRoad
 		{
 			int flags = Marshal.ReadInt32(b, RVA_FLAGS);
 			float chance = (flags == F_STRICT ? 0.5f : flags == F_ALL ? 0.35f : 0f) * (mph < 80f ? 0.5f : 1f);
-			bool yes = s_debrisCar < 0 && s_rnd.NextDouble() < chance;
+			bool yes = s_debrisCar < 0 && !LastLap.NoCaution && s_rnd.NextDouble() < chance;
 			if (yes) { s_debrisCar = num; s_debris = 6f * (float)s_rnd.NextDouble(); }
 			Say((yes ? "debris on the track: caution in about " + (s_debris + 5f).ToString("0") + " s" : "no debris caution") + " (chance " + (chance * 100f).ToString("0") + "%, flags " + flags + ")");
 		}
 
 		// the same request as the engine's own AI failure makes (0x180011559): the car's reporter, slot +0x38, this step, 299 steps
-		private static void Yellow(IntPtr b, IntPtr car)
+		// for a retired car that stands on the track (AiDnf). false = this race has no cautions, or not now
+		internal static bool Stranded(IntPtr b, IntPtr car)
+		{
+			int flags = Marshal.ReadInt32(b, RVA_FLAGS); if (LastLap.NoCaution || (flags != F_ALL && flags != F_STRICT)) return false;
+			return Yellow(b, car, "stranded car");
+		}
+		private static bool Yellow(IntPtr b, IntPtr car, string what = "debris")
 		{
 			s_debrisCar = -1;
 			IntPtr r = Marshal.ReadIntPtr(car, 0x150), vt = r == IntPtr.Zero ? IntPtr.Zero : Marshal.ReadIntPtr(r);
 			long at = vt.ToInt64() - b.ToInt64();
-			if (at < 0x80000 || at > 0x9d000) { Say("debris: no race control for this car, no caution"); return; }
+			if (at < 0x80000 || at > 0x9d000) { Say(what + ": no race control for this car, no caution"); return false; }
 			IntPtr fn = Marshal.ReadIntPtr(vt, 0x38); at = fn.ToInt64() - b.ToInt64();
-			if (at < 0x1000 || at >= 0x80000) { Say("debris: caution request not as expected, no caution"); return; }
+			if (at < 0x1000 || at >= 0x80000) { Say(what + ": caution request not as expected, no caution"); return false; }
 			((YellowFn)Marshal.GetDelegateForFunctionPointer(fn, typeof(YellowFn)))(r, PitRoad.Tick(), YELLOW_STEPS);
-			Say("debris: caution asked for");
+			Say(what + ": caution asked for"); CautionReplay.Cause(Number(car)); return true;
 		}
 
 		private static void Blow(IntPtr b, IntPtr car, IntPtr ai, int num, int k, float pause, string why)
@@ -223,7 +230,7 @@ namespace H5PitRoad
 			bool me = ai == IntPtr.Zero;
 			float mph = PitRoad.F(car, 0x1420) * 2.25f;
 			s_blow(At(car, WHEEL + k * WSIZE));
-			TirePop.Play(me ? 0f : Far(car));
+			TirePop.Play(me ? 0f : Far(car)); CautionReplay.Blown(num);
 			s_flat[num] = true; s_pits[num] = false; s_pause = pause; s_rub[num, k] = 0f;
 			// 2026-12-26 tester: spotter and 0% in the menu came, the warning on the screen did not: that one (VSDamageIndicators) only looks at the rubber that is left.
 			// So the rubber goes too, to where the engine lets a tire go by itself (0.001 or less); new tires bring it back

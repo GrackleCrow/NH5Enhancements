@@ -113,7 +113,7 @@ namespace H5Horsepower
 		}
 		// less grip picked by hand (grip = 25-99, tester 2026-12-24): only the full-sim tires (yours) lose grip.
 		// The AI cars keep theirs - they drive to a target speed, not to what the tires hold, and would crash - and are slowed by about what the grip
-		// costs in lap time instead, grip^(1/3); not at Daytona / Talladega, which stay flat out. With physics = lite you share the AI's tires: all lose it.
+		// costs in lap time instead, grip^(1/4) (1.5: 1/3, a user on 60-70 % and 120 % power was a second faster than the AI at 105); not at Daytona / Talladega, which stay flat out. With physics = lite you share the AI's tires: all lose it.
 		private static bool LessGrip { get { float f; return float.TryParse(s_gripCfg.Replace("%", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out f) && f >= 25f && f < 99.9f; } }
 		private static int s_logged;
 		private static bool s_active;
@@ -372,7 +372,8 @@ namespace H5Horsepower
 				if (st == null) return;
 				bool sup = IsSuper();
 				float want = s_ai ? (float)Math.Pow(sup ? SsFactor : EngFactor, 1.0 / 3.0) : 1f, have = 1f;
-				if (s_ai && !sup && LessGrip) want *= (float)Math.Pow(GripFactor, 1.0 / 3.0);
+				if (s_ai && !sup && LessGrip) want *= (float)Math.Pow(GripFactor, 1.0 / 4.0);
+				want *= s_pace / 100f;
 				int idx = -1;
 				for (int i = 0; i < s_skTab.Count; i++) if (ReferenceEquals(s_skTab[i], st)) { idx = i; have = s_skApplied[i]; break; }
 				if (Math.Abs(want - have) < 0.001f) return;
@@ -423,7 +424,7 @@ namespace H5Horsepower
 		// what can differ per car is the setup (GetSetupByCarNumber) and the upgrades (GetUpgradesByCarNumber: the player gets the career upgrades, AI the defaults)
 		private static MethodInfo s_isPlayer;
 		private static int s_cmpLogged, s_cmpAi;
-		private static bool IsPlayerCar(int car)
+		internal static bool IsPlayerCar(int car)
 		{
 			try
 			{
@@ -498,7 +499,15 @@ namespace H5Horsepower
 		}
 
 		// the keys Save writes itself; other lines of the file are kept
-		private static readonly string[] Saved = { "power", "gearing", "grip", "heat", "ss_balance", "match", "physics", "balance", "setup", "ss", "short", "smooth", "more_rows", "advanced", "stiff", "cg", "breakaway", "tire_failures", "mistakes", "aggression", "retaliation", "rival_tags", "name_tag", "grille_debris", "ai" };
+		private static readonly string[] Saved = { "power", "big_wrecks", "gearing", "grip", "heat", "ss_balance", "match", "physics", "balance", "setup", "ss", "short", "smooth", "more_rows", "advanced", "stiff", "cg", "breakaway", "tire_failures", "mistakes", "aggression", "retaliation", "payback_cooldown", "rival_tags", "quick_mood", "name_tag", "position", "lap_counter", "speedometer", "ticker", "grille_debris", "ai", "ai_pace" };
+		// AI Pace (1.6, tester 2026-12-27): the AI drivers' target speed in percent, on top of everything else
+		private const int PACE_MIN = 90, PACE_MAX = 115;
+		private static int s_pace = 100;
+		private static int ReadPace()
+		{
+			try { float f; string t = ReadKeyRaw("ai_pace"); if (t != null && float.TryParse(t.Replace("%", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out f)) return (int)Math.Round(Math.Max(PACE_MIN, Math.Min(PACE_MAX, f))); } catch (Exception) { }
+			return 100;
+		}
 		private static void Save()
 		{
 			List<string> l = new List<string>();
@@ -506,6 +515,7 @@ namespace H5Horsepower
 				foreach (string s in File.ReadAllLines(CfgPath())) { string t = s.Trim(); if (!t.Contains("=") || Array.IndexOf(Saved, t.Substring(0, t.IndexOf('=')).Trim()) < 0) l.Add(s); }
 			if (l.Count == 0) l.Add("# H5 Horsepower: engine power and torque as a percentage of Heat 5's own (25-500). Also set in Options > Driving > Engine Power.");
 			l.Add("ai = " + (s_ai ? "follow" : "off") + "   # follow: AI skill raised with the power so the AI cars keep up; off: AI unchanged");
+			l.Add("ai_pace = " + s_pace + "   # how fast the AI cars drive, in percent (90-115), on top of the game's difficulty and the ai line");
 			l.Add("advanced = " + (s_moreRows ? "on" : "off") + "   # on: Options > Driving also shows Gearing, Player Grip, Player Physics, Player Setup and AI Cars (after a game restart)");
 			l.Add("cg = " + (s_cg ? "auto" : "stock") + "   # centre of gravity: stock (default) | auto (lowered as Tire Grip goes up - made the car loose, 2026-12-19)");
 			l.Add("stiff = " + (StiffExp == 1f ? "full" : StiffExp == 0f ? "none" : StiffExp == 0.5f ? "half" : StiffExp.ToString(CultureInfo.InvariantCulture)) + "   # tire stiffness with Tire Grip: full (x grip) | half (x square root of grip, default) | none | 0-1");
@@ -521,11 +531,18 @@ namespace H5Horsepower
 			l.Add("grip = " + s_gripCfg + "   # auto: tire grip x power^(2/3) so corners keep up with the straights; stock; impossible (5x, as planted as it gets); or a percent e.g. 150. Below 100: your tires only, the AI cars slow down to match");
 			l.Add("breakaway = " + BreakKeys[s_break] + "   # how suddenly your tires let go past their limit: stock (they never drop off) | snappy | very");
 			l.Add("tire_failures = " + H5PitRoad.TireFailures.Keys[s_flats] + "   # tires that go flat during a race: off | rare | some | often");
+			l.Add("big_wrecks = " + H5PitRoad.AiWrecks.Keys[s_wrecks] + "   # AI cars that are hit hard lose control instead of bouncing off: off | some | lot");
 			l.Add("mistakes = " + H5PitRoad.AiMistakes.Keys[s_mistakes] + "   # AI cars that lose grip in a corner now and then: off | few | some | lot");
 			l.Add("aggression = " + LevelKeys[s_aggression] + "   # AI cars race harder late in the race and near the front: off | low | medium | high");
 			l.Add("retaliation = " + LevelKeys[s_retaliation] + "   # drivers pay back whoever was rough with them, you too: off | low | medium | high");
+			l.Add("payback_cooldown = " + WaitKeys[s_payback] + "   # how long a driver waits after a payback before he tries again (needs retaliation): default (30 s, 12-20 after a miss) | 5 | 15 | 30 | 60 | 120 | 300 seconds");
+			l.Add("quick_mood = " + MoodKeys[s_quickmood] + "   # what all drivers think of you at the start of a quick race (needs retaliation): fan_favorite (+100, never drops) | clean (+50) | neutral | rough (-50) | hocevar (all after you, all race long)");
 			l.Add("rival_tags = " + TagKeys[s_tags] + "   # -100 rival .. +100 friend on the nameplate of the driver ahead (needs retaliation): off | tags | alerts");
-			l.Add("name_tag = " + (s_classic ? "classic" : "heat5") + "   # the tag over the car ahead of you: heat5 | classic (a balloon with the car number)");
+			l.Add("name_tag = " + NameTagKeys[s_nametag] + "   # the tag over the car ahead of you: heat5 | classic (a balloon with the car number) | nascar15 (number and name) | heat2 (flat plate with position and name) | ignition (position, number, name, gap)");
+			l.Add("position = " + PositionKeys[s_position] + "   # top right corner: heat5 (the game's counter) | nascar15 (leader, car ahead, you, car behind, with times) | ignition (the seven cars around you, with number and gap) | nascar26 (box with position and number of cars)");
+			l.Add("lap_counter = " + LapKeys[s_lapcounter] + "   # top left corner: heat5 (the game's) | thunder04 (card with flag light, position and lap) | nascar08 (card with a round logo, position and lap) | nascar26 (panel with the logo of the race, lap, stage)");
+			l.Add("speedometer = " + SpeedKeys[s_speedometer] + "   # bottom right corner: heat5 (the game's) | thunder04 (dial with draft meter and fuel) | nascar08 (dial with warning lights) | nascar09 (one panel with speed, gear, revs, lap and position) | nascar26 (panel with revs, gear, speed, draft sign)");
+			l.Add("ticker = " + TickerKeys[s_ticker] + "   # the running order as a bar that scrolls at the top of the screen: off | tnt01 (speeds) | tnt04 (gaps below) | tnt07 | speed08 (silver, places gained and lost) | espn08 (lap and leader above, gaps, sponsors) | tnt09 (with your own place) | fox13 (lap and top 3 above) | tnt13 (leader above) | nbc15 (pages of five cars) | fox16 (box at the left, top 3 and pages of four cars) | fox20 (flag and race name above)");
 			l.Add("grille_debris = " + H5PitRoad.GrilleDebris.Keys[s_debris] + "   # wrappers, leaves and rubber on the nose of the cars until a pit stop, looks only: off | some | lot");
 			l.Add("gearing = " + (s_gear ? "auto" : "stock") + "   # auto: longer final drive with more power, so the limiter does not eat the gain; stock: the setup's own");
 			l.Add("power = " + s_pct.ToString("0.#", CultureInfo.InvariantCulture));
@@ -543,7 +560,7 @@ namespace H5Horsepower
 		{
 			s_pct = ReadPct();
 			s_gear = ReadGear();
-			s_ai = ReadAi();
+			s_ai = ReadAi(); s_pace = ReadPace();
 			s_ss = ReadSs();
 			s_short = ReadShort();
 			s_smooth = ReadSmooth();
@@ -553,13 +570,18 @@ namespace H5Horsepower
 			s_setupAi = ReadSetupAi();
 			s_break = ReadPick("breakaway", BreakKeys);
 			s_flats = ReadPick("tire_failures", H5PitRoad.TireFailures.Keys);      // off until it is picked, like the other new settings
+			s_wrecks = ReadPick("big_wrecks", H5PitRoad.AiWrecks.Keys);
 			s_mistakes = ReadPick("mistakes", H5PitRoad.AiMistakes.Keys);
 			// not in the file yet (up to 1.5-test31 AI Mistakes did all three): as strong as AI Mistakes is set
 			s_aggression = ReadKeyRaw("aggression") == null ? s_mistakes : ReadPick("aggression", LevelKeys);
 			s_retaliation = ReadKeyRaw("retaliation") == null ? s_mistakes : ReadPick("retaliation", LevelKeys);
-			s_classic = ReadKeyRaw("name_tag") == "classic";
+			s_payback = ReadPick("payback_cooldown", WaitKeys);
+			s_nametag = Math.Max(0, Array.IndexOf(NameTagKeys, ReadKeyRaw("name_tag")));
+			s_position = ReadPick("position", PositionKeys);
+			s_lapcounter = ReadPick("lap_counter", LapKeys); s_speedometer = ReadPick("speedometer", SpeedKeys); s_ticker = ReadPick("ticker", TickerKeys);
+			s_quickmood = ReadKeyRaw("quick_mood") == null || Array.IndexOf(MoodKeys, ReadKeyRaw("quick_mood").ToLowerInvariant()) < 0 ? 2 : ReadPick("quick_mood", MoodKeys);
 			s_tags = ReadKeyRaw("rival_tags") == null ? 2 : ReadPick("rival_tags", TagKeys);
-			Entrypoint.Log("tire failures " + H5PitRoad.TireFailures.Labels[s_flats] + "; AI drivers: mistakes " + H5PitRoad.AiMistakes.Labels[s_mistakes] + ", aggression " + LevelLabels[s_aggression] + ", retaliation " + LevelLabels[s_retaliation] + ", rival tags " + TagLabels[s_tags]);
+			Entrypoint.Log("tire failures " + H5PitRoad.TireFailures.Labels[s_flats] + "; big wrecks " + H5PitRoad.AiWrecks.Labels[s_wrecks] + "; AI drivers: mistakes " + H5PitRoad.AiMistakes.Labels[s_mistakes] + ", aggression " + LevelLabels[s_aggression] + ", retaliation " + LevelLabels[s_retaliation] + ", payback cooldown " + WaitLabels[s_payback] + ", rival tags " + TagLabels[s_tags]);
 			s_debris = ReadPick("grille_debris", H5PitRoad.GrilleDebris.Keys);
 			s_bal = ReadBal();
 			s_ssBal = ReadSsBal();
@@ -567,7 +589,7 @@ namespace H5Horsepower
 			s_lite = ReadLite();
 			s_match = ReadMatch();
 			s_gripCfg = ReadGrip();
-			Entrypoint.Log("engine power: " + s_pct.ToString("0.#", CultureInfo.InvariantCulture) + "%, gearing " + (s_gear ? "auto" : "stock") + ", AI " + (s_ai ? "follow" : "off") + ", grip " + s_gripCfg + ", smooth power " + SmoothLabels[s_smooth] + ", stiffness exp " + StiffExp.ToString(CultureInfo.InvariantCulture) + ", short track power " + ShortLabels[s_short] + ", superspeedway stability " + s_ss + ", balance " + s_bal + ", superspeedway balance " + s_ssBal + ", setup " + (s_setupAi ? "ai" : "own") + ", physics " + (s_lite ? "lite" : "full"));
+			Entrypoint.Log("engine power: " + s_pct.ToString("0.#", CultureInfo.InvariantCulture) + "%, gearing " + (s_gear ? "auto" : "stock") + ", AI " + (s_ai ? "follow" : "off") + ", AI pace " + s_pace + "%, grip " + s_gripCfg + ", smooth power " + SmoothLabels[s_smooth] + ", stiffness exp " + StiffExp.ToString(CultureInfo.InvariantCulture) + ", short track power " + ShortLabels[s_short] + ", superspeedway stability " + s_ss + ", balance " + s_bal + ", superspeedway balance " + s_ssBal + ", setup " + (s_setupAi ? "ai" : "own") + ", physics " + (s_lite ? "lite" : "full"));
 			MethodInfo ov = AccessTools.Method(AccessTools.TypeByName("RaceDayOverlay"), "on_activate");
 			if (ov != null) h.Patch(ov, null, new HarmonyMethod(typeof(Horsepower), "AfterRaceDay")); else Entrypoint.Log("RaceDayOverlay.on_activate not found - no lite physics switch");
 			MethodInfo gu = AccessTools.Method(typeof(CarDataProvider), "NHostData.ICarDataProvider.GetUpgradesByCarNumber") ?? AccessTools.Method(typeof(CarDataProvider), "GetUpgradesByCarNumber");
@@ -600,15 +622,32 @@ namespace H5Horsepower
 			try
 			{
 				if (!DrivingRow.Install(h, "   Engine Power", "Engine Power", Labels, get, set)) { Entrypoint.Log("no in-game row - edit horsepower.txt instead"); return; }
+				DrivingRow.Needs("Smooth Power", () => s_pct > 100.01f);      // only shape the extra power
+				DrivingRow.Needs("Short Track Power", () => Math.Abs(s_pct - 100f) > 0.01f);
+				DrivingRow.Needs("Gearing", () => Math.Abs(s_pct - 100f) > 0.01f);
+				DrivingRow.Needs("AI Cars", () => Math.Abs(s_pct - 100f) > 0.01f || LessGrip);
+				DrivingRow.Needs("Tire Breakaway", () => !s_lite);            // both work on the full model's tires
+				DrivingRow.Needs("Player Grip", () => !s_lite);
+				DrivingRow.Needs("Payback Cooldown", () => s_retaliation > 0);
+				DrivingRow.Needs("Rival Tags", () => s_retaliation > 0);
+				DrivingRow.Needs("Quick Race Mood", () => s_retaliation > 0);
 				DrivingRow.Install(h, "   Tire Grip", "Tire Grip", gl,
 					() => { int i = Array.IndexOf(gv, s_gripCfg); return i < 0 ? 0 : i; },
 					v => { s_gripCfg = gv[Math.Max(0, Math.Min(gv.Length - 1, v))]; try { Save(); } catch (Exception) { } Entrypoint.Log("tire grip set to " + s_gripCfg); });
 				DrivingRow.Install(h, "   Tire Breakaway", "Tire Breakaway", BreakLabels,
 					() => s_break,
 					v => { s_break = Math.Max(0, Math.Min(BreakLabels.Length - 1, v)); try { Save(); } catch (Exception) { } Entrypoint.Log("tire breakaway set to " + BreakLabels[s_break]); });
+				DrivingRow.Install(h, "   Big Wrecks", "Big Wrecks", H5PitRoad.AiWrecks.Labels,
+					() => s_wrecks,
+					v => { s_wrecks = Math.Max(0, Math.Min(2, v)); try { Save(); } catch (Exception) { } Entrypoint.Log("big wrecks set to " + H5PitRoad.AiWrecks.Labels[s_wrecks]); });
 				DrivingRow.Install(h, "   Tire Failures", "Tire Failures", H5PitRoad.TireFailures.Labels,
 					() => s_flats,
 					v => { s_flats = Math.Max(0, Math.Min(3, v)); try { Save(); } catch (Exception) { } Entrypoint.Log("tire failures set to " + H5PitRoad.TireFailures.Labels[s_flats]); });
+				string[] paces = new string[PACE_MAX - PACE_MIN + 1];
+				for (int i = 0; i < paces.Length; i++) paces[i] = (PACE_MIN + i) + "%";
+				DrivingRow.Install(h, "   AI Pace", "AI Pace", paces,
+					() => s_pace - PACE_MIN,
+					v => { s_pace = Math.Max(PACE_MIN, Math.Min(PACE_MAX, PACE_MIN + v)); try { Save(); } catch (Exception) { } Entrypoint.Log("AI pace set to " + s_pace + "%"); });
 				DrivingRow.Install(h, "   AI Mistakes", "AI Mistakes", H5PitRoad.AiMistakes.Labels,
 					() => s_mistakes,
 					v => { s_mistakes = Math.Max(0, Math.Min(H5PitRoad.AiMistakes.Labels.Length - 1, v)); try { Save(); } catch (Exception) { } Entrypoint.Log("AI mistakes set to " + H5PitRoad.AiMistakes.Labels[s_mistakes]); });
@@ -618,12 +657,30 @@ namespace H5Horsepower
 				DrivingRow.Install(h, "   AI Retaliation", "AI Retaliation", LevelLabels,
 					() => s_retaliation,
 					v => { s_retaliation = Math.Max(0, Math.Min(3, v)); try { Save(); } catch (Exception) { } Entrypoint.Log("AI retaliation set to " + LevelLabels[s_retaliation]); });
+				DrivingRow.Install(h, "   Payback Cooldown", "Payback Cooldown", WaitLabels,
+					() => s_payback,
+					v => { s_payback = Math.Max(0, Math.Min(WaitKeys.Length - 1, v)); try { Save(); } catch (Exception) { } Entrypoint.Log("payback cooldown set to " + WaitLabels[s_payback]); });
 				DrivingRow.Install(h, "   Rival Tags", "Rival Tags", TagLabels,
 					() => s_tags,
 					v => { s_tags = Math.Max(0, Math.Min(2, v)); try { Save(); } catch (Exception) { } Entrypoint.Log("rival tags set to " + TagLabels[s_tags]); });
-				DrivingRow.Install(h, "   Name Tag", "Name Tag", new string[] { "Heat 5", "Classic" },
-					() => s_classic ? 1 : 0,
-					v => { s_classic = v > 0; try { Save(); } catch (Exception) { } Entrypoint.Log("name tag set to " + (s_classic ? "Classic" : "Heat 5")); });
+				DrivingRow.Install(h, "   Name Tag", "Name Tag", InOrder(NameTagLabels, NameTagOrder),
+					() => Array.IndexOf(NameTagOrder, s_nametag),
+					v => { s_nametag = NameTagOrder[Math.Max(0, Math.Min(NameTagOrder.Length - 1, v))]; try { Save(); } catch (Exception) { } Entrypoint.Log("name tag set to " + NameTagLabels[s_nametag]); });
+				DrivingRow.Install(h, "   Position Counter", "Position Counter", InOrder(PositionLabels, PositionOrder),
+					() => Array.IndexOf(PositionOrder, s_position),
+					v => { s_position = PositionOrder[Math.Max(0, Math.Min(PositionOrder.Length - 1, v))]; try { Save(); } catch (Exception) { } Entrypoint.Log("position counter set to " + PositionLabels[s_position]); });
+				DrivingRow.Install(h, "   Lap Counter", "Lap Counter", InOrder(LapLabels, LapOrder),
+					() => Array.IndexOf(LapOrder, s_lapcounter),
+					v => { s_lapcounter = LapOrder[Math.Max(0, Math.Min(LapOrder.Length - 1, v))]; try { Save(); } catch (Exception) { } Entrypoint.Log("lap counter set to " + LapLabels[s_lapcounter]); });
+				DrivingRow.Install(h, "   Speedometer", "Speedometer", InOrder(SpeedLabels, SpeedOrder),
+					() => Array.IndexOf(SpeedOrder, s_speedometer),
+					v => { s_speedometer = SpeedOrder[Math.Max(0, Math.Min(SpeedOrder.Length - 1, v))]; try { Save(); } catch (Exception) { } Entrypoint.Log("speedometer set to " + SpeedLabels[s_speedometer]); });
+				DrivingRow.Install(h, "   Ticker", "Ticker", InOrder(TickerLabels, TickerOrder),
+					() => Array.IndexOf(TickerOrder, s_ticker),
+					v => { s_ticker = TickerOrder[Math.Max(0, Math.Min(TickerOrder.Length - 1, v))]; try { Save(); } catch (Exception) { } Entrypoint.Log("ticker set to " + TickerLabels[s_ticker]); });
+				DrivingRow.Install(h, "   Quick Race Mood", "Quick Race Mood", MoodLabels,
+					() => s_quickmood,
+					v => { s_quickmood = Math.Max(0, Math.Min(MoodKeys.Length - 1, v)); try { Save(); } catch (Exception) { } Entrypoint.Log("quick race mood set to " + MoodLabels[s_quickmood]); });
 				DrivingRow.Install(h, "   Grille Debris", "Grille Debris", H5PitRoad.GrilleDebris.Labels,
 					() => s_debris,
 					v => { s_debris = Math.Max(0, Math.Min(H5PitRoad.GrilleDebris.Labels.Length - 1, v)); try { Save(); } catch (Exception) { } Entrypoint.Log("grille debris set to " + H5PitRoad.GrilleDebris.Labels[s_debris]); });
@@ -708,6 +765,8 @@ namespace H5Horsepower
 		private static int s_flats;
 		internal static int TireFailures { get { return s_flats; } }
 		// AI Mistakes (PitRoad\AiMistakes.cs)
+		private static int s_wrecks;
+		internal static int BigWrecks { get { return s_wrecks; } }
 		private static int s_mistakes;
 		internal static int Mistakes { get { return s_mistakes; } }
 		// AI Aggression (PitRoad\AiRacing.cs), AI Retaliation (PitRoad\AiAnger.cs), Rival Tags (PitRoad\RivalTags.cs)
@@ -716,12 +775,42 @@ namespace H5Horsepower
 		internal static int Aggression { get { return s_aggression; } }
 		internal static int Retaliation { get { return s_retaliation; } }
 		internal static int Tags { get { return s_tags; } }
-		// Name Tag (PitRoad\ClassicTag.cs)
-		private static bool s_classic;
-		internal static bool ClassicTag { get { return s_classic; } }
+		// Payback Cooldown (PitRoad\AiAnger.cs)
+		private static readonly string[] WaitKeys = { "default", "5", "15", "30", "60", "120", "300" }, WaitLabels = { "Default", "5 Seconds", "15 Seconds", "30 Seconds", "1 Minute", "2 Minutes", "5 Minutes" };
+		private static readonly float[] WaitFor = { 0f, 5f, 15f, 30f, 60f, 120f, 300f };
+		private static int s_payback;
+		internal static float PaybackWait { get { return WaitFor[s_payback]; } }      // s, 0 = Default
+		// Quick Race Mood (PitRoad\AiAnger.cs)
+		private static readonly string[] MoodKeys = { "fan_favorite", "clean", "neutral", "rough", "hocevar" }, MoodLabels = { "Fan Favorite", "Clean Driver", "Neutral", "Rough Driver", "Hocevar" };
+		private static int s_quickmood = 2;
+		internal static int QuickMood { get { return s_quickmood; } }
+		internal static string QuickMoodLabel { get { return MoodLabels[s_quickmood]; } }
+		// Name Tag (PitRoad\ClassicTag.cs, CardTag.cs)
+		private static readonly string[] NameTagKeys = { "heat5", "classic", "ignition", "nascar15", "heat2" }, NameTagLabels = { "Heat 5", "Classic", "Ignition", "NASCAR '15", "Heat 2" };
+		private static int s_nametag;
+		internal static int NameTag { get { return s_nametag; } }
+		internal static bool ClassicTag { get { return s_nametag == 1; } }
+		// Position Counter (PitRoad\PositionBox.cs, RunningOrder.cs)
+		private static readonly string[] PositionKeys = { "heat5", "nascar26", "nascar15", "ignition" }, PositionLabels = { "Heat 5", "NASCAR 26", "NASCAR '15", "Ignition" };
+		private static int s_position;
+		internal static int Position { get { return s_position; } }
+		// Lap Counter (PitRoad\LapPanel.cs)
+		private static readonly string[] LapKeys = { "heat5", "nascar26", "nascar08", "thunder04" }, LapLabels = { "Heat 5", "NASCAR 26", "NASCAR 08", "Thunder 2004" };
+		private static int s_lapcounter;
+		internal static int LapCounter { get { return s_lapcounter < 2 ? s_lapcounter : s_lapcounter + 1; } }      // the styles have the numbers of Speedometer: 1 NASCAR 26, 3 NASCAR 08, 4 Thunder 2004 (NASCAR 09 has the lap in its speed panel)
+		// Speedometer (PitRoad\HudNine.cs)
+		private static readonly string[] SpeedKeys = { "heat5", "nascar26", "nascar09", "nascar08", "thunder04" }, SpeedLabels = { "Heat 5", "NASCAR 26", "NASCAR 09", "NASCAR 08", "Thunder 2004" };
+		private static readonly string[] TickerKeys = { "off", "fox13", "fox20", "espn08", "speed08", "tnt01", "tnt04", "tnt07", "tnt09", "tnt13", "fox16", "nbc15" }; internal static readonly string[] TickerLabels = { "Off", "FOX 2013", "FOX 2020", "ESPN 2008", "SPEED 2008", "TNT 2001", "TNT 2004", "TNT 2007", "TNT 2009", "TNT 2013", "FOX 2016", "NBC 2015" };
+		private static int s_ticker;
+		internal static int Ticker { get { return s_ticker; } }
+		private static int s_speedometer;
+		internal static int Speedometer { get { return s_speedometer; } }
 		// Grille Debris (PitRoad\GrilleDebris.cs)
 		private static int s_debris;
 		internal static int Debris { get { return s_debris; } }
+		// the menu shows the looks by year, the game's own first; the numbers are the styles in PitRoad\ and stay as they are
+		private static readonly int[] NameTagOrder = { 0, 1, 3, 4, 2 }, PositionOrder = { 0, 2, 3, 1 }, LapOrder = { 0, 3, 2, 1 }, SpeedOrder = { 0, 4, 3, 2, 1 }, TickerOrder = { 0, 5, 6, 7, 4, 3, 8, 1, 9, 11, 10, 2 };
+		private static string[] InOrder(string[] labels, int[] order) { return Array.ConvertAll(order, i => labels[i]); }
 		private static int ReadPick(string key, string[] keys) { try { string v = ReadKeyRaw(key); return v == null ? 0 : Math.Max(0, Array.IndexOf(keys, v.ToLowerInvariant())); } catch (Exception) { return 0; } }
 
 		private static Axle Break(Axle a, string what)

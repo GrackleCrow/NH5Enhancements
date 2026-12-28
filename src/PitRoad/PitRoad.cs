@@ -109,7 +109,7 @@ namespace H5PitRoad
 
 		private static void Read()
 		{
-			s_choice = s_exit = s_penalty = 0; s_tol = TOL_GAME; CautionDrive.Reset();
+			s_choice = s_exit = s_penalty = 0; s_tol = TOL_GAME; CautionDrive.Reset(); CautionReplay.Reset(); LastLap.Reset(); StartFormation.Reset(); AiDnf.Reset(); CrashLift.Reset();
 			try
 			{
 				if (!File.Exists(CfgPath())) return;
@@ -123,6 +123,13 @@ namespace H5PitRoad
 					else if (key == "pit_exit") s_exit = Math.Max(0, Array.IndexOf(ExitKeys, val));
 					else if (key == "exit_penalty") s_penalty = Math.Max(0, Array.IndexOf(PenaltyKeys, val));
 					else if (key == "speeding_tolerance") { int k = Array.IndexOf(ToleranceKeys, val); s_tol = k < 0 ? TOL_GAME : k; }
+					else if (key == "caution_replay") CautionReplay.Read(val);
+					else if (key == "replay_length") CautionReplay.ReadLength(val);
+					else if (key == "last_lap_cautions") LastLap.Read(val);
+					else if (key == "start_formation") StartFormation.Read(val);
+					else if (key == "ai_dnfs") AiDnf.Read(val);
+					else if (key == "finish_wreck") CautionReplay.ReadWreck(val);
+					else if (key == "crash_lift") CrashLift.Read(val);
 					else CautionDrive.Read(key, val);
 				}
 			}
@@ -155,7 +162,7 @@ namespace H5PitRoad
 			try
 			{
 				File.WriteAllLines(CfgPath(), new string[] {
-					"# NH5 Enhancements pit road driving (also in Options > Driving > PIT ROAD). pit_road = auto | manual_limiter | manual",
+					"# NH5 Enhancements pit road driving (also in Options > Driving > PIT ROAD AND CAUTIONS). pit_road = auto | manual_limiter | manual",
 					"# auto = the game drives your car on pit road. manual_limiter = you drive, the car is held to the pit speed. manual = you drive and watch the speed yourself.",
 					"# In both manual settings the game still parks the car: it takes over at your stall (last 16 m) and gives it back after the stop. Offline only.",
 					"pit_road = " + Keys[s_choice],
@@ -168,7 +175,21 @@ namespace H5PitRoad
 					"# who drives under caution, on the track: caution_driving = auto (the game) | manual (you)",
 					"caution_driving = " + CautionDrive.CautionKeys[CautionDrive.Caution],
 					"# who drives in the 10 s before a restart: restart_driving = auto (the game) | last5 (you, from 5 s before the green) | full (you, all 10 s)",
-					"restart_driving = " + CautionDrive.RestartKeys[CautionDrive.Restart] });
+					"restart_driving = " + CautionDrive.RestartKeys[CautionDrive.Restart],
+					"# after the pit choice under caution, a replay of what brought it out; on = also one of the finish: caution_replay = off | on | cautions",
+					"caution_replay = " + CautionReplay.Keys[CautionReplay.Setting],
+					"# how much of it: replay_length = short (the main replay only) | normal (then slow motion and on board) | long (those two 10 s each)",
+					"replay_length = " + CautionReplay.LengthKeys[CautionReplay.Length],
+					"# after the replay of the finish also the wreck of the last lap, if there was one: finish_wreck = on | off (only with caution_replay = on)",
+					"finish_wreck = " + CautionReplay.WreckKeys[CautionReplay.Wreck],
+					"# cautions once the leader is on the last lap: last_lap_cautions = on (the game) | off (the race is run to the line)",
+					"last_lap_cautions = " + LastLap.Keys[LastLap.Setting],
+					"# how the field lines up for the start and the restarts: start_formation = 2wide (the game) | single | 3wide | 4wide (as many as fit the track)",
+					"start_formation = " + StartFormation.Keys[StartFormation.Setting],
+					"# AI cars that drop out, wrecked or with a blown engine: ai_dnfs = off (the game) | some | lot",
+					"ai_dnfs = " + AiDnf.Keys[AiDnf.Setting],
+					"# how far a car hit or squeezed in a wreck can be thrown: crash_lift = low | stock (the game). Blowovers are not touched",
+					"crash_lift = " + CrashLift.Keys[CrashLift.Setting] });
 			}
 			catch (Exception ex) { Entrypoint.Log("pit_road.txt not saved: " + ex.Message); }
 		}
@@ -194,6 +215,17 @@ namespace H5PitRoad
 			if (yf != null) h.Patch(yf, null, new HarmonyMethod(typeof(PitRoad), "AfterCautionOverlays"));
 			else Entrypoint.Log("caution screens not found - no speedometer on them");
 			try { PitLimitLabel.Install(h); } catch (Exception ex) { Entrypoint.Log("pit limit label not hooked: " + ex); }
+			try { RunningOrder.Install(h); } catch (Exception ex) { Entrypoint.Log("running order not hooked: " + ex); }
+			try { HudNine.Install(h); } catch (Exception ex) { Entrypoint.Log("speed displays not hooked: " + ex); }
+			try { PositionBox.Install(h); } catch (Exception ex) { Entrypoint.Log("position box not hooked: " + ex); }
+			try { LapPanel.Install(h); } catch (Exception ex) { Entrypoint.Log("lap panel not hooked: " + ex); }
+			try { Ticker.Install(h); } catch (Exception ex) { Entrypoint.Log("ticker not hooked: " + ex); }
+			try { AiWrecks.Install(h); } catch (Exception ex) { Entrypoint.Log("big wrecks not hooked: " + ex); }
+			try { AsTheyRun.Install(h); } catch (Exception ex) { Entrypoint.Log("as they run not hooked: " + ex); }
+			try { StartFormation.Install(h); } catch (Exception ex) { Entrypoint.Log("start formation not hooked: " + ex); }
+			try { CrashLift.Install(h); } catch (Exception ex) { Entrypoint.Log("crash lift not hooked: " + ex); }
+			try { LineUp.Install(h); } catch (Exception ex) { Entrypoint.Log("line-up not hooked: " + ex); }
+			try { CautionReplay.Install(h); } catch (Exception ex) { Entrypoint.Log("caution replay not hooked: " + ex); }
 			Entrypoint.Log("pit road driving: " + Now());
 		}
 
@@ -330,6 +362,7 @@ namespace H5PitRoad
 			return true;
 		}
 
+		internal static IntPtr Engine() { return Ready() ? s_base : IntPtr.Zero; }
 		private static IntPtr At(IntPtr p, int off) { return new IntPtr(p.ToInt64() + off); }
 		internal static float F(IntPtr p, int off) { return BitConverter.ToSingle(BitConverter.GetBytes(Marshal.ReadInt32(p, off)), 0); }
 
@@ -360,6 +393,7 @@ namespace H5PitRoad
 		private static void BeforeTick(object __instance)
 		{
 			bool live = false;
+			StartFormation.Step();
 			if (s_errors <= 3) { BeforeStep(__instance, out live); }
 			Caution(live);
 			PitLimitLabel.Refresh(live && (Pitting() || CautionDrive.Lined));
@@ -369,10 +403,11 @@ namespace H5PitRoad
 		private static void Caution(bool live)
 		{
 			IntPtr b = GetModuleHandleW("physimpl.dll");
-			if (b == IntPtr.Zero || b != s_base) { CautionDrive.Step(IntPtr.Zero, false, IntPtr.Zero); AiMistakes.Step(IntPtr.Zero, false, IntPtr.Zero); GrilleDebris.Step(IntPtr.Zero, false, IntPtr.Zero); return; }
+			if (b == IntPtr.Zero || b != s_base) { CautionDrive.Step(IntPtr.Zero, false, IntPtr.Zero); LastLap.Step(IntPtr.Zero, false); AiMistakes.Step(IntPtr.Zero, false, IntPtr.Zero); GrilleDebris.Step(IntPtr.Zero, false, IntPtr.Zero); return; }
 			IntPtr h = live && s_errors <= 3 && Marshal.ReadInt32(b, RVA_COUNT) == 1 ? Marshal.ReadIntPtr(b, RVA_HYBRIDS) : IntPtr.Zero;
 			if (h != IntPtr.Zero && Marshal.ReadIntPtr(h) != At(b, RVA_HYBRID_VT)) h = IntPtr.Zero;
 			CautionDrive.Step(b, live, h);
+			LastLap.Step(b, live);
 			AiMistakes.Step(b, live, h);
 			GrilleDebris.Step(b, live, h);
 		}

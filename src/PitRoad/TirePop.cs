@@ -13,7 +13,7 @@ namespace H5PitRoad
 {
 	internal static class TirePop
 	{
-		private struct Part { public string bank, name; public float pitch, volume; public FMOD.Sound sound; public bool ok; }
+		internal struct Part { public string bank, name; public float pitch, volume; public FMOD.Sound sound; public bool ok; }
 		private static readonly Part[] s_parts =
 		{
 			P("vehicles_cup", "failure_engine_01a_regioned_mono_38", 0.5f, 0.9f), P("vehicles_cup", "failure_engine_01a_regioned_mono_07", 0.75f, 0.55f),
@@ -24,7 +24,7 @@ namespace H5PitRoad
 		private static FMOD.Sound s_file;
 		private static FMOD.Studio.Bus s_bus;
 
-		private static Part P(string bank, string name, float pitch, float volume) { return new Part { bank = bank, name = name, pitch = pitch, volume = volume }; }
+		internal static Part P(string bank, string name, float pitch, float volume) { return new Part { bank = bank, name = name, pitch = pitch, volume = volume }; }
 		private static void Say(string what) { Entrypoint.Log("tire sound: " + what); }
 
 		// before the race gets going, so nothing has to be read when the tire goes
@@ -51,7 +51,7 @@ namespace H5PitRoad
 					if (s_own) return;
 				}
 				int have = 0;
-				foreach (string bank in new[] { "vehicles_cup", "vehicles_misc", "surfaces" }) have += Load(Path.Combine(dir, bank + ".assets.bank"), bank);
+				foreach (string bank in new[] { "vehicles_cup", "vehicles_misc", "surfaces" }) have += Load(Path.Combine(dir, bank + ".assets.bank"), bank, s_parts);
 				s_ready = have > 0;
 				Say(have + " of " + s_parts.Length + " parts found in the game's sound banks" + (s_ready ? "" : ": no sound"));
 			}
@@ -59,7 +59,7 @@ namespace H5PitRoad
 		}
 
 		// a bank file is a small header and then an FSB5 block: 60 bytes, sample headers, names, data
-		private static int Load(string file, string bank)
+		internal static int Load(string file, string bank, Part[] parts)
 		{
 			if (!File.Exists(file)) { Say("no " + file); return 0; }
 			long at = -1; uint length = 0; int count = 0; List<string> names = new List<string>();
@@ -83,7 +83,7 @@ namespace H5PitRoad
 				}
 			}
 			List<int> want = new List<int>();
-			foreach (Part q in s_parts) if (q.bank == bank && names.IndexOf(q.name) >= 0) want.Add(names.IndexOf(q.name));
+			foreach (Part q in parts) if (q.bank == bank && names.IndexOf(q.name) >= 0) want.Add(names.IndexOf(q.name));
 			if (want.Count == 0) { Say(bank + ": none of the sounds in it"); return 0; }
 			want.Sort();
 			FMOD.CREATESOUNDEXINFO x = new FMOD.CREATESOUNDEXINFO();
@@ -98,8 +98,8 @@ namespace H5PitRoad
 			finally { list.Free(); }
 			if (res != FMOD.RESULT.OK) { Say(bank + ": " + res); return 0; }
 			int got = 0;
-			for (int i = 0; i < s_parts.Length; i++)
-				if (s_parts[i].bank == bank && names.IndexOf(s_parts[i].name) >= 0 && all.getSubSound(names.IndexOf(s_parts[i].name), out s_parts[i].sound) == FMOD.RESULT.OK) { s_parts[i].ok = true; got++; }
+			for (int i = 0; i < parts.Length; i++)
+				if (parts[i].bank == bank && names.IndexOf(parts[i].name) >= 0 && all.getSubSound(names.IndexOf(parts[i].name), out parts[i].sound) == FMOD.RESULT.OK) { parts[i].ok = true; got++; }
 			return got;
 		}
 
@@ -150,6 +150,51 @@ namespace H5PitRoad
 				if (!on) s_flapCh.setPaused(false);
 			}
 			catch (Exception ex) { s_hasFlap = false; Say("flapping failed, off now: " + ex); }
+		}
+
+		// the hits in a Caution Replay (2026-12-27: silent twice; the game turns its vehicle sounds off while the race is paused). So the game's own recordings go straight to the output,
+		// past all of its mixers, as loud as its Effects Volume says
+		private const string Metal = "destruction";
+		private static readonly Part[] s_hits =
+		{
+			P(Metal, "imp_metalmix_small_01a_mono", 1f, 0.6f), P(Metal, "imp_metalmix_small_04a_mono", 1f, 0.6f), P(Metal, "imp_metalmix_small_07a_mono", 1f, 0.6f),
+			P(Metal, "imp_metalmix_medium_01a_mono", 1f, 0.8f), P(Metal, "imp_metalmix_medium_03a_mono", 1f, 0.8f), P(Metal, "imp_metalmix_medium_04a_mono", 1f, 0.8f),
+			P(Metal, "imp_metalmix_large_01a_mono", 1f, 1f), P(Metal, "imp_metalmix_large_04a_mono", 1f, 1f), P(Metal, "imp_metalmix_large_07a_mono", 1f, 1f)
+		};
+		private static bool s_hitsTried; private static int s_hitsHave, s_hitNo, s_hitSaid; private static float s_effectsSet = 1f, s_hitAt, s_hitLast;
+
+		internal static float EffectsSet { get { return s_effectsSet; } }
+		internal static void HitsReady()
+		{
+			s_hitSaid = 0;
+			try
+			{
+				System.Reflection.MethodInfo m = HarmonyLib.AccessTools.Method(typeof(MGI.AudioSystem.MGIMixerManager), "get_volume_from_settings");
+				if (m != null) s_effectsSet = UnityEngine.Mathf.Clamp01(Convert.ToSingle(m.Invoke(null, new object[] { MGI.AudioSystem.Mixer.EFFECTS })));
+			}
+			catch (Exception ex) { Say("effects volume not read: " + ex.Message); }
+			if (s_hitsTried) return;
+			s_hitsTried = true;
+			try
+			{
+				string dir = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(typeof(UnityEngine.Object).Assembly.Location)), "StreamingAssets/PC/FMOD");
+				s_hitsHave = Load(Path.Combine(dir, Metal + ".assets.bank"), Metal, s_hits); Say("replay: " + s_hitsHave + " of " + s_hits.Length + " crash sounds found");
+			}
+			catch (Exception ex) { Say("replay: crash sounds not available: " + ex); }
+		}
+
+		// force 0..1, metres from the camera
+		internal static void Hit(float force, float metres, float pitch)
+		{
+			if (s_hitsHave == 0) return;
+			float now = UnityEngine.Time.unscaledTime; if (now - s_hitAt < 0.12f && force <= s_hitLast * 1.5f) return;      // cars that rub: not a machine gun
+			s_hitAt = now; s_hitLast = force;
+			int size = force < 0.15f ? 0 : force < 0.45f ? 1 : 2, i = size * 3 + s_hitNo++ % 3; if (!s_hits[i].ok) return;
+			float loud = s_hits[i].volume * (0.35f + 0.65f * force) * s_effectsSet / (1f + Math.Max(0f, metres - 15f) / 60f);
+			FMOD.System low = FMODUnity.RuntimeManager.LowlevelSystem; FMOD.ChannelGroup g; low.getMasterChannelGroup(out g);
+			FMOD.Channel c; FMOD.RESULT r = low.playSound(s_hits[i].sound, g, true, out c); bool on = false;
+			if (r == FMOD.RESULT.OK) { c.setPitch(pitch); c.setVolume(loud); c.setPriority(0); r = c.setPaused(false); c.isPlaying(out on); }
+			if (s_hitSaid++ < 6) Say("replay: hit, force " + force.ToString("0.00") + ", " + metres.ToString("0") + " m, volume " + loud.ToString("0.00") + " (Effects Volume " + s_effectsSet.ToString("0.00") + "): " + r + (on ? ", playing" : ", NOT playing"));
 		}
 
 		// metres = how far away it goes, 0 = your own
