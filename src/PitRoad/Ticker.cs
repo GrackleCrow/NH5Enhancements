@@ -132,11 +132,11 @@ namespace H5PitRoad
 			me = gm.GetFocusCar(0);
 			PhysDLL.LMPhysicsGetCarStats(s_stats, order[0]); int laps = gm.GetNumLaps(), at = Mathf.Clamp(s_stats.cur_lap, 1, laps); RaceFlag f = gm.GetRaceFlag();
 			bool over = s_stats.cur_lap > laps || f == RaceFlag.RF_YELLOW_END_OF_RACE; MGIPhysXProvider px = MGIPhysXProvider.GetGlobal(); if (at == 1 || s_laps0 <= 0 || laps < s_laps0 || !ReferenceEquals(px, s_raceOf)) { s_laps0 = laps; s_raceOf = px; }
-			bool extra = laps > s_laps0;      // overtime: the game makes the race longer. Tester 2026-12-27: "the ticker would show 1 to go during overtime then final lap"
+			bool extra = laps > s_laps0;      // overtime: the game makes the race longer. two laps, so 2 TO GO until the white flag, then FINAL LAP
 			                                          // the leader is over the line, or the race ended under yellow
 			if (at != lapAt || laps != lapOf || over != done) { if (over && !done) Entrypoint.Log("ticker: FINISH, leader on lap " + s_stats.cur_lap + " of " + laps + ", flag " + f); done = over; if (lapHead != null) Put(lapHead, over || extra ? " " : "LAP"); if (at < lapAt) { if (Paged) FirstPage(); before.Clear(); lastLap.Clear(); restart = -1f; flagWas = -1; }                                        // the race was started again
 				else if (style == SPD && at != lapAt) { before = lastLap; lastLap = new Dictionary<int, int>(); for (int i = 0; i < n; i++) lastLap[order[i]] = i; }
-				lapAt = at; lapOf = laps; if (style != FOX20) { string of = " OF " + laps.ToString(CultureInfo.InvariantCulture); Put(lap, over ? "FINISH" : extra ? (at >= laps ? "FINAL LAP" : "1 TO GO") : style == NBC15 ? (at >= laps ? "LAST LAP" : (laps - at).ToString(CultureInfo.InvariantCulture) + " <size=74%>TO GO</size>") : style == FOX16 ? at.ToString(CultureInfo.InvariantCulture) + " <size=74%>OF</size> " + laps.ToString(CultureInfo.InvariantCulture) : (style == ESPN || style == SPD || style == TNT01 || style == TNT04 ? "LAP " : "") + at.ToString(CultureInfo.InvariantCulture) + (style == TNT13 ? "/" + laps.ToString(CultureInfo.InvariantCulture) : of)); } flagAt = -99; }
+				lapAt = at; lapOf = laps; if (style != FOX20) { string of = " OF " + laps.ToString(CultureInfo.InvariantCulture); Put(lap, over ? "FINISH" : extra ? (at >= laps ? "FINAL LAP" : "2 TO GO") : style == NBC15 ? (at >= laps ? "LAST LAP" : (laps - at + 1).ToString(CultureInfo.InvariantCulture) + " <size=74%>TO GO</size>") : style == FOX16 ? at.ToString(CultureInfo.InvariantCulture) + " <size=74%>OF</size> " + laps.ToString(CultureInfo.InvariantCulture) : (style == ESPN || style == SPD || style == TNT01 || style == TNT04 ? "LAP " : "") + at.ToString(CultureInfo.InvariantCulture) + (style == TNT13 ? "/" + laps.ToString(CultureInfo.InvariantCulture) : of)); } flagAt = -99; }
 			if ((int)f != flagAt)
 			{
 				flagAt = (int)f; bool go = f == RaceFlag.RF_GREEN; Color32 c = over || (go && at >= laps) ? White : go || f == RaceFlag.RF_INVALID ? Green : Yellow;
@@ -242,7 +242,7 @@ namespace H5PitRoad
 		private void Box20(MGIGameMaster gm, RaceFlag f, int at, int laps, bool over, bool extra)
 		{
 			string one = over ? "FINISH" : f == RaceFlag.RF_YELLOW_ROLLING_START ? "PACE LAPS" : f < RaceFlag.RF_GREEN ? "CAUTION" : at >= laps ? "FINAL LAP" : "LAP " + at.ToString(CultureInfo.InvariantCulture) + " of " + laps.ToString(CultureInfo.InvariantCulture), two = " ";
-			if (extra && !over && f >= RaceFlag.RF_GREEN) { one = "OVERTIME"; two = at >= laps ? "FINAL LAP" : "1 TO GO"; }
+			if (extra && !over && f >= RaceFlag.RF_GREEN) { one = "OVERTIME"; two = at >= laps ? "FINAL LAP" : "2 TO GO"; }
 			StageStatus s = gm.GetStageStatus();
 			if (!extra && f >= RaceFlag.RF_GREEN && at < laps && s != null && s.cfg.IsEnabled())
 			{
@@ -252,9 +252,16 @@ namespace H5PitRoad
 			float mid = two == " " ? 34f : 23f; if (lap.mid != mid) { lap.mid = mid; lap.size = two == " " ? 27f : 21f; Fit(lap); }
 			Put(lap, one); Put(lap2, two);
 		}
+		// The driver's own number ("00" and "0" are two). The number noted with a paint is last year's for many cars of the game (Reddick 31, Gase 66, five times 3): only taken where the player painted the car
 		private static string Digits(CarEntry e)
 		{
-			try { ICarAppearance a = e == null ? null : CarAppearanceManager.GetCarAppearance(e.passport.appearance_id); if (a != null) return a.car_number == 0 ? "00" : a.car_number.ToString(CultureInfo.InvariantCulture); }
+			try
+			{
+				if (e == null) return " "; CarAppearanceId id = e.passport.appearance_id;
+				bool own = id != null && (CarAppearanceId.IsLocalCustomAppearanceId(id) || CarAppearanceId.IsNetCustomAppearanceId(id) || id == CarAppearanceId.CAREER_ID);
+				string s = own || e.persona == null ? null : e.persona.carNumberString; if (!string.IsNullOrEmpty(s) && s.Trim() != "" && s.Trim()[0] != '-') return s.Trim();
+				ICarAppearance a = id == null ? null : CarAppearanceManager.GetCarAppearance(id); if (a != null) return a.car_number.ToString(CultureInfo.InvariantCulture);
+			}
 			catch (Exception ex) { Entrypoint.Log("ticker: car number: " + ex.Message); }
 			return " ";
 		}

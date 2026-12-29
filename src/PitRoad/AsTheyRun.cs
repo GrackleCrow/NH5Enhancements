@@ -21,7 +21,7 @@ namespace H5PitRoad
 		private static FieldInfo f_left, f_cur, f_empty, f_set, f_idx, f_defSet, f_defIdx; private static MethodInfo m_make;
 		private static object s_ctl, s_page; private static bool s_on; private static int s_errors; private static float s_next; private static string s_told;
 
-		private sealed class Texts { public VSLeaderboardPanel owner; public TextMeshProUGUI head; public string title; public TextMeshProUGUI[] place = new TextMeshProUGUI[ROWS], name = new TextMeshProUGUI[ROWS], val = new TextMeshProUGUI[ROWS]; public Image[] stripe = new Image[ROWS]; public Color[] nameColor = new Color[ROWS], valColor = new Color[ROWS]; public bool changed; }
+		private sealed class Texts { public VSLeaderboardPanel owner; public TextMeshProUGUI head; public string title; public TextMeshProUGUI[] place = new TextMeshProUGUI[ROWS], name = new TextMeshProUGUI[ROWS], val = new TextMeshProUGUI[ROWS]; public string[] shown = new string[ROWS]; public Image[] stripe = new Image[ROWS]; public Color[] nameColor = new Color[ROWS], valColor = new Color[ROWS]; public bool changed; }
 		private static Texts s_t;
 
 		public static void Install(Harmony h)
@@ -70,14 +70,14 @@ namespace H5PitRoad
 		private static bool BeforeDraw(VSLeaderboardPanel __instance, int ___m_viewport_idx)
 		{
 			if (___m_viewport_idx != 0) return true;
-			if (!s_on || s_errors > 3) { if (s_t != null && s_t.changed) Back(); return true; }
+			if (!s_on || s_errors > 3) { if (s_t != null && s_t.changed) Back(); if (s_t != null) Array.Clear(s_t.shown, 0, ROWS); return true; }
 			if (Time.unscaledTime < s_next && Time.unscaledTime > s_next - 1f && s_t != null && s_t.owner == __instance) return false;
 			s_next = Time.unscaledTime + EVERY;
 			try
 			{
 				if (s_t == null || s_t.owner != __instance) s_t = Find(__instance);
 				MGIGameMaster gm = MGIGameMaster.GetGlobal(); int me = gm == null ? -1 : gm.GetFocusCar(0);
-				if (me < 0 || MGIProviderManager.GetGlobal().GetRecordProvider().IsCarFinished(me)) return false;      // from here on the race is in the season's points already
+				if (me < 0 || MGIProviderManager.GetGlobal().GetRecordProvider().IsCarFinished(me)) return !s_t.changed;      // from here on the race is in the season's points already: our last page stays, opened later it is the leaderboard
 				PointsNow.Page p = Read(); if (p == null) { Empty(); return false; }
 				Show(p); return false;
 			}
@@ -109,10 +109,13 @@ namespace H5PitRoad
 			for (int i = 0; i < ROWS; i++) { s_t.name[i].color = s_t.nameColor[i]; s_t.val[i].color = s_t.valColor[i]; }
 		}
 		private static void Set(TextMeshProUGUI t, string s, Color c) { if (t.text != s) t.text = s; if (t.color != c) t.color = c; }
+		// the game writes the names with SetText, and TextMeshPro does not keep those in .text: asked for its text it still says our old one, and setting the same again does nothing. So the names of the cars around you
+		// stayed on this page after it had been left and opened again (2026-12-28, tester). We remember ourselves what we wrote, until the game writes again.
+		private static void SetName(int i, string s, Color c) { TextMeshProUGUI t = s_t.name[i]; if (s_t.shown[i] != s) { t.SetText(s, true); s_t.shown[i] = s; } if (t.color != c) t.color = c; }
 		private static void Empty()
 		{
 			s_t.changed = true; if (s_t.head != null) Set(s_t.head, "As They Run", s_t.head.color);
-			for (int i = 0; i < ROWS; i++) { Set(s_t.place[i], "", s_t.place[i].color); Set(s_t.name[i], "", s_t.nameColor[i]); Set(s_t.val[i], "", s_t.valColor[i]); s_t.stripe[i].enabled = false; }
+			for (int i = 0; i < ROWS; i++) { Set(s_t.place[i], "", s_t.place[i].color); SetName(i, "", s_t.nameColor[i]); Set(s_t.val[i], "", s_t.valColor[i]); s_t.stripe[i].enabled = false; }
 		}
 		private static void Show(PointsNow.Page p)
 		{
@@ -122,7 +125,7 @@ namespace H5PitRoad
 			{
 				PointsNow.Row r = i < p.rows.Count ? p.rows[i] : null;
 				Set(s_t.place[i], r == null ? "" : r.place.ToString(), s_t.place[i].color); string who = r == null ? "" : Name(r.who.id);
-				Set(s_t.name[i], who, r != null && r.mine ? Gold : s_t.nameColor[i]);
+				SetName(i, who, r != null && r.mine ? Gold : s_t.nameColor[i]);
 				Set(s_t.val[i], r == null ? "" : r.value, r == null || !p.cut ? s_t.valColor[i] : r.inside ? Good : Bad);
 				bool on = r != null && r.inside; if (s_t.stripe[i].enabled != on) s_t.stripe[i].enabled = on;                  // the game's own mark of a playoff driver
 				if (r != null) all += (i > 0 ? ", " : "") + r.place + " " + who + " " + r.value;
@@ -135,40 +138,49 @@ namespace H5PitRoad
 
 		private static PointsNow.Page Read()
 		{
-			ISeasonProgress sp = Season(); if (sp == null || sp.IsSeasonFinished()) return null;
-			ISeasonInfo info = sp.GetSeasonInfo(); List<SeasonEvent> events = info.seasonEventList; List<ISeasonBracket> rounds = info.seasonBracketList;
-			int now = sp.GetCurrentEventIdx(); if (now < 0 || now >= events.Count) return null;
-			int at = events[now].seasonBracketIdx; if (at < 0 || at >= rounds.Count) return null;
-			ISPParticipantStandingsInfo[] table = sp.GetCurrentStandingsInfo(); CarList cars = CarList.GetGlobal(); if (table == null || cars == null) return null;
+			List<PointsNow.Driver> all; PointsNow.Round r; int me, race; if (!Data(out all, out r, out me, out race)) return null;
+			if (all.Exists(delegate(PointsNow.Driver d) { return d.run < 0; })) Absent(all);
+			return PointsNow.Make(all, me, r, ROWS);
+		}
 
-			Dictionary<int, PointsNow.Driver> by = new Dictionary<int, PointsNow.Driver>(); List<PointsNow.Driver> all = new List<PointsNow.Driver>(); ISeasonBracket b = rounds[at];
+		// the season so far and the cars as they run; false = no season
+		internal static bool Data(out List<PointsNow.Driver> all, out PointsNow.Round r, out int me, out int race)
+		{
+			all = null; r = new PointsNow.Round(); me = race = -1;
+			ISeasonProgress sp = Season(); if (sp == null || sp.IsSeasonFinished()) return false;
+			ISeasonInfo info = sp.GetSeasonInfo(); List<SeasonEvent> events = info.seasonEventList; List<ISeasonBracket> rounds = info.seasonBracketList;
+			int now = sp.GetCurrentEventIdx(); if (now < 0 || now >= events.Count) return false; race = now;
+			int at = events[now].seasonBracketIdx; if (at < 0 || at >= rounds.Count) return false;
+			ISPParticipantStandingsInfo[] table = sp.GetCurrentStandingsInfo(); CarList cars = CarList.GetGlobal(); if (table == null || cars == null) return false;
+
+			Dictionary<int, PointsNow.Driver> by = new Dictionary<int, PointsNow.Driver>(); all = new List<PointsNow.Driver>(); ISeasonBracket b = rounds[at];
 			foreach (ISPParticipantStandingsInfo s in table)
 			{
 				PointsNow.Driver d = new PointsNow.Driver { id = s.participantId.m_val, points = s.championshipPoints, wins = s.winsInCurrentBracket };
 				if (b.isChase) { ISPParticipantSeasonInfo i = sp.GetParticipantSeasonInfo(s.participantId); d.alive = i != null && i.furthestBracketReachedIdx == at; }
 				if (!by.ContainsKey(d.id)) { by[d.id] = d; all.Add(d); }
 			}
-			LPlaceList l; PhysDLL.LMPhysicsGetPlaceList(out l); if (l.car_by_place == null) return null;
+			LPlaceList l; PhysDLL.LMPhysicsGetPlaceList(out l); if (l.car_by_place == null) return false;
 			IStageResultHandler stages = GSProxy.gameState.GetStageResultHandler(); int n = Math.Min(l.cnt, l.car_by_place.Length);
 			for (int k = 0; k < n; k++)
 			{
 				int car = l.car_by_place[k]; if (car < 0 || car >= cars.Count() || cars[car] == null) continue;
 				ParticipantId id = cars[car].passport.participant_id; PointsNow.Driver d; if (id == null || !by.TryGetValue(id.m_val, out d)) continue;
-				d.run = k; if (stages != null) d.stage = stages.FindTotalAccruedStagePoints(id);
+				d.run = k; d.car = car; if (stages != null) d.stage = stages.FindTotalAccruedStagePoints(id);
 				if (!string.IsNullOrEmpty(cars[car].driver_name)) s_names[d.id] = cars[car].driver_name.Replace("<", "").Trim();
 			}
-			if (all.Exists(delegate(PointsNow.Driver d) { return d.run < 0; })) Absent(all);
-
-			int before = 0; for (int i = 0; i < at; i++) before += rounds[i].numRaces;
-			ISeasonBracket next = at + 1 < rounds.Count ? rounds[at + 1] : null;
-			PointsNow.Round r = new PointsNow.Round
+			int[] of = new int[events.Count]; for (int i = 0; i < of.Length; i++) of[i] = events[i].seasonBracketIdx;
+			int races, left, to = PointsNow.Next(of, now, out races, out left); ISeasonBracket next = to >= 0 && to < rounds.Count ? rounds[to] : null;
+			// who gets on is decided by the rule of the round before the next one IN THE LIST (update_participant_season_info: SortStandingsInfoForBracket(.., to - 1)), also where that is not this one
+			ISeasonBracket rule = next != null && to > 0 ? rounds[to - 1] : b; int keep = next != null && next.isChase ? next.numChaseDrivers : 0, pool = rule.numChaseDrivers;
+			r = new PointsNow.Round
 			{
-				rules = (int)b.pointsRules, advance = (int)b.advancementRules, playoffs = b.isChase, last = next == null, field = b.isChase ? b.numChaseDrivers : 0, races = b.numRaces, left = b.numRaces - (now - before),
-				keep = next != null && next.isChase && next.numRaces > 0 ? next.numChaseDrivers : 0, top = SeasonProgress.GetPlayoffPointPositionCutoff(info.leagueType) + 1
+				rules = (int)b.pointsRules, advance = PointsNow.Rule((int)rule.advancementRules, pool, keep), pool = pool, playoffs = b.isChase, last = next == null, field = b.isChase ? b.numChaseDrivers : 0, races = races, left = left,
+				keep = keep, top = SeasonProgress.GetPlayoffPointPositionCutoff(info.leagueType) + 1
 			};
 			bool chase = false; foreach (ISeasonBracket x in rounds) if (x.isChase && x.numRaces > 0) chase = true;
 			if (!chase) { r.title = true; r.races = events.Count; r.left = events.Count - now; }
-			ParticipantId you = sp.GetPlayerParticipantId(); return you == null ? null : PointsNow.Make(all, you.m_val, r, ROWS);
+			ParticipantId you = sp.GetPlayerParticipantId(); if (you == null) return false; me = you.m_val; return true;
 		}
 
 		// names of drivers of the season who are not in this race

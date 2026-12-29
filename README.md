@@ -17,11 +17,23 @@ Extras for NASCAR Heat 5 in one H5 Core plugin:
 - **Replays** of cautions, the finish and a last lap wreck (Options > Display > REPLAYS).
 - **Displays** (Options > Display > LOOKS): TV style tickers, lap counters, position counters, speedometers and name tags.
 - **Dirt, debris and brake dust** on the cars (Options > Display > LOOKS).
-- **All tracks for all series** in single race.
+- **All tracks for all series** in single race and in championships you build.
 - **Draft effect:** 0x (off) up to 5x.
 - **Field size** (Options > Gameplay): Default or 10 to 38 cars, you included, offline.
 
 Every row this plugin adds to Options > Driving and Options > Gameplay has an "About" help text, like the game's own settings.
+
+## What's new in 1.6.1
+
+- **Fixed:** solid blocks instead of numbers in the speedometers, lap counters and tickers.
+- **Fixed:** the tracks that All Tracks adds were missing when you build your own championship. While a championship uses such a race: don't turn All Tracks off, remove this mod (or go back to 1.6), or uninstall one of its tracks. Heat 5 can't find the race any more then.
+- **Fixed:** with a small Field Size the game could stop at a black screen just before the race (seen at Charlotte with 20 cars).
+- **Fixed: tickers.** The FOX 2020 ticker showed last year's number for some drivers. Overtime says 2 TO GO, then FINAL LAP. The laps to go on the NBC 2015 ticker were one too low.
+- **Fixed: a win now gets you into the playoffs or the next round in a championship of your own** that has a Round of 8 or more. Heat 5 stores those rounds in the wrong order and went by points alone. As in the game's own seasons, you also have to be high enough in points. Championships you already started are corrected when the game loads them.
+- **Fixed: As They Run page.** In those championships the cut line was in the wrong place, and after flipping through the pages the names could be wrong.
+- **Fixed: white box on the results screen** where the playoff logo belongs, in a championship of your own.
+
+Tested: the black screen fix worked in a race with 20 cars at Charlotte, and an already started championship was corrected as it should. **Not seen in a race yet:** the ticker changes, the playoff logo, and a championship race at one of the added tracks. The blocks never showed up here, so that fix comes from a player's photo.
 
 ## What's new in 1.6
 
@@ -77,7 +89,7 @@ Every new setting in Options > Driving starts **off** (Heat 5 as it was). Only A
 - **Damaged AI cars pit** at the next caution (always on, offline).
 - **Tire Breakaway** (Snappy, Very Snappy) and **Tire Grip below Stock** (50% to 90%) for cars that let go.
 - **Looks:** grille debris, dirt and brake dust on the cars, and a **Classic** name tag (a glowing balloon with the car number).
-- **All Tracks:** every installed track with every series in single race. On by default; `on = 0` in `H5TrackLoader/all_tracks.txt` turns it off.
+- **All Tracks:** every installed track with every series in single race (since 1.6.1 also in championships you build). On by default; `on = 0` in `H5TrackLoader/all_tracks.txt` turns it off.
 - **Driver Ratings editor 1.2:** new look, a temper for each driver, and one click to give all drivers even skill.
 - The rows in Options > Driving are now sorted under RACE, PIT ROAD, AI DRIVERS, ENGINE, TIRES AND HANDLING and LOOKS.
 
@@ -116,7 +128,7 @@ You need NASCAR Heat 5 on PC and **H5 Core**, the mod loader that starts the plu
 the GitHub download: get it from the [NASCAR Heat Modding Discord](https://discord.gg/nascar-heat-5-modding-1543811899009794070).
 
 1. Close the game.
-2. Download `NH5Enhancements_Heat5_V1.6_without_H5Core.zip` from the [releases page](https://github.com/GrackleCrow/NH5Enhancements/releases)
+2. Download `NH5Enhancements_Heat5_V1.6.1_without_H5Core.zip` from the [releases page](https://github.com/GrackleCrow/NH5Enhancements/releases)
    and unpack it.
 3. Run `install.bat`. It finds the game through Steam and puts the mod in `<game>\Mods\NH5Enhancements_Heat5`. H5 Core puts it in
    place the next time the game starts. You can also use NH5 Mod Manager > Mods Folder... > Add zip..., or copy the folder into

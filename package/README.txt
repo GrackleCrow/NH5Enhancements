@@ -1,4 +1,4 @@
-﻿UPDATED 2026-12-27 (V1.6) - REPLAYS, TICKERS AND DISPLAYS, BIG WRECKS, CRASH LIMITER, DNFS, START FORMATION
+﻿UPDATED 2026-12-29 (V1.6.1) - FIXES: BLOCKS INSTEAD OF NUMBERS, TICKERS, CHAMPIONSHIPS OF YOUR OWN, BLACK SCREEN WITH A SMALL FIELD
 To update: close the game and run install.bat again.
 
 INSTALLS THROUGH H5 CORE
@@ -12,8 +12,8 @@ If this mod was installed with the OLD installer, run that old package's uninsta
 What happened at game start: <game>\H5TrackLoader\core\core.log. More: core\README.txt.
 Everything below is the mod's own description (its install steps there are replaced by the above).
 
-NH5 ENHANCEMENTS V1.6 (H5 Core plugin) - 27 December 2026
-========================================================
+NH5 ENHANCEMENTS V1.6.1 (H5 Core plugin) - 29 December 2026
+==========================================================
 Open source (MIT licence, LICENSE.txt): https://github.com/GrackleCrow/NH5Enhancements - new versions are published there.
 H5 Core and help: NASCAR Heat Modding Discord, https://discord.gg/nascar-heat-5-modding-1543811899009794070
 Extras for NASCAR Heat 5 in one plugin: more race lengths, more tire / fuel wear choices (up to 12x), All-Star qualifying, a pit road
@@ -193,7 +193,11 @@ WHERE THE SETTINGS ARE (new places in 1.6, your settings are kept). Rows that ne
  AS THEY RUN (new in 1.6): in a career or championship the button for the lap times and the leaderboard has one more page: the points as the cars run now, with the
  playoff bubble near the end of the regular season and in each round, or the title race when there are no playoffs. Not tried in a race yet.
 
-11. ALL TRACKS (new in 1.5) - every installed track with every series, on the single race track screen. Career, championship and multiplayer stay as they are.
+11. ALL TRACKS (new in 1.5) - every installed track with every series, on the single race track screen and, new in 1.6.1, in the
+ championships you build yourself. Career, Heat 5's own championship schedules and multiplayer stay as they are.
+ While a championship uses such a race: don't turn All Tracks off, remove this mod (or go back to 1.6), or uninstall one of its tracks. Heat 5 can't find the race any more then.
+ Charlotte, Las Vegas, Richmond and Texas have a paved and a dirt track: two tracks in the builder, and the lists say "Charlotte Dirt" and so on.
+ Dirt tracks have room for 24 cars (Eldora 32): in a championship the drivers lowest in the points stay home there. Not tried in a championship race yet.
  No row in the menu: it is on; <game>\H5TrackLoader\all_tracks.txt, on = 0 turns it off (game restart). dirt_ai = the pace of pavement AI cars on dirt.
  Raced: Cup cars at Jefferson, Red Ridge, Eldora, Solebury and Charlotte Dirt (24 to 32 cars). Not raced yet: dirt cars on pavement tracks, trucks at
  Jefferson, ARCA and IndyCar on dirt.
@@ -220,6 +224,16 @@ WITH OTHER MODS
 
 LOGS        <game>\H5TrackLoader\race_length.log, tire_wear.log, allstar_qualifying.log, pit_speed.log, pit_road.log, driver_ratings.log, race_settings.log, horsepower.log, draft_effect.log, field_size.log, all_tracks.log (this plugin; pit_road.log also has the AI drivers, tires and career);
             H5TrackLoader\loader.log (track loader); H5TrackLoader\core\core.log (what H5 Core installed).
+
+V1.6.1 - 29 December 2026
+  - Fixed: solid blocks instead of numbers in the speedometers, lap counters and tickers. The font is now checked and put back while you drive.
+  - Fixed: the tracks All Tracks adds were missing when you build your own championship (see 11, with a warning).
+  - Fixed: with a small Field Size the game could stop at a black screen just before the race (seen at Charlotte with 20 cars).
+  - Fixed: tickers: last year's number for some drivers (FOX 2020), laps to go in overtime (2 TO GO, then FINAL LAP) and on NBC 2015.
+  - Fixed: in a championship of your own with a Round of 8 or more, a win now gets you into the playoffs / the next round if you are high enough in points.
+    Heat 5 stores those rounds in the wrong order. Championships you already started are corrected when the game loads them.
+  - Fixed: As They Run page: cut line in the wrong place in those championships, wrong names after flipping through the pages.
+  - Fixed: white box on the results screen where the playoff logo belongs, in a championship of your own.
 
 V1.6 - 27 December 2026
   - New: Caution Replay, Replay Length and Last Lap Wreck (Options > Display > REPLAYS), with your own pictures and short videos.

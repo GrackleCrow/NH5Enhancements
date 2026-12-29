@@ -1,5 +1,5 @@
 // All Tracks (2026-12-25, was H5AllTracks.dll 1.3; tester; first, tester): every installed track can be picked with every series on the
-// single race track screen. Part of NH5 Enhancements, no menu row. <game>\H5TrackLoader\all_tracks.txt: on = 1 | 0.
+// single race track screen and in the championship builder. Part of NH5 Enhancements, no menu row. <game>\H5TrackLoader\all_tracks.txt: on = 1 | 0.
 // Log: <game>\H5TrackLoader\all_tracks.log (and loader.log). How it works: AllTracks.cs (the list) and Fallbacks.cs (the race).
 using System;
 using System.Globalization;
@@ -28,7 +28,7 @@ namespace H5AllTracks
 			try { File.WriteAllText(Entrypoint.LogPath(), ""); } catch (Exception) { }
 			try
 			{
-				Entrypoint.Log("All Tracks (NH5 Enhancements 1.5) started; track loader " + (Loader.Asm == null ? "none found" : Loader.Asm.GetName().Name + " " + Loader.Version()));
+				Entrypoint.Log("All Tracks (NH5 Enhancements 1.6.1) started; track loader " + (Loader.Asm == null ? "none found" : Loader.Asm.GetName().Name + " " + Loader.Version()));
 				if (!ReadSettings()) { Entrypoint.Log("off (on = 0 in all_tracks.txt)"); return; }
 				Harmony h = new Harmony("h5.alltracks");
 				// the race fallbacks first: without them the added races must not be offered
@@ -43,7 +43,7 @@ namespace H5AllTracks
 			string f = Path.Combine(Entrypoint.Dir(), "all_tracks.txt");
 			if (!File.Exists(f))
 			{
-				try { File.WriteAllText(f, "# All Tracks (NH5 Enhancements): every installed track with every series in single race. Restart the game after a change.\r\non = 1\r\n# AI pace of Cup, Xfinity and Truck cars on dirt, as a share of the dirt cars' pace (higher = faster AI)\r\ndirt_ai = 0.95\r\n# AI pace of the dirt cars on pavement, as a share of the Cup cars' pace (a guess: raise it if the AI is too slow)\r\npavement_ai = 1.10\r\n"); } catch (Exception) { }
+				try { File.WriteAllText(f, "# All Tracks (NH5 Enhancements): every installed track with every series in single race and in championships you build. Leave it on while such a championship is under way. Restart the game after a change.\r\non = 1\r\n# AI pace of Cup, Xfinity and Truck cars on dirt, as a share of the dirt cars' pace (higher = faster AI)\r\ndirt_ai = 0.95\r\n# AI pace of the dirt cars on pavement, as a share of the Cup cars' pace (a guess: raise it if the AI is too slow)\r\npavement_ai = 1.10\r\n"); } catch (Exception) { }
 				return true;
 			}
 			bool on = true;

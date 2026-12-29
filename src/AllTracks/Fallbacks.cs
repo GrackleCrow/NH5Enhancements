@@ -17,6 +17,7 @@ using System.Reflection;
 using D2DConvertedDataWarehouse;
 using HarmonyLib;
 using MGI;
+using MGI.GameState;
 using NHostData;
 using UnityEngine;
 
@@ -289,7 +290,18 @@ namespace H5AllTracks
 				foreach (CarEntry e in l) if (e != null && !e.IsPaceCar()) racing++;
 				int drop = racing - max;
 				if (drop <= 0) return;
+				Dictionary<int, int> places = Places();
 				List<CarEntry> kept = new List<CarEntry>(l);
+				if (places != null)
+				{
+					// a championship: the lowest in the points stay home
+					List<CarEntry> ai = new List<CarEntry>();
+					foreach (CarEntry e in l) if (e != null && !e.IsPlayerCar() && !e.IsPaceCar() && !e.IsNetCar()) ai.Add(e);
+					Dictionary<CarEntry, int> rank = new Dictionary<CarEntry, int>();
+					for (int i = 0; i < ai.Count; i++) { int p; ParticipantId id = ai[i].passport.participant_id; rank[ai[i]] = (id != null && places.TryGetValue(id.m_val, out p) ? p : 999) * 1000 + i; }
+					ai.Sort((a, b) => rank[b].CompareTo(rank[a]));
+					for (int i = 0; i < ai.Count && drop > 0; i++) { kept.Remove(ai[i]); drop--; }
+				}
 				for (int i = kept.Count - 1; i >= 0 && drop > 0; i--)
 				{
 					CarEntry e = kept[i];
@@ -298,9 +310,25 @@ namespace H5AllTracks
 					drop--;
 				}
 				__0 = kept;
-				Entrypoint.Log("field: " + racing + " -> " + (max + drop) + " cars (pit stalls at " + Event().track.resourceId + ")");
+				Entrypoint.Log("field: " + racing + " -> " + (max + drop) + " cars (pit stalls at " + Event().track.resourceId + (places == null ? "" : ", the lowest in the points left out") + ")");
 			}
 			catch (Exception ex) { Error("field size", ex); }
+		}
+
+		// each driver's place in a championship's points; null: no championship, or nobody has points yet
+		private static Dictionary<int, int> Places()
+		{
+			try
+			{
+				if (GSProxy.GetCurrentGameMode() != GSProxy.GameMode.CHAMPIONSHIP) return null;
+				ISeasonProgress p = GSProxy.gameState == null ? null : GSProxy.gameState.GetSeasonProgress();
+				ISPParticipantStandingsInfo[] t = p == null || p.GetCurrentEventIdx() <= 0 ? null : p.GetCurrentStandingsInfo();
+				if (t == null) return null;
+				Dictionary<int, int> d = new Dictionary<int, int>();
+				for (int i = 0; i < t.Length; i++) if (t[i] != null && t[i].participantId != null) d[t[i].participantId.m_val] = i;
+				return d;
+			}
+			catch (Exception ex) { Error("championship places", ex); return null; }
 		}
 	}
 }

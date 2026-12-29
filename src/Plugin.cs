@@ -20,9 +20,9 @@ using System.Threading;
 
 [assembly: AssemblyTitle("NH5 Enhancements")]
 [assembly: AssemblyProduct("NH5 Enhancements")]
-[assembly: AssemblyVersion("1.6.0.0")]
-[assembly: AssemblyFileVersion("1.6.0.0")]
-[assembly: AssemblyInformationalVersion("1.6")]
+[assembly: AssemblyVersion("1.6.1.0")]
+[assembly: AssemblyFileVersion("1.6.1.0")]
+[assembly: AssemblyInformationalVersion("1.6.1")]
 
 namespace NH5Enhancements
 {

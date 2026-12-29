@@ -10,18 +10,29 @@ namespace H5PitRoad
 	{
 		internal const int FINISH = 1, STAGE = 2;                                       // SeasonBracket.PointsRulesFlags
 		internal const int LEADER_SAFE = 0, WINS = 1, POINTS = 2;                       // SeasonBracket.AdvancementRules
-		internal sealed class Driver { public int id, points, wins, run = -1, stage; public bool alive = true, counts = true; public int now; }      // run = place in the race from 0, -1 = not in it; alive = still in the playoffs, counts = high enough in points for a win to count
+		internal sealed class Driver { public int id, points, wins, run = -1, stage, car = -1; public bool alive = true, counts = true; public int now; }      // run = place in the race from 0, -1 = not in it; alive = still in the playoffs, counts = high enough in points for a win to count
 		internal sealed class Row { public int place; public Driver who; public string value; public bool inside, mine; }
 		internal sealed class Page { public string title; public readonly List<Row> rows = new List<Row>(); public bool cut; }
 		// what the round is: rules = its points, advance = how one gets on, keep = how many get on (0 = no cut), field = drivers still in, top = place in points a win needs, playoffs = this round is one, last = the title is decided, title = a season without playoffs: points alone decide
-		internal struct Round { public int rules, advance, keep, field, top, left, races; public bool playoffs, last, title; }
+		internal struct Round { public int rules, advance, keep, field, top, left, races, pool; public bool playoffs, last, title; }
+
+		// the round after this one in the order they are raced, -1 = this is the last. of = round of every race of the season. The list of rounds is not in that order in a championship of your own: the game's builder puts the
+		// regular season first, then the last round, the one before it ... (2026-12-28, tester)
+		internal static int Next(int[] of, int now, out int races, out int left)
+		{
+			races = left = 0; int next = -1;
+			for (int i = 0; i < of.Length; i++) { if (of[i] == of[now]) { races++; if (i >= now) left++; } else if (i > now && next < 0) next = of[i]; }
+			return next;
+		}
+		// pool = so many of the first in points the game sorts by wins (0 = all): when they all get on, points alone decide
+		internal static int Rule(int advance, int pool, int keep) { return advance == WINS && pool > 0 && pool <= keep ? POINTS : advance; }
 
 		internal static int ForPlace(int place) { return place == 0 ? 40 : place < 0 ? 1 : Math.Max(1, 35 - (place - 1)); }
 
 		// the regular season shows the cut line in its last fifth, at least in the last two races
 		internal static bool Near(Round r) { return r.playoffs || r.left <= Math.Max(2, (r.races + 4) / 5); }
 
-		internal static Page Make(List<Driver> all, int me, Round r, int rows)
+		private static void Count(List<Driver> all, Round r)
 		{
 			foreach (Driver d in all)
 			{
@@ -29,6 +40,11 @@ namespace H5PitRoad
 				if ((r.rules & FINISH) != 0) d.now += ForPlace(d.run);
 				if ((r.rules & STAGE) != 0) d.now += d.stage;
 			}
+		}
+
+		internal static Page Make(List<Driver> all, int me, Round r, int rows)
+		{
+			Count(all, r);
 			List<Driver> table = new List<Driver>(all); table.Sort(delegate(Driver a, Driver b) { return ByPoints(a, b, me); });
 			Page p = new Page(); int mine = table.FindIndex(delegate(Driver d) { return d.id == me; });
 			if (r.playoffs && r.last) { Final(p, table, mine, me, rows); return p; }
@@ -54,7 +70,7 @@ namespace H5PitRoad
 			List<Driver> l = new List<Driver>();
 			if (r.playoffs) { foreach (Driver d in table) if (d.alive) l.Add(d); } else l.AddRange(table);
 			if (r.advance == POINTS || l.Count < 1) return l;
-			if (r.advance == WINS) { int n = r.field > 0 ? Math.Min(r.field, l.Count) : l.Count; List<Driver> f = l.GetRange(0, n); f.Sort(delegate(Driver a, Driver b) { return ByWins(a, b, me); }); f.AddRange(l.GetRange(n, l.Count - n)); return f; }
+			if (r.advance == WINS) { int f0 = r.pool > 0 ? r.pool : r.field, n = f0 > 0 ? Math.Min(f0, l.Count) : l.Count; List<Driver> f = l.GetRange(0, n); f.Sort(delegate(Driver a, Driver b) { return ByWins(a, b, me); }); f.AddRange(l.GetRange(n, l.Count - n)); return f; }
 			Dictionary<int, int> at = new Dictionary<int, int>(); for (int i = 0; i < table.Count; i++) at[table[i].id] = i;
 			int first = table[0].id; foreach (Driver d in l) d.counts = r.top <= 0 || at[d.id] < r.top;
 			l.Sort(delegate(Driver a, Driver b)
@@ -83,7 +99,7 @@ namespace H5PitRoad
 		private static void Put(Page p, List<Driver> order, int i, Round r, int me)
 		{
 			Driver d = order[i], last = order[r.keep - 1], out1 = order[r.keep]; bool inside = i < r.keep, wins = r.advance != POINTS; string v;
-			if (inside) v = wins && Wins(d) > (out1.counts ? Wins(out1) : 0) ? "Win" : Gap(d.now - out1.now);                      // more winners than places: points decide
+			if (inside) v = wins && d.counts && Wins(d) > (out1.counts ? Wins(out1) : 0) ? "Win" : Gap(d.now - out1.now);                      // more winners than places: points decide
 			else v = wins && (Wins(last) > Wins(d) || last.counts && !d.counts) ? "Out" : Gap(d.now - last.now, true);      // every place is taken by a winner
 			Add(p, i, d, me, v, inside);
 		}

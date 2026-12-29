@@ -357,16 +357,36 @@ namespace H5PitRoad
 		internal static TextMeshProUGUI Text(Transform at, TextMeshProUGUI like, string name, float x, float w, TextAlignmentOptions how, Color c)
 		{
 			TextMeshProUGUI t = RivalCard.Text(name, at, like, x, 0f, w, 80f, 30f);
-			if (s_font != null) { t.font = s_font; t.fontSharedMaterial = Plain(); }
+			if (Whole(s_font)) { t.font = s_font; t.fontSharedMaterial = Plain(); }
 			t.color = c; t.alignment = how; t.gameObject.AddComponent<Aim>().how = how; return t;
 		}
 		// TMP puts the alignment back to the left when a text is switched on for the first time: Line sets it again from here (tester's race with 1.6-test21: every number began at the left edge of its field)
-		private sealed class Aim : MonoBehaviour { internal TextAlignmentOptions how; }
+		// It also looks after the letters (2026-12-28, a mod user's photo: solid slanted blocks instead of "0" and "N" on the Thunder 2004 dial, each exactly as big as the letter = the font's picture was gone)
+		private sealed class Aim : MonoBehaviour
+		{
+			internal TextAlignmentOptions how; private float next; private TextMeshProUGUI t;
+			private void LateUpdate()
+			{
+				if (Time.unscaledTime < next && Time.unscaledTime > next - 31f) return; next = Time.unscaledTime + 1f;
+				try
+				{
+					if (t == null) t = GetComponent<TextMeshProUGUI>(); if (t == null || (Whole(t.font) && Drawn(t.fontSharedMaterial) && t.fontSharedMaterial.GetTexture("_MainTex") == t.font.atlas)) return;
+					FindFont(); TMP_FontAsset f = s_font != null ? s_font : PitLimitLabel.Font; if (f == null || !Whole(f)) return;
+					t.font = f; t.fontSharedMaterial = f == s_font ? Plain() : f.material; t.alignment = how; t.SetAllDirty(); t.ForceMeshUpdate();
+					if (s_healed++ < 8) Entrypoint.Log("displays: the letters of " + name + " had lost their picture, put back with " + f.name);
+				}
+				catch (Exception ex) { next = Time.unscaledTime + 30f; if (s_healed++ < 8) Entrypoint.Log("displays: letters not checked: " + ex.Message); }
+			}
+		}
+		private static int s_healed, s_missing; private static float s_findNext;
+		private static bool Drawn(Material m) { return m != null && m.HasProperty("_MainTex") && m.GetTexture("_MainTex") != null; }
+		private static bool Whole(TMP_FontAsset f) { return f != null && f.atlas != null && Drawn(f.material) && f.material.GetTexture("_MainTex") == f.atlas; }
 		// 2026-12-27 tester: the font's own material has a hard black shadow beside the letters. The same without it; the game's own stays as it is
 		private static Material s_plain;
 		private static Material Plain()
 		{
-			if (s_plain != null) return s_plain;
+			if (s_plain != null && Drawn(s_plain) && s_plain.GetTexture("_MainTex") == s_font.atlas) return s_plain;
+			if (s_plain != null) { Entrypoint.Log("displays: letters made again, the old ones belonged to a font that is gone"); Destroy(s_plain); }
 			s_plain = new Material(s_font.material); s_plain.name = "H5Plain"; s_plain.hideFlags = HideFlags.HideAndDontSave;
 			string had = string.Join(" ", s_plain.shaderKeywords);
 			foreach (string k in new[] { "UNDERLAY_ON", "UNDERLAY_INNER", "GLOW_ON", "BEVEL_ON" }) s_plain.DisableKeyword(k);
@@ -385,7 +405,7 @@ namespace H5PitRoad
 		// mid = where the middle of the capitals and digits goes, from the top of the panel
 		internal static void Line(TextMeshProUGUI t, float size, float mid, TextMeshProUGUI like = null, bool slant = false)
 		{
-			Aim aim = t.GetComponent<Aim>(); TextAlignmentOptions how = aim != null ? aim.how : t.alignment; if (aim != null && s_font != null && t.font == s_font) t.fontSharedMaterial = Plain(); t.enableAutoSizing = false; t.fontSize = size; t.enableWordWrapping = false; t.overflowMode = TextOverflowModes.Overflow; t.fontStyle = slant ? FontStyles.Bold | FontStyles.Italic : FontStyles.Bold; t.alignment = how;
+			Aim aim = t.GetComponent<Aim>(); TextAlignmentOptions how = aim != null ? aim.how : t.alignment; if (aim != null && t.font == s_font && Whole(s_font)) t.fontSharedMaterial = Plain(); t.enableAutoSizing = false; t.fontSize = size; t.enableWordWrapping = false; t.overflowMode = TextOverflowModes.Overflow; t.fontStyle = slant ? FontStyles.Bold | FontStyles.Italic : FontStyles.Bold; t.alignment = how;
 			t.ForceMeshUpdate(); TMP_TextInfo f = t.textInfo; if (f == null || f.characterInfo == null) return;
 			for (int i = 0; i < f.characterCount && i < f.characterInfo.Length; i++)
 			{
@@ -398,10 +418,16 @@ namespace H5PitRoad
 
 		internal static void FindFont()
 		{
-			if (s_font != null) return;
-			foreach (TMP_FontAsset f in Resources.FindObjectsOfTypeAll<TMP_FontAsset>()) if (f != null && f.name == "LiberationSans SDF") s_font = f;
-			if (s_font == null) s_font = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
-			if (s_font == null || s_font.material == null) { s_font = null; Entrypoint.Log("NASCAR 08/09 displays: LiberationSans not found, Heat 5's font instead"); }
+			// the game's own copy first: Watkins Glen's and Rockingham's track files bring one each, which goes away with the track
+			if (Whole(s_font) || Time.unscaledTime < s_findNext) return;
+			s_font = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF"); string from = "the game";
+			if (!Whole(s_font)) { s_font = null; from = "a track file"; foreach (TMP_FontAsset f in Resources.FindObjectsOfTypeAll<TMP_FontAsset>()) if (f != null && f.name == "LiberationSans SDF" && Whole(f)) s_font = f; }
+			if (s_font != null)
+			{
+				s_font.hideFlags |= HideFlags.DontUnloadUnusedAsset; s_font.atlas.hideFlags |= HideFlags.DontUnloadUnusedAsset; s_font.material.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+				Entrypoint.Log("displays: LiberationSans from " + from);
+			}
+			if (s_font == null) { s_findNext = Time.unscaledTime + 30f; if (s_missing++ < 3) Entrypoint.Log("NASCAR 08/09 displays: LiberationSans not found, Heat 5's font instead"); }
 		}
 
 		private static void Pictures()

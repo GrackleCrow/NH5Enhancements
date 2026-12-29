@@ -96,6 +96,14 @@ namespace H5FieldSize
 			MethodInfo m = AccessTools.Method(typeof(CarList), "SetParticipants", new Type[] { typeof(List<CarEntry>) });   // exact overload
 			if (m == null) { Entrypoint.Log("CarList.SetParticipants(List<CarEntry>) not found - no effect"); return; }
 			h.Patch(m, new HarmonyMethod(typeof(FieldSize), "Before"));
+			try
+			{
+				MethodInfo f = AccessTools.Method(AccessTools.TypeByName("MGI.TimelineCameraProxy"), "find_car_by_pos");
+				if (f == null) Entrypoint.Log("the intro's car search was not found: a small field can stop at a black screen before the race");
+				else { h.Patch(f, null, new HarmonyMethod(typeof(FieldSize), "AfterFind")); Entrypoint.Log("hooked the intro's car search"); }
+			}
+			catch (Exception ex) { Entrypoint.Log("the intro's car search not hooked: " + ex.Message); }
+			Entrypoint.Log("hooked CarList.SetParticipants");
 			Entrypoint.Log("hooked CarList.SetParticipants");
 			string[] labels = new string[Sizes.Length];
 			for (int i = 0; i < Sizes.Length; i++) labels[i] = Sizes[i] == 0 ? "Default" : Sizes[i] + " Cars";
@@ -107,6 +115,18 @@ namespace H5FieldSize
 				Entrypoint.Log("field size set to " + (s_max == 0 ? "Default" : s_max + " cars"));
 			};
 			if (!H5Horsepower.DrivingRow.Install(h, "   Field Size", "Field Size", labels, get, set)) Entrypoint.Log("no in-game row - edit field_size.txt instead");
+		}
+
+		// 2026-12-29, 20 cars at Charlotte: black screen before the race. A camera of the intro follows a car farther back than the field is long; the game takes place "cars + 1" then,
+		// finds nobody (-1) and stops with an error. Never seen with 40 cars. Now: the last car there is
+		private static bool s_foundSaid;
+		private static void AfterFind(MGIPhysXProvider __0, int __1, int __2, ref int __result)
+		{
+			if (__result >= 0) return;
+			int best = 0, place = -1;
+			try { for (int i = 0; i < __2; i++) { int p = __0.GetCarPlace(i); if (p <= __1 && p > place) { place = p; best = i; } } } catch (Exception) { }
+			__result = best;
+			if (!s_foundSaid) { s_foundSaid = true; Entrypoint.Log("race intro: nobody in place " + __1 + " of " + __2 + " cars, the camera takes car " + best + " (place " + place + ")"); }
 		}
 
 		// a new, shorter list replaces the argument: the caller's list may be a reused roster

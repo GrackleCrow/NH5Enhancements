@@ -221,6 +221,7 @@ namespace H5PitRoad
 			try { LapPanel.Install(h); } catch (Exception ex) { Entrypoint.Log("lap panel not hooked: " + ex); }
 			try { Ticker.Install(h); } catch (Exception ex) { Entrypoint.Log("ticker not hooked: " + ex); }
 			try { AiWrecks.Install(h); } catch (Exception ex) { Entrypoint.Log("big wrecks not hooked: " + ex); }
+			try { PlayoffRounds.Install(h); } catch (Exception ex) { Entrypoint.Log("playoff rounds not hooked: " + ex); }
 			try { AsTheyRun.Install(h); } catch (Exception ex) { Entrypoint.Log("as they run not hooked: " + ex); }
 			try { StartFormation.Install(h); } catch (Exception ex) { Entrypoint.Log("start formation not hooked: " + ex); }
 			try { CrashLift.Install(h); } catch (Exception ex) { Entrypoint.Log("crash lift not hooked: " + ex); }
