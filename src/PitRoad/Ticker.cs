@@ -252,7 +252,7 @@ namespace H5PitRoad
 			float mid = two == " " ? 34f : 23f; if (lap.mid != mid) { lap.mid = mid; lap.size = two == " " ? 27f : 21f; Fit(lap); }
 			Put(lap, one); Put(lap2, two);
 		}
-		// The driver's own number ("00" and "0" are two). The number noted with a paint is last year's for many cars of the game (Reddick 31, Gase 66, five times 3): only taken where the player painted the car
+		// The driver's own number ("00" and "0" are two). The number noted with a paint is the 2019 one for many cars of the game (Reddick 31, Gase 66, five times 3): only taken where the player painted the car
 		private static string Digits(CarEntry e)
 		{
 			try

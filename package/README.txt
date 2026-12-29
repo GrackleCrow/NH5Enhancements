@@ -229,7 +229,7 @@ V1.6.1 - 29 December 2026
   - Fixed: solid blocks instead of numbers in the speedometers, lap counters and tickers. The font is now checked and put back while you drive.
   - Fixed: the tracks All Tracks adds were missing when you build your own championship (see 11, with a warning).
   - Fixed: with a small Field Size the game could stop at a black screen just before the race (seen at Charlotte with 20 cars).
-  - Fixed: tickers: last year's number for some drivers (FOX 2020), laps to go in overtime (2 TO GO, then FINAL LAP) and on NBC 2015.
+  - Fixed: tickers: the 2019 number instead of the 2020 one for some drivers (FOX 2020), laps to go in overtime (2 TO GO, then FINAL LAP) and on NBC 2015.
   - Fixed: in a championship of your own with a Round of 8 or more, a win now gets you into the playoffs / the next round if you are high enough in points.
     Heat 5 stores those rounds in the wrong order. Championships you already started are corrected when the game loads them.
   - Fixed: As They Run page: cut line in the wrong place in those championships, wrong names after flipping through the pages.

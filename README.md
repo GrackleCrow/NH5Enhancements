@@ -28,7 +28,7 @@ Every row this plugin adds to Options > Driving and Options > Gameplay has an "A
 - **Fixed:** solid blocks instead of numbers in the speedometers, lap counters and tickers.
 - **Fixed:** the tracks that All Tracks adds were missing when you build your own championship. While a championship uses such a race: don't turn All Tracks off, remove this mod (or go back to 1.6), or uninstall one of its tracks. Heat 5 can't find the race any more then.
 - **Fixed:** with a small Field Size the game could stop at a black screen just before the race (seen at Charlotte with 20 cars).
-- **Fixed: tickers.** The FOX 2020 ticker showed last year's number for some drivers. Overtime says 2 TO GO, then FINAL LAP. The laps to go on the NBC 2015 ticker were one too low.
+- **Fixed: tickers.** The FOX 2020 ticker showed the 2019 number for some drivers instead of the 2020 one. Overtime says 2 TO GO, then FINAL LAP. The laps to go on the NBC 2015 ticker were one too low.
 - **Fixed: a win now gets you into the playoffs or the next round in a championship of your own** that has a Round of 8 or more. Heat 5 stores those rounds in the wrong order and went by points alone. As in the game's own seasons, you also have to be high enough in points. Championships you already started are corrected when the game loads them.
 - **Fixed: As They Run page.** In those championships the cut line was in the wrong place, and after flipping through the pages the names could be wrong.
 - **Fixed: white box on the results screen** where the playoff logo belongs, in a championship of your own.
