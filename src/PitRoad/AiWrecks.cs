@@ -27,7 +27,7 @@ namespace H5PitRoad
 		// 2026-12-29, the tester's Lime Rock race: 23 of 27 yellows began with a light touch (half of them under 5.5 kN s, 57-104 mph) in the braking zone after a restart. On a road course cars lean on each
 		// other in every slow corner: only a real hit counts there, and it turns a car around half as often; less extra friction between the cars too (agy).
 		private const float ROAD = 6000f;
-		private static bool Road()
+		internal static bool Road()
 		{
 			MGIOptionsHub g = MGIOptionsHub.GetGlobal(); IEventInfo e = g == null ? null : g.GetEventInfo();
 			return e != null && e.track != null && ((int)e.track.trackType & 3) == 3;
@@ -106,9 +106,9 @@ namespace H5PitRoad
 			float late = AiMistakes.Pace(), longer = 0.667f + late / 3f; int most = (int)Math.Round(Most[level] * late);
 			float v = PitRoad.F(car, V), turn = Math.Abs(q.turn); Out old = s_out[i];
 			if (!(v > 25f) || (turn < TURNED && q.f < STRAIGHT) || (old != null && old.spin) || (old == null && (busy >= most || s_rest[i] > 0f))) return false;
-			bool road = Road();
+			bool road = Road(), clay = ClayCup.On; if (clay) most = (most + 1) / 2;
 			float hard = Math.Min(3f, q.f / 8000f + turn / 0.6f), luck = level == 1 ? (hard - 0.8f) * 0.4f : (hard - 0.6f) * 0.6f;      // 2026-12-27, first race at Talladega: nearly every touch of 2.6 to 3.7 kN s turned a car around
-			bool spin = turn >= TURNED && s_rnd.NextDouble() < luck * late * (road ? 0.5f : 1f);
+			bool spin = turn >= TURNED && s_rnd.NextDouble() < luck * late * (road ? 0.5f : clay ? ClayCup.SPINS : 1f);
 			if (old != null && !spin) return false;                                                 // unsettled already: only a spin is more
 			Out o = new Out { ai = ai, car = car, spin = spin, turning = spin, dir = Math.Sign(q.turn), v0 = v, vMin = v };
 			o.slide = (spin ? 1.5f + 0.5f * hard : 0.5f + 0.4f * hard) * longer; o.stun = Math.Min(3f, (spin ? 1f + 0.7f * hard : 0.3f + 0.4f * hard) * longer); o.share = spin ? 0.35f : 0.6f;
@@ -150,7 +150,7 @@ namespace H5PitRoad
 			if (!s_on || s_bad > 3) return;
 			try
 			{
-				float f = __0.impulse.magnitude; int level = H5Horsepower.Horsepower.BigWrecks; if (level <= 0 || !(f >= Least[level]) || (f < ROAD && Road())) return;
+				float f = __0.impulse.magnitude; int level = H5Horsepower.Horsepower.BigWrecks; if (level <= 0 || !(f >= Least[level]) || (f < ROAD && Road()) || (f < ClayCup.HIT && ClayCup.On)) return;
 				int i = __instance.GetCarIndex(); if (i < 0 || i >= N || s_hit[i].f >= f) return;
 				GameObject go = __0.gameObject; CarCollisionNotifier o = go == null ? null : go.GetComponent<CarCollisionNotifier>();
 				if (o == null) { ContactPoint[] p = __0.contacts; if (p == null || p.Length == 0 || Math.Abs(p[0].normal.y) > 0.7f || f < STRAIGHT) return; }      // the ground, or a scrape along the wall

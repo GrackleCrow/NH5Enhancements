@@ -146,10 +146,10 @@ namespace H5PitRoad
 			int laps = s_laps, lap = s_lap;
 			try { laps = MGIGameMaster.GetGlobal().GetNumLaps(); } catch (Exception) { }
 			s_laps = laps;
-			float race = RaceTime(), mean = Math.Max(12f, race / PerRace[level]) - WATCH;
+			float race = RaceTime(), mean = Math.Max(12f, race / PerRace[level]) * (ClayCup.On ? ClayCup.MISTAKES : 1f) - WATCH;
 			s_wait = Math.Max(4f, Math.Min(4f * mean, (float)(-Math.Log(1.0 - s_rnd.NextDouble()) * mean)));      // WATCH: no new one starts while the last is followed
 			double r = s_rnd.NextDouble(); s_kind = r < 0.2 ? LOOSE : r < 0.32 ? WIDE : r < 0.55 ? CLEARS : r < 0.7 ? HOOKS : r < 0.82 ? SNAPS : r < 0.92 ? TIGHT : EDGE; s_missed = 0;
-			if (s_count == 0) Say("on (" + Labels[level] + "): about " + PerRace[level].ToString("0") + " in this race of " + (s_planned > 0 && s_planned < laps ? s_planned + " (now " + laps + ")" : laps.ToString()) + " laps, one every " + (mean + WATCH).ToString("0") + " s or so; now lap " + lap + ", " + Pace().ToString("0.00") + " x that often");
+			if (s_count == 0) Say("on (" + Labels[level] + "): about " + (PerRace[level] / (ClayCup.On ? ClayCup.MISTAKES : 1f)).ToString("0") + " in this race of " + (s_planned > 0 && s_planned < laps ? s_planned + " (now " + laps + ")" : laps.ToString()) + " laps, one every " + (mean + WATCH).ToString("0") + " s or so; now lap " + lap + ", " + Pace().ToString("0.00") + " x that often");
 		}
 
 		// the game builds the race again after every caution, so the measured time is often not there: until 1.5-test16 that meant 50 s, a third of the mistakes on an 18 s lap

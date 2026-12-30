@@ -499,7 +499,7 @@ namespace H5Horsepower
 		}
 
 		// the keys Save writes itself; other lines of the file are kept
-		private static readonly string[] Saved = { "power", "big_wrecks", "gearing", "grip", "heat", "ss_balance", "match", "physics", "balance", "setup", "ss", "short", "smooth", "more_rows", "advanced", "stiff", "cg", "hold_up", "breakaway", "tire_failures", "mistakes", "aggression", "retaliation", "payback_cooldown", "rival_tags", "quick_mood", "name_tag", "position", "lap_counter", "speedometer", "ticker", "grille_debris", "ai", "ai_pace" };
+		private static readonly string[] Saved = { "power", "big_wrecks", "gearing", "grip", "heat", "ss_balance", "match", "physics", "balance", "setup", "ss", "short", "smooth", "more_rows", "advanced", "stiff", "cg", "hold_up", "breakaway", "tire_failures", "mistakes", "aggression", "retaliation", "payback_cooldown", "rival_tags", "quick_mood", "name_tag", "position", "lap_counter", "speedometer", "ticker", "ticker_sponsor", "grille_debris", "fsr3", "frame_cap", "ai", "ai_pace" };
 		// AI Pace (1.6, tester 2026-12-27): the AI drivers' target speed in percent, on top of everything else
 		private const int PACE_MIN = 90, PACE_MAX = 115;
 		private static int s_pace = 100;
@@ -544,7 +544,10 @@ namespace H5Horsepower
 			l.Add("lap_counter = " + LapKeys[s_lapcounter] + "   # top left corner: off (for the tickers with the lap; the other pages stay) | heat5 (the game's) | thunder04 (card with flag light, position and lap) | nascar08 (card with a round logo, position and lap) | nascar26 (panel with the logo of the race, lap, stage)");
 			l.Add("speedometer = " + SpeedKeys[s_speedometer] + "   # bottom right corner: heat5 (the game's) | thunder04 (dial with draft meter and fuel) | nascar08 (dial with warning lights) | nascar09 (one panel with speed, gear, revs, lap and position) | heat2 (glowing dial of Heat Evolution and Heat 2) | heat3 (blue dial with the speed in a ring) | nascar21 (NASCAR 21: Ignition: bent rev band, shift lights, temperatures, tires, fuel) | nascar26 (panel with revs, gear, speed, draft sign)");
 			l.Add("ticker = " + TickerKeys[s_ticker] + "   # the running order as a bar that scrolls at the top of the screen: off | fox01 | tnt01 (speeds) | nbc01 (three cars at a time) | tnt04 (gaps below) | nbc05 | tnt07 | speed08 (silver, places gained and lost) | espn08 (lap and leader above, gaps, sponsors) | tnt09 (with your own place) | espn11 | fox13 (lap and top 3 above) | tnt13 (leader above) | nbc15 (pages of five cars) | fox16 (box at the left, top 3 and pages of four cars) | fox18 (tower at the left) | fox20 (flag and race name above) | nascar25 (tower) | cw25 (25 cars at once) | fox26 (tower). Playoff drivers are marked as that network did it");
+			l.Add("ticker_sponsor = " + SponsorSecs[s_sponsor] + "   # seconds until the ticker shows the next sponsor: 3 | 5 | 10 | 15 | 20 | 30 | 60 (pictures of your own: H5TrackLoader\\hud_logos)");
 			l.Add("grille_debris = " + H5PitRoad.GrilleDebris.Keys[s_debris] + "   # wrappers, leaves and rubber on the nose of the cars until a pit stop, looks only: off | some | lot");
+			l.Add("fsr3 = " + H5PitRoad.Fsr3.Keys[s_fsr] + "   # AMD FSR 3 upscaling: off (the game draws every pixel) | native (full size, anti-aliasing only) | quality (1.5 times smaller) | balanced (1.7) | performance (2) | ultra (3) | auto (as small as it takes for the frame cap, 60 without one)");
+			l.Add("frame_cap = " + CapKeys[s_cap] + "   # most pictures a second in a race: off | display (as many as the screen shows a second) | 30 | 40 | 45 | 50 | 60 | 72 | 75 | 90 | 120 | 144 (V-Sync is off meanwhile)");
 			l.Add("gearing = " + (s_gear ? "auto" : "stock") + "   # auto: longer final drive with more power, so the limiter does not eat the gain; stock: the setup's own");
 			l.Add("power = " + s_pct.ToString("0.#", CultureInfo.InvariantCulture));
 			File.WriteAllLines(CfgPath(), l.ToArray());
@@ -580,11 +583,11 @@ namespace H5Horsepower
 			s_payback = ReadPick("payback_cooldown", WaitKeys);
 			s_nametag = Math.Max(0, Array.IndexOf(NameTagKeys, ReadKeyRaw("name_tag")));
 			s_position = ReadPick("position", PositionKeys);
-			s_lapcounter = ReadPick("lap_counter", LapKeys); s_speedometer = ReadPick("speedometer", SpeedKeys); s_ticker = ReadPick("ticker", TickerKeys);
+			s_lapcounter = ReadPick("lap_counter", LapKeys); s_speedometer = ReadPick("speedometer", SpeedKeys); s_ticker = ReadPick("ticker", TickerKeys); s_sponsor = Array.IndexOf(SponsorSecs, (ReadKeyRaw("ticker_sponsor") ?? "").Trim()); if (s_sponsor < 0) s_sponsor = 2;
 			s_quickmood = ReadKeyRaw("quick_mood") == null || Array.IndexOf(MoodKeys, ReadKeyRaw("quick_mood").ToLowerInvariant()) < 0 ? 2 : ReadPick("quick_mood", MoodKeys);
 			s_tags = ReadKeyRaw("rival_tags") == null ? 2 : ReadPick("rival_tags", TagKeys);
 			Entrypoint.Log("tire failures " + H5PitRoad.TireFailures.Labels[s_flats] + "; big wrecks " + H5PitRoad.AiWrecks.Labels[s_wrecks] + "; AI drivers: mistakes " + H5PitRoad.AiMistakes.Labels[s_mistakes] + ", aggression " + LevelLabels[s_aggression] + ", retaliation " + LevelLabels[s_retaliation] + ", payback cooldown " + WaitLabels[s_payback] + ", rival tags " + TagLabels[s_tags]);
-			s_debris = ReadPick("grille_debris", H5PitRoad.GrilleDebris.Keys);
+			s_debris = ReadPick("grille_debris", H5PitRoad.GrilleDebris.Keys); s_fsr = ReadPick("fsr3", H5PitRoad.Fsr3.Keys); s_cap = ReadPick("frame_cap", CapKeys);
 			s_bal = ReadBal();
 			s_ssBal = ReadSsBal();
 			s_heat = ReadHeat();
@@ -681,12 +684,22 @@ namespace H5Horsepower
 				DrivingRow.Install(h, "   Ticker", "Ticker", InOrder(TickerLabels, TickerOrder),
 					() => Array.IndexOf(TickerOrder, s_ticker),
 					v => { s_ticker = TickerOrder[Math.Max(0, Math.Min(TickerOrder.Length - 1, v))]; try { Save(); } catch (Exception) { } Entrypoint.Log("ticker set to " + TickerLabels[s_ticker]); });
+				DrivingRow.Install(h, "   Ticker Sponsor Speed", "Ticker Sponsor Speed", SponsorLabels,
+					() => s_sponsor,
+					v => { s_sponsor = Math.Max(0, Math.Min(SponsorSecs.Length - 1, v)); try { Save(); } catch (Exception) { } Entrypoint.Log("ticker sponsor speed set to " + SponsorLabels[s_sponsor]); });
+				DrivingRow.Needs("Ticker Sponsor Speed", () => Array.IndexOf(NoSponsor, s_ticker) < 0);
 				DrivingRow.Install(h, "   Quick Race Mood", "Quick Race Mood", MoodLabels,
 					() => s_quickmood,
 					v => { s_quickmood = Math.Max(0, Math.Min(MoodKeys.Length - 1, v)); try { Save(); } catch (Exception) { } Entrypoint.Log("quick race mood set to " + MoodLabels[s_quickmood]); });
 				DrivingRow.Install(h, "   Grille Debris", "Grille Debris", H5PitRoad.GrilleDebris.Labels,
 					() => s_debris,
 					v => { s_debris = Math.Max(0, Math.Min(H5PitRoad.GrilleDebris.Labels.Length - 1, v)); try { Save(); } catch (Exception) { } Entrypoint.Log("grille debris set to " + H5PitRoad.GrilleDebris.Labels[s_debris]); });
+				DrivingRow.Install(h, "   FSR 3", "FSR 3", H5PitRoad.Fsr3.Labels,
+					() => s_fsr,
+					v => { s_fsr = Math.Max(0, Math.Min(H5PitRoad.Fsr3.Labels.Length - 1, v)); try { Save(); } catch (Exception) { } Entrypoint.Log("FSR 3 set to " + H5PitRoad.Fsr3.Labels[s_fsr]); });
+				DrivingRow.Install(h, "   Frame Cap", "Frame Cap", CapLabels,
+					() => s_cap,
+					v => { s_cap = Math.Max(0, Math.Min(CapKeys.Length - 1, v)); try { Save(); } catch (Exception) { } Entrypoint.Log("frame cap set to " + CapLabels[s_cap]); });
 				DrivingRow.Install(h, "   Smooth Power", "Smooth Power", SmoothLabels,
 					() => s_smooth,
 					v => { s_smooth = Math.Max(0, Math.Min(SmoothLabels.Length - 1, v)); try { Save(); } catch (Exception) { } Entrypoint.Log("smooth power set to " + SmoothLabels[s_smooth]); });
@@ -805,11 +818,19 @@ namespace H5Horsepower
 		private static readonly string[] SpeedKeys = { "heat5", "nascar26", "nascar09", "nascar08", "thunder04", "heat2", "heat3", "nascar21" }, SpeedLabels = { "Heat 5", "NASCAR 26", "NASCAR 09", "NASCAR 08", "Thunder 2004", "Heat 2", "Heat 3", "NASCAR 21" };
 		private static readonly string[] TickerKeys = { "off", "fox13", "fox20", "espn08", "speed08", "tnt01", "tnt04", "tnt07", "tnt09", "tnt13", "fox16", "nbc15", "fox01", "nbc01", "nbc05", "espn11", "fox18", "nascar25", "cw25", "fox26" }; internal static readonly string[] TickerLabels = { "Off", "FOX 2013", "FOX 2020", "ESPN 2008", "SPEED 2008", "TNT 2001", "TNT 2004", "TNT 2007", "TNT 2009", "TNT 2013", "FOX 2016", "NBC 2015", "FOX 2001", "NBC 2001", "NBC 2005", "ESPN 2011", "FOX 2018", "NASCAR 2025", "The CW 2025", "FOX 2026" };
 		private static int s_ticker;
+		// 2026-12-30 tester
+		private static readonly string[] SponsorSecs = { "3", "5", "10", "15", "20", "30", "60" }, SponsorLabels = { "3 Seconds", "5 Seconds", "10 Seconds", "15 Seconds", "20 Seconds", "30 Seconds", "60 Seconds" };
+		private static readonly int[] NoSponsor = { 0, 1, 10, 12, 17, 18 };      // off, FOX 2013, FOX 2016, FOX 2001, NASCAR 2025, The CW 2025
+		private static int s_sponsor = 2; internal static float SponsorTime { get { return float.Parse(SponsorSecs[s_sponsor], CultureInfo.InvariantCulture); } }
 		internal static int Ticker { get { return s_ticker; } }
 		private static int s_speedometer;
 		internal static int Speedometer { get { return s_speedometer; } }
 		// Grille Debris (PitRoad\GrilleDebris.cs)
 		private static int s_debris;
+		private static readonly string[] CapKeys = { "off", "display", "30", "40", "45", "50", "60", "72", "75", "90", "120", "144" }, CapLabels = { "Off", "Match Display", "30 FPS", "40 FPS", "45 FPS", "50 FPS", "60 FPS", "72 FPS", "75 FPS", "90 FPS", "120 FPS", "144 FPS" };
+		private static int s_cap; internal static bool MatchDisplay { get { return s_cap == 1; } }
+		internal static int FrameCap { get { return s_cap == 0 ? 0 : MatchDisplay ? H5PitRoad.DisplayRate.Now : int.Parse(CapKeys[s_cap], CultureInfo.InvariantCulture); } }
+		private static int s_fsr; internal static int Fsr { get { return s_fsr; } }      // PitRoad\Fsr3.cs
 		internal static int Debris { get { return s_debris; } }
 		// the menu shows the looks by year, the game's own first; the numbers are the styles in PitRoad\ and stay as they are
 		private static readonly int[] NameTagOrder = { 0, 1, 3, 4, 2 }, PositionOrder = { 0, 2, 3, 1 }, LapOrder = { 4, 0, 3, 2, 1 }, SpeedOrder = { 0, 4, 3, 2, 5, 6, 7, 1 }, TickerOrder = { 0, 12, 5, 13, 6, 14, 7, 4, 3, 8, 15, 1, 9, 11, 10, 16, 2, 17, 18, 19 };

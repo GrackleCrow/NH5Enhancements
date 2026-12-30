@@ -23,11 +23,11 @@ namespace H5Horsepower
 			// 2026-12-27 tester. The game's last group of a page needs no heading of ours: rows added at the
 			// end of the list stand in it. Driving: AI SETTINGS, Gameplay: RACE SETTINGS. So these two groups have to come first on their page (Under).
 			new string[] { "AI DRIVERS", "AI Pace", "AI Mistakes", "AI Aggression", "AI Retaliation", "Payback Cooldown", "Quick Race Mood", "AI Pit Strategy", "AI Cars" },
-			new string[] { "RACE", "Field Size", "Duplicate Cars", "Start Formation", "Choose Rule", "Start/Restart Speed", "Tire Failures", "AI DNFs", "Damage Policy", "Repair After Garage", "Player Repairs", "Big Wrecks", "Crash Limiter", "Stage Cautions", "Last Lap Cautions" },
+			new string[] { "RACE", "Field Size", "Duplicate Cars", "Pace Lap", "Start Formation", "Choose Rule", "Start/Restart Speed", "Tire Failures", "AI DNFs", "Damage Policy", "Repair After Garage", "Player Repairs", "Big Wrecks", "Crash Limiter", "Caution Calls", "Racing to the Line", "Stage Cautions", "Last Lap Cautions" },
 			new string[] { "PIT ROAD AND CAUTIONS", "Pit Road Speed", "Pit Road Driving", "Pit Exit Driving", "Pit Speeding Tolerance", "Pit Exit Speeding Penalty", "Caution Driving", "Restart Driving" },
 			new string[] { "ENGINE", "Engine Power", "Smooth Power", "Short Track Power", "Gearing" },
 			new string[] { "TIRES AND HANDLING", "Tire Grip", "Tire Breakaway", "Tire Heat", "Handling Balance", "Superspeedway Balance", "Superspeedway Stability", "Player Grip", "Player Physics", "Player Setup" },
-			new string[] { "LOOKS", "Name Tag", "Rival Tags", "Lap Counter", "Position Counter", "Speedometer", "Ticker", "Grille Debris" },
+			new string[] { "LOOKS", "Name Tag", "Rival Tags", "Lap Counter", "Position Counter", "Speedometer", "Ticker", "Ticker Sponsor Speed", "Grille Debris", "FSR 3", "Frame Cap" },
 			new string[] { "REPLAYS", "Caution Replay", "Replay Length", "On-Board Camera", "Last Lap Wreck" },
 			new string[] { "MORE" },      // a row that is not named above
 		};
@@ -37,6 +37,10 @@ namespace H5Horsepower
 		private static readonly Page Display = new Page { name = "display options", type = "MGI.UI.Screens.Options_MachVisualSettingsPC.Options_MachVisualSettingsPC", field = "m_visual_settings_controller" };
 		private static readonly Page Gameplay = new Page { name = "gameplay options", type = "MGI.UI.Screens.Options_MachAdjustSettings.Options_MachAdjustSettings", field = "m_settings_controller" };
 		private static readonly Page[] Pages = { Driving, Display, Gameplay };
+		// 2026-12-30 tester: a row that stands in a group of the game itself, right below the game's row with this id
+		private static readonly Dictionary<string, string> Below = new Dictionary<string, string> { { "FSR 3", "   Shadow Quality" }, { "Frame Cap", "   Shadow Quality" } };
+		private static readonly FieldInfo f_id = AccessTools.Field(typeof(MachVListSubDataElement), "m_id");
+		private static int Place(Row r, List<MachVListSubDataElement> l) { string id; if (f_id == null || !Below.TryGetValue(r.title, out id)) return -1; return l.FindIndex(e => e != null && f_id.GetValue(e) as string == id); }
 		private const string MINE = " (NH5 Enhancements ";
 		private static Page Home(Row r) { string g = Layout[r.place / 100][0]; return Array.IndexOf(OnDisplay, g) >= 0 ? Display : Array.IndexOf(OnGameplay, g) >= 0 ? Gameplay : Driving; }
 		private static Page On(Row r) { Page p = Home(r); return p.hooked && !p.bad ? p : Driving; }      // that screen is not as expected: with the others
@@ -123,9 +127,10 @@ namespace H5Horsepower
 				Transform wrap = f_wrapper.GetValue(__instance) as Transform;
 				if (wrap == null || wrap.childCount == 0) { Skip(p, "no row container"); return; }
 				int have = data_list.Count, last = -1;
-				List<Row> plan = new List<Row>();                         // what is added, in order; null = a heading
-				foreach (Row r in s_rows) { if (On(r) != p) continue; if (r.place / 100 != last) { last = r.place / 100; if (Headed(r, p)) plan.Add(null); } plan.Add(r); }
-				if (plan.Count == 0) return;
+				List<Row> plan = new List<Row>(), inner = new List<Row>();                         // what is added, in order; null = a heading
+				bool fresh = wrap.childCount == have;
+				foreach (Row r in s_rows) { if (On(r) != p) continue; if (fresh && Place(r, data_list) >= 0) { inner.Add(r); continue; } if (r.place / 100 != last) { last = r.place / 100; if (Headed(r, p)) plan.Add(null); } plan.Add(r); }
+				if (plan.Count + inner.Count == 0) return;
 				int need = have + plan.Count;
 				if (wrap.childCount != data_list.Count && wrap.childCount != need)
 				{
@@ -166,12 +171,13 @@ namespace H5Horsepower
 				{
 					Row r = plan[n];
 					if (r == null) { string g = Layout[plan[n + 1].place / 100][0]; data_list.Add(MachDataElementUtil.MakeVListCategory("NH5 " + g, g)); continue; }
-					int v = 0;
-					try { v = r.get(); } catch (Exception) { }
-					MachVListSubDataElement el = MachDataElementUtil.MakeVListSubDataElement(r.id, r.title, MachDataElementUtil.CreateControlNodes(r.choices), Mathf.Clamp(v, 0, r.choices.Length - 1).ToString());
-					r.data = el;
-					if (!Used(r)) { r.data.SetIsEnabled(false); r.data.SetIsSelectable(false); }      // grey from the start
-					data_list.Add(el);
+					data_list.Add(Data(r));
+				}
+				Dictionary<int, int> put = new Dictionary<int, int>();      // several below one row: in our order
+				foreach (Row r in inner)
+				{
+					int root = Place(r, data_list), more; put.TryGetValue(root, out more); put[root] = more + 1; int at = root + 1 + more; GameObject copy = UnityEngine.Object.Instantiate(rowTpl.gameObject, wrap, false);
+					copy.name = rowTpl.name + MINE + "row)"; copy.transform.SetSiblingIndex(at); data_list.Insert(at, Data(r));
 				}
 				Entrypoint.Log(p.name + ": rows added (" + data_list.Count + " rows, " + wrap.childCount + " slots)");
 				AttachScroll(__instance, wrap);
@@ -180,6 +186,16 @@ namespace H5Horsepower
 			{
 				Entrypoint.Log("options: row failed: " + ex.Message);
 			}
+		}
+
+		private static MachVListSubDataElement Data(Row r)
+		{
+			int v = 0;
+			try { v = r.get(); } catch (Exception) { }
+			MachVListSubDataElement el = MachDataElementUtil.MakeVListSubDataElement(r.id, r.title, MachDataElementUtil.CreateControlNodes(r.choices), Mathf.Clamp(v, 0, r.choices.Length - 1).ToString());
+			r.data = el;
+			if (!Used(r)) { r.data.SetIsEnabled(false); r.data.SetIsSelectable(false); }      // grey from the start
+			return el;
 		}
 
 		// the loader's scroll helper when there is one (it leaves lists that scroll by themselves alone)
@@ -234,6 +250,7 @@ namespace H5Horsepower
 				{
 					Page p = Mine();
 					if (p == null || Time.frameCount <= p.initFrame) return;     // let Initialize and the new slots settle one frame
+					if (p == Display) HelpTexts.Poll(p.ctrl, p.screen);
 					foreach (Row r in s_rows)
 					{
 						if (On(r) != p) continue;

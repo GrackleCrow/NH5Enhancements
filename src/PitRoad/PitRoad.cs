@@ -41,6 +41,7 @@ namespace H5PitRoad
 		private static void Check(Assembly a)
 		{
 			if (a.GetName().Name != "Assembly-CSharp" || Interlocked.Exchange(ref s_hooked, 1) == 1) return;
+			try { Fsr3.Install(); } catch (Exception ex) { Entrypoint.Log("FSR 3 not started: " + ex); }
 			try { PitRoad.Install(new Harmony("h5.pitroad")); } catch (Exception ex) { Entrypoint.Log("pit road driving not hooked: " + ex); }
 			try { CareerTalk.Install(new Harmony("h5.careertalk")); } catch (Exception ex) { Entrypoint.Log("career answers not hooked: " + ex); }
 		}
@@ -127,7 +128,7 @@ namespace H5PitRoad
 
 		private static void Read()
 		{
-			s_choice = s_exit = s_penalty = 0; s_tol = TOL_GAME; CautionDrive.Reset(); CautionReplay.Reset(); StartCall.Reset(); LastLap.Reset(); StageCaution.Reset(); StartFormation.Reset(); ChooseCone.Reset(); AiDnf.Reset(); PlayerRepair.Reset(); PitStrategy.Reset(); CrashLift.Reset();
+			s_choice = s_exit = s_penalty = 0; s_tol = TOL_GAME; CautionDrive.Reset(); CautionReplay.Reset(); StartCall.Reset(); LastLap.Reset(); SmartCaution.Reset(); RaceBack.Reset(); PaceLap.Reset(); StageCaution.Reset(); StartFormation.Reset(); ChooseCone.Reset(); AiDnf.Reset(); PlayerRepair.Reset(); PitStrategy.Reset(); CrashLift.Reset();
 			try
 			{
 				if (!File.Exists(CfgPath())) return;
@@ -146,6 +147,9 @@ namespace H5PitRoad
 					else if (key == "replay_length") CautionReplay.ReadLength(val);
 					else if (key == "onboard_camera") CautionReplay.ReadBoard(val);
 					else if (key == "last_lap_cautions") LastLap.Read(val);
+					else if (key == "caution_calls") SmartCaution.Read(val);
+					else if (key == "race_to_the_line") RaceBack.Read(val);
+					else if (key == "pace_lap") PaceLap.Read(val);
 					else if (key == "stage_cautions") StageCaution.Read(val);
 					else if (key == "start_formation") StartFormation.Read(val);
 					else if (key == "choose_rule") ChooseCone.Read(val);
@@ -214,6 +218,12 @@ namespace H5PitRoad
 					"finish_wreck = " + CautionReplay.WreckKeys[CautionReplay.Wreck],
 					"# cautions once the leader is on the last lap: last_lap_cautions = on (the game) | off (the race is run to the line)",
 					"last_lap_cautions = " + LastLap.Keys[LastLap.Setting],
+					"# when a wreck brings out a caution: caution_calls = game | smart (race control looks first whether the car drives on)",
+					"caution_calls = " + SmartCaution.Keys[SmartCaution.Setting],
+					"# a caution comes out when the leader is back at the start/finish line, as before 2003: race_to_the_line = off | on",
+					"race_to_the_line = " + RaceBack.Keys[RaceBack.Setting],
+					"# the field rolls a lap at pace speed before the start of a race: pace_lap = off | on",
+					"pace_lap = " + PaceLap.Keys[PaceLap.Setting],
 					"# a caution in the last laps of a stage ends the stage there: stage_cautions = 4 (the game) | 10",
 					"stage_cautions = " + StageCaution.Keys[StageCaution.Setting],
 					"# how the field lines up for the start and the restarts: start_formation = 2wide (the game) | single | 3wide | 4wide (as many as fit the track) | 2000s (2 wide start; restarts: lead lap single file outside, laps down inside)",
@@ -265,6 +275,7 @@ namespace H5PitRoad
 			try { AiWrecks.Install(h); } catch (Exception ex) { Entrypoint.Log("big wrecks not hooked: " + ex); }
 			try { PlayoffRounds.Install(h); } catch (Exception ex) { Entrypoint.Log("playoff rounds not hooked: " + ex); }
 			try { AsTheyRun.Install(h); } catch (Exception ex) { Entrypoint.Log("as they run not hooked: " + ex); }
+			try { PaceLap.Install(h); } catch (Exception ex) { Entrypoint.Log("pace lap not hooked: " + ex); }
 			try { StartFormation.Install(h); } catch (Exception ex) { Entrypoint.Log("start formation not hooked: " + ex); }
 			try { CrashLift.Install(h); } catch (Exception ex) { Entrypoint.Log("crash lift not hooked: " + ex); }
 			try { LineUp.Install(h); } catch (Exception ex) { Entrypoint.Log("line-up not hooked: " + ex); }
@@ -453,7 +464,7 @@ namespace H5PitRoad
 			StartFormation.Step();
 			if (s_errors <= 3) { BeforeStep(__instance, out live); }
 			Caution(live);
-			PitLimitLabel.Refresh(live && (Pitting() || CautionDrive.Lined));
+			PitLimitLabel.Refresh(live && (Pitting() || CautionDrive.Lined || RaceBack.Holding));
 		}
 
 		// 2026-12-23 tester (CautionDrive.cs). One player only: the engine's switch is for all of them.
@@ -464,7 +475,7 @@ namespace H5PitRoad
 			if (b == IntPtr.Zero || srx) { CautionDrive.Step(b, live, b == IntPtr.Zero ? IntPtr.Zero : OnlyHybrid(b, live)); LastLap.Step(IntPtr.Zero, false); bool ai = b != IntPtr.Zero && Eng.Ok; AiMistakes.Step(ai ? b : IntPtr.Zero, live && ai, ai ? OnlyHybrid(b, live) : IntPtr.Zero); GrilleDebris.Step(IntPtr.Zero, false, IntPtr.Zero); return; }
 			IntPtr h = OnlyHybrid(b, live);
 			CautionDrive.Step(b, live, h);
-			LastLap.Step(b, live);
+			LastLap.Step(b, live, h);
 			StageCaution.Step(b, live);
 			AiMistakes.Step(b, live, h);
 			GrilleDebris.Step(b, live, h);

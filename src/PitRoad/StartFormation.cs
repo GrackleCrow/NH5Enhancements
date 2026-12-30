@@ -29,6 +29,9 @@ namespace H5PitRoad
 		private static int s_set, s_errors, s_wait, s_flag = -1; private static bool s_off;
 		private static IntPtr s_table, s_track, s_known; private static string s_said = "";
 
+		internal static int Rows { get { return s_n > 0 ? s_n : Math.Min(2, Wide[s_set]); } }      // s_n = what fits on the track that is loaded
+		internal static float Row { get { return s_row; } }
+		private static int s_n;
 		internal static int Setting { get { return s_set; } }
 		internal static void Set(int v) { if (v < 0 || v >= Keys.Length) return; s_set = v; s_wait = 0; s_track = IntPtr.Zero; PitRoad.Save(); }
 		internal static void Read(string val) { s_set = Math.Max(0, Array.IndexOf(Keys, val)); }
@@ -41,7 +44,7 @@ namespace H5PitRoad
 			h.Patch(m, new HarmonyMethod(typeof(StartFormation), "BeforeCars"));
 		}
 		// the track is loaded, the cars are not on it yet
-		private static void BeforeCars() { s_wait = 0; s_track = IntPtr.Zero; Step(); }
+		private static void BeforeCars() { s_n = 0; s_row = 0f; s_wait = 0; s_track = IntPtr.Zero; Step(); }
 
 		// before every physics step and before the cars are made
 		internal static void Step()
@@ -59,7 +62,7 @@ namespace H5PitRoad
 				IntPtr track = Marshal.ReadIntPtr(b, RVA_TRACK);
 				if (track == IntPtr.Zero) { s_track = IntPtr.Zero; return; }
 				if (track == s_track && Patched(b)) return;
-				s_row = 0f; if (!Fill(b, track)) { s_row = 0f; s_track = track; if (Patched(b)) { Write(b, RVA_PLACE, PLACE_OLD); Write(b, RVA_SLOT, SLOT_OLD); } return; }
+				s_row = 0f; s_n = 0; if (!Fill(b, track)) { s_row = 0f; s_track = track; if (Patched(b)) { Write(b, RVA_PLACE, PLACE_OLD); Write(b, RVA_SLOT, SLOT_OLD); } return; }
 				if (!Patched(b))
 				{
 					if (!Same(b, RVA_PLACE, PLACE_OLD) || !Same(b, RVA_SLOT, SLOT_OLD)) { s_off = true; Say("this physimpl.dll is not the one this part knows: off"); return; }
@@ -81,7 +84,7 @@ namespace H5PitRoad
 				float r = PitRoad.F(b, RVA_LINE + 0x14) + PitRoad.F(b, RVA_LINE + 0x18), s = -PitRoad.F(b, RVA_LINE + 0x1c);
 				if (r > 5f && r < 40f) row = r; if (s >= 0f && s < 20f) back = s;
 			}
-			float half = Narrowest(track, len, Math.Min(len, 400f)), room = half - EDGE;
+			float half = Narrowest(track, len, PaceLap.On ? len : Math.Min(len, 400f)), room = half - EDGE;
 			int n = s_choose ? 2 : Wide[s_set]; float mid = 0.5f * (a + z), apart = Math.Abs(z - a), step = s_choose ? apart : Math.Min(MOST, Math.Max(LEAST, apart)); string note = "";
 			if (n > 2)
 			{
@@ -93,7 +96,7 @@ namespace H5PitRoad
 				mid = Math.Max(span - room, Math.Min(room - span, mid));
 			}
 			if (n == 1) row = Math.Max(6.2f, Math.Min(row, 0.6f * len / 43f));                      // a long line on a short track: closer together
-			s_row = row; s_back = back; s_a = a; s_z = z; s_len = len;
+			s_n = n; s_row = row; s_back = back; s_a = a; s_z = z; s_len = len;
 			float sign = z >= a ? 1f : -1f; string list = "";
 			if (s_table == IntPtr.Zero) s_table = Marshal.AllocHGlobal(PLACES * 8);
 			for (int p = 0; p < PLACES; p++)

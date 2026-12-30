@@ -20,7 +20,7 @@ namespace H5PitRoad
 {
 	internal sealed partial class Ticker : MonoBehaviour
 	{
-		private const int FOX = 1, FOX20 = 2, ESPN = 3, SPD = 4, TNT01 = 5, TNT04 = 6, TNT07 = 7, TNT09 = 8, TNT13 = 9, CELLS = 14; private const float WIDE = 1920f, EVERY = 0.5f, BRAND = 10f, FX = 140f, FY = 12f, MIRROR = 40f;
+		private const int FOX = 1, FOX20 = 2, ESPN = 3, SPD = 4, TNT01 = 5, TNT04 = 6, TNT07 = 7, TNT09 = 8, TNT13 = 9, CELLS = 14; private const float WIDE = 1920f, EVERY = 0.5f, FX = 140f, FY = 12f, MIRROR = 40f;
 		private static readonly string[] Places = { "LeftPanel", "InGame", "YellowFlag" };                                      // the game's screen parts with something at the top edge
 		private static readonly string[] Menus = { "YF_CautionOptionsLayoutGroup", "Dialog_PittingOptionsHeader", "Dialog_PittingOptions" };      // these fill the middle up to the top: the bar goes
 		private static readonly Color Crimson = new Color32(196, 22, 30, 255), Ink = new Color32(16, 16, 18, 255), Gold = new Color32(245, 190, 50, 255), Dim = new Color32(150, 170, 210, 255);
@@ -147,7 +147,7 @@ namespace H5PitRoad
 			n = 0; for (int i = 0; i < p.cnt && i < p.car_by_place.Length && n < order.Length; i++) { int c = p.car_by_place[i]; if (c >= 0 && c < l.Count() && l[c] != null) order[n++] = c; }
 			if (n == 0) return;
 			me = gm.GetFocusCar(0);
-			PhysDLL.LMPhysicsGetCarStats(s_stats, order[0]); int laps = gm.GetNumLaps(), at = Mathf.Clamp(s_stats.cur_lap, 1, laps); RaceFlag f = gm.GetRaceFlag();
+			PhysDLL.LMPhysicsGetCarStats(s_stats, order[0]); int laps = gm.GetNumLaps(), at = Mathf.Clamp(s_stats.cur_lap, 1, laps); RaceFlag f = RaceBack.Holding ? RaceFlag.RF_YELLOW_MAYHEM : gm.GetRaceFlag();
 			bool over = s_stats.cur_lap > laps || f == RaceFlag.RF_YELLOW_END_OF_RACE; MGIPhysXProvider px = MGIPhysXProvider.GetGlobal(); bool more = Overtime(px, laps, at);
 			bool extra = more && !SegmentRace.On;      // overtime: the game makes the race longer. two laps, so 2 TO GO until the white flag, then FINAL LAP (tester 2026-12-28)
 			                                          // the leader is over the line, or the race ended under yellow
@@ -347,8 +347,10 @@ namespace H5PitRoad
 		}
 
 		// ---- the sponsor
+		private float brandFor = 10f;      // s
 		private void Brands(float now)
 		{
+			float BRAND = brandFor;
 			if (brands == null || brands.Count == 0) return;
 			if (brandAt < 0 || now >= brandNext || now < brandNext - BRAND - 1f)
 			{
@@ -499,7 +501,7 @@ namespace H5PitRoad
 		private void Sponsor(Transform at, float mx, float my, float w, float h)
 		{
 			place = new Rect(mx, my, w, h); brand = RivalCard.Box("Brand", at, 0f, 0f, 10f, 10f).AddComponent<RawImage>(); brand.raycastTarget = false; brand.enabled = false;
-			string names; brands = HudLogos.Some(12, out names); Entrypoint.Log("ticker: brands " + names);
+			string names; brands = HudLogos.Some(12, out names); brandFor = H5Horsepower.Horsepower.SponsorTime; Entrypoint.Log("ticker: brands " + names + ", " + brandFor + " s each");
 		}
 		private static void AirArt()
 		{

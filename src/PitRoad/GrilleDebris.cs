@@ -209,7 +209,7 @@ namespace H5PitRoad
 		}
 
 		// 0 = paved or in the air, 1 = grass, 2 = sand or dirt, 3 = the road of a dirt track (the game's own surface numbers, PhysType.SurfaceType)
-		private static int Ground(PhysType.LWheelPacket w)
+		internal static int Ground(PhysType.LWheelPacket w)
 		{
 			if ((w.wheel_flags & 4) == 0) return 0;
 			switch ((int)w.surface)

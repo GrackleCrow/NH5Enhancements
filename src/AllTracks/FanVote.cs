@@ -31,6 +31,8 @@ namespace H5AllTracks
 		internal static string Name;                                                            // who has it in this race, null = nobody
 		internal static IPersona Who;                                                          // the same driver, as the car list has him
 		internal static int Starts;                                                             // from where, 0 = unknown
+		internal static bool Ready { get { return s_ready; } }
+		internal static bool PracticeOnly { get { return (int)GSProxy.gameState.GetGameStatePolicy().pqrSetting == 5; } }
 		internal static bool Ours { get { return s_loading; } }                                 // the car list being set is ours: leave it alone
 
 		internal static void Install(Harmony h)
@@ -52,7 +54,7 @@ namespace H5AllTracks
 		// a race that starts from the menus. true = everybody qualifies first
 		internal static bool New(bool allstar)
 		{
-			Uncover(); s_second = false; s_grid = null; s_wait = 0; Name = null; Who = null; Starts = 0; FanStory.New(); if (!allstar || !s_ready) return false;
+			Uncover(); s_second = false; s_grid = null; s_wait = 0; s_leaving = 0f; Name = null; Who = null; Starts = 0; FanStory.New(); if (!allstar || !s_ready) return false;
 			int m = (int)GSProxy.gameState.GetGameStatePolicy().pqrSetting; return m >= 0 && m <= 3;      // 4 = race only, 5 = practice only
 		}
 		internal static int Pick(int n) { return s_rnd.Next(n); }
@@ -65,7 +67,7 @@ namespace H5AllTracks
 			try { if (s_second && s_grid != null && IsRace(__instance)) WriteGrid(); } catch (Exception ex) { Error("grid", ex); }
 			try
 			{
-				if (!IsRace(__instance) || !SpecialEvents.AllStar()) return;
+				if (!IsRace(__instance)) return; if (Duels.Now != Duels.NONE) { FanStory.NoPenalty(); if (s_second) Duels.Story(); return; } if (!SpecialEvents.AllStar()) return;
 				if (s_second || Name == null) FanStory.NoPenalty();
 				if (Name == null) return;
 				CarList l = CarList.GetGlobal(); int car = -1; for (int i = 0; i < l.Count() && car < 0; i++) if (!l[i].IsPaceCar() && Who != null && ReferenceEquals(l[i].persona, Who)) car = i;
@@ -78,20 +80,21 @@ namespace H5AllTracks
 		{
 			try
 			{
-				s_wait = 0; if (s_run == null) Uncover(); if (s_second || s_run != null || !IsRace(__instance) || !SpecialEvents.AllStar()) return;
-				if (Racing() <= SpecialEvents.Cars()) return;
+				s_wait = 0; if (s_run == null) Uncover(); if (s_second || s_run != null || !IsRace(__instance)) return; bool duels = Duels.Now == Duels.QUALIFYING; if (!duels && !SpecialEvents.AllStar()) return;
+				if (!duels && Racing() <= SpecialEvents.Cars()) return; if (duels) Duels.Before();
 				if (s_pump == null) { s_pump = new GameObject("H5FanVote"); UnityEngine.Object.DontDestroyOnLoad(s_pump); s_pump.AddComponent<Pump>(); }
 				Cover(); s_wait = WAIT;                                                                        // the All-Star qualifying puts its totals into the engine's list every frame
 			}
-			catch (Exception ex) { Error("race menu", ex); }
+			catch (Exception ex) { Error("race menu", ex); if (s_run == null) Uncover(); }
 		}
 		private sealed class Pump : MonoBehaviour
 		{
+			private static void Stay() { if (Duels.Now != Duels.NONE) Duels.Alone(); }
 			private void Update()
 			{
-				if (s_leaving > 0f && Time.unscaledTime > s_leaving) { s_leaving = 0f; if (s_run == null) Uncover(); }      // the way out did not begin: nothing stays over the menu
+				if (s_leaving > 0f && Time.unscaledTime > s_leaving) { s_leaving = 0f; if (s_run == null) { Entrypoint.Log("fan vote: the race was not left"); s_grid = null; Uncover(); Stay(); } }      // the way out did not begin: nothing stays over the menu
 				if (s_wait <= 0 || --s_wait > 0) return;
-				try { if (s_active != null && !(bool)s_active.Invoke(null, null)) { Uncover(); Entrypoint.Log("fan vote: the race menu is gone already, all cars start"); return; } if (Choose()) { s_leaving = Time.unscaledTime + 10f; Overlay.OverlayHelper.LeaveContest(); } else Uncover(); } catch (Exception ex) { s_grid = null; Uncover(); Error("choice", ex); }
+				try { if (s_active != null && !(bool)s_active.Invoke(null, null)) { Uncover(); Entrypoint.Log("fan vote: the race menu is gone already, all cars start"); Stay(); return; } if (Choose()) { s_leaving = Time.unscaledTime + 10f; Overlay.OverlayHelper.LeaveContest(); } else { Uncover(); Stay(); } } catch (Exception ex) { s_grid = null; Uncover(); Error("choice", ex); Stay(); }
 			}
 		}
 		private static int Racing() { CarList l = CarList.GetGlobal(); int n = 0; for (int i = 0; i < l.Count(); i++) if (!l[i].IsPaceCar()) n++; return n; }
@@ -108,6 +111,7 @@ namespace H5AllTracks
 				all.Add(new Row { car = i, e = l[i], ok = r.is_valid, place = r.is_valid ? r.place : 999, time = r.is_valid && i < 48 ? Marshal.ReadInt32(qm, RECORDS + i * 16 + 4) : 0 });
 			}
 			all.Sort((a, b) => a.place != b.place ? a.place.CompareTo(b.place) : a.car.CompareTo(b.car));
+			if (Duels.Now != Duels.NONE) return Duels.Choose(all.ConvertAll(x => x.e), all.ConvertAll(x => x.time));
 			if (max < 2 || all.Count <= max) return false;
 			List<Row> field = all.GetRange(0, max - 1), rest = all.GetRange(max - 1, all.Count - max + 1);
 			List<Row> mine = rest.FindAll(x => x.e.IsPlayerCar());
@@ -124,12 +128,14 @@ namespace H5AllTracks
 			return true;
 		}
 
+		internal static void Grid(List<CarEntry> l, List<int> time) { s_grid = l; Array.Clear(s_time, 0, s_time.Length); for (int i = 0; i < time.Count && i < s_time.Length; i++) s_time[i] = time[i]; }
+
 		// the game leaves the track: ours first
 		private static bool BeforeLeave(object __instance, ref bool __result)
 		{
 			if (s_run == null)
 			{
-				if (s_grid == null || s_second) { s_second = false; Uncover(); return true; }
+				s_wait = 0; if (s_grid == null || s_second) { s_second = false; Uncover(); Duels.End(); return true; }
 				s_leaving = 0f; s_run = Again(); s_owner = __instance;
 			}
 			if (__instance != s_owner) return true;
@@ -138,7 +144,7 @@ namespace H5AllTracks
 				if (s_run.MoveNext()) { s_current.SetValue(__instance, s_run.Current); __result = true; return false; }
 			}
 			catch (Exception ex) { Error("second load", ex); s_loading = false; Uncover(); }
-			s_run = null; s_owner = null; s_second = false; s_grid = null; return true;           // now the real way out
+			s_run = null; s_owner = null; s_second = false; s_grid = null; Duels.End(); return true;           // now the real way out
 		}
 
 		// The loading screen over the second load (2026-12-29, tester's clip: black, an empty sky and a half built track for 6 s). It was there, but could not be seen: the factory hands out the screen of the first
@@ -163,7 +169,16 @@ namespace H5AllTracks
 		}
 		private static void Uncover() { if (!s_cover) return; s_cover = false; try { LoadingIndicator.TryPopLoad(LOAD); } catch (Exception ex) { Error("loading screen off", ex); } }
 
+		private static bool More() { try { return Duels.Next(); } catch (Exception ex) { Error("next race", ex); return false; } }
 		private static IEnumerator Again()
+		{
+			do
+			{
+				IEnumerator one = Once(); while (one.MoveNext()) yield return one.Current;
+			}
+			while (More());
+		}
+		private static IEnumerator Once()
 		{
 			s_second = true; Cover(); LevelLoadingIndicator_Track screen = s_screen; MGICoroutine<TrackLoadingScreenResults> picture = s_picture; s_screen = null; s_picture = null;
 			try { PlatformProxy.platformFeatures.GetVsyncPolicy().NotifyLeaveTrack(); } catch (Exception ex) { Error("vsync", ex); }
@@ -179,6 +194,8 @@ namespace H5AllTracks
 			yield return Resources.UnloadUnusedAssets();
 			InputSys.Global().SetUpdateMode(MGI.Input.InputSystemUpdateModeType.UI);
 			s_loading = true; try { CarList.GetGlobal().SetParticipants(new List<CarEntry>(s_grid)); } finally { s_loading = false; }
+			IEnumerator trophy = null; try { trophy = Duels.Trophy(); } catch (Exception ex) { Error("trophy", ex); }
+			if (trophy != null) yield return trophy;
 			yield return SceneManager.LoadSceneAsync("RaceLoader", LoadSceneMode.Single);
 			yield return null;
 			Uncover();
@@ -198,6 +215,7 @@ namespace H5AllTracks
 		private static void WriteGrid()
 		{
 			IntPtr qm = H5AllStarQualifying.AllStarQualifying.Qm(); if (qm == IntPtr.Zero) return;
+			if (Duels.Now != Duels.NONE && !Array.Exists(s_time, t => t > 0)) return;                 // no qualifying: the game shows the order of the list
 			int last = 1; for (int i = 0; i < s_grid.Count && i < 48; i++) last = Math.Max(last, s_time[i]);
 			for (int i = 0; i < s_grid.Count && i < 48; i++)      // no time: the slowest one there is, plus a little
 			{

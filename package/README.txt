@@ -1,4 +1,4 @@
-﻿UPDATED 2026-12-29 (V1.7) - ALL-STAR RACES AND THE CLASH, PIT STRATEGY, DAMAGE RULES, MORE TICKERS AND DIALS, LATE MODELS
+﻿UPDATED 2026-12-30 (V1.8) - FSR 3 AND FRAME CAP, DAYTONA DUELS, SMARTER CAUTIONS, PACE LAP, DRIVER NAMES
 To update: close the game and run install.bat again. Your settings are kept.
 
 INSTALLS THROUGH H5 CORE
@@ -12,25 +12,26 @@ If this mod was installed with the OLD installer, run that old package's uninsta
 What happened at game start: <game>\H5TrackLoader\core\core.log. More: core\README.txt.
 Everything below is the mod's own description (its install steps there are replaced by the above).
 
-NH5 ENHANCEMENTS V1.7 (H5 Core plugin) - 29 December 2026
+NH5 ENHANCEMENTS V1.8 (H5 Core plugin) - 30 December 2026
 ==========================================================
 Open source (MIT licence, LICENSE.txt): https://github.com/GrackleCrow/NH5Enhancements - new versions are published there.
 H5 Core and help: NASCAR Heat Modding Discord, https://discord.gg/nascar-heat-5-modding-1543811899009794070
 Extras for NASCAR Heat 5 in one plugin: more race lengths, more tire / fuel wear choices (up to 12x), All-Star qualifying, a pit road
 speed setting, pit road driving, driver ratings per track type, engine power / grip / handling settings, more draft effect choices, a field size setting,
-AI drivers who make mistakes and hold grudges, tire failures, caution and restart driving, dirt and debris on the cars, all tracks for all series, wrecks, starts, replays, tickers and other displays.
-Most of it starts OFF or as in stock Heat 5. ON from the start: AI Pit Strategy (new in 1.7), Crash Limiter, All Tracks. Always there, no setting: the special events
+AI drivers who make mistakes and hold grudges, tire failures, caution and restart driving, dirt and debris on the cars, all tracks for all series, wrecks, starts, replays, tickers and other displays, FSR 3 upscaling and a frame cap.
+Most of it starts OFF or as in stock Heat 5. ON from the start: AI Pit Strategy, Crash Limiter, All Tracks. Always there, no setting: the special events
 (12), the As They Run page, damaged AI cars pitting and the repaired restart line-up.
 
 WHERE THE SETTINGS ARE. Rows that need another setting are grey until that one is on.
  The five advanced rows (Gearing, Player Grip, Player Physics, Player Setup, AI Cars; see 5) are in Options > Driving too.
- Options > Gameplay, RACE SETTINGS   Field Size, Duplicate Cars, Start Formation, Choose Rule, Start/Restart Speed, Tire Failures, AI DNFs, Damage Policy,
-                                     Repair After Garage, Player Repairs, Big Wrecks, Crash Limiter, Stage Cautions, Last Lap Cautions
+ Options > Gameplay, RACE SETTINGS   Field Size, Duplicate Cars, Pace Lap, Start Formation, Choose Rule, Start/Restart Speed, Tire Failures, AI DNFs, Damage Policy,
+                                     Repair After Garage, Player Repairs, Big Wrecks, Crash Limiter, Caution Calls, Racing to the Line, Stage Cautions, Last Lap Cautions
  Options > Driving, AI SETTINGS      AI Pace, AI Mistakes, AI Aggression, AI Retaliation, Payback Cooldown, Quick Race Mood, AI Pit Strategy
    PIT ROAD AND CAUTIONS             Pit Road Speed, Pit Road Driving, Pit Exit Driving, Pit Speeding Tolerance, Pit Exit Speeding Penalty, Caution Driving, Restart Driving
    ENGINE                            Engine Power, Smooth Power, Short Track Power
    TIRES AND HANDLING                Tire Grip, Tire Breakaway, Tire Heat, Handling Balance, Superspeedway Balance, Superspeedway Stability
- Options > Display, LOOKS            Name Tag, Rival Tags, Lap Counter, Position Counter, Speedometer, Ticker, Grille Debris
+ Options > Display, LOOKS            Name Tag, Rival Tags, Lap Counter, Position Counter, Speedometer, Ticker, Ticker Sponsor Speed, Grille Debris
+   QUALITY (Heat 5's own heading)    FSR 3, Frame Cap
    REPLAYS                           Caution Replay, Replay Length, On-Board Camera, Last Lap Wreck
 
 1. MORE RACE LENGTHS
@@ -103,6 +104,8 @@ WHERE THE SETTINGS ARE. Rows that need another setting are grey until that one i
  (in a multi-class race it also removes the speed gap between the classes).
  driverratings.txt: one line per driver, "persona_id = 80" (all track types) or "persona_id = short,intermediate,superspeedway,road,dirt"
  with - for "the game's own". You can edit it by hand.
+ DRIVER NAMES (new in 1.8): double-click a name in the editor (or press F2) and type the new one; empty it to get the game's own back. The first word is the first name, the
+ rest the last name. Saved in <game>\H5TrackLoader\drivernames.txt. Names painted on the cars stay as they are.
  Verified in game: a driver set to 100 led a Charlotte race from a 22/100 rating. Special event categories (A-E) are not changed.
 
 5. ENGINE POWER, GRIP AND HANDLING - Options > Driving, headings ENGINE and TIRES AND HANDLING
@@ -169,6 +172,8 @@ WHERE THE SETTINGS ARE. Rows that need another setting are grey until that one i
  Damaged AI cars pit for repairs at the next caution. Offline, always on, no setting.
 
 9. RACE - Options > Gameplay, under Heat 5's own race settings. Offline only.
+   Pace Lap          (new in 1.8) Off (default) or On: the field rolls at pace speed for much longer before the green at the start of a race: most of a lap on big
+                     tracks, about half a lap at Bristol, no more than before on the shortest. Skip the intro to see it. Restart Driving also decides who drives your car on it.
    Start Formation   2 Wide (default), Single File, 3 Wide or 4 Wide, for the start and every restart, as many rows as fit the track.
                      2000s (new in 1.7): two by two at the start; at restarts the lead lap lines up single file on the outside and the lapped cars on the inside, as in
                      NASCAR until 2009. The free pass and waved-around cars get a lap back: to the tail when that puts them on the lead lap, else to the inside. With 10 laps or less to go everybody is in one line, lead lap in front.
@@ -191,6 +196,11 @@ WHERE THE SETTINGS ARE. Rows that need another setting are grey until that one i
                      more, but half as well as the one before. Needs damage in Heat 5's own settings.
    Choose Rule       (new in 1.7) 2020 All-Star (default: only in that race), All Ovals or Off: before a restart every driver chooses the inside or the outside lane.
                      When it is your turn, press left or right. All Ovals needs Start Formation on 2 Wide.
+   Caution Calls     (new in 1.8) Heat 5 (default, stock) or Smart: race control looks first. A car that stands or crawls, or several in trouble together, bring the yellow:
+                     after 2 to 5 seconds on the racing line, up to 20 on a road course when it is off the track and out of the way. A car that saves it or gets
+                     going again brings none. Debris and cars that can't move still bring one.
+   Racing to the Line (new in 1.8) Off (default) or On, as NASCAR did it until 2003: when a caution is called everybody races back to the line, and the yellow comes out when the
+                     leader gets there. A lapped car that beats the leader to the line gets its lap back.
    Stage Cautions    (new in 1.7) Last 4 Laps (default, stock) or Last 10 Laps: a caution that close to the end of a stage ends the stage there. In a short race that is
                      nearly every caution.
    Last Lap Cautions On (default) or Off: Off = no caution once the leader is on the last lap.
@@ -199,11 +209,19 @@ WHERE THE SETTINGS ARE. Rows that need another setting are grey until that one i
                      In a race without pit stops your own tires are spared (new in 1.7).
                      The bang is made from the game's own sounds. A tire_blow.wav of your own in <game>\H5TrackLoader\sounds is used instead,
                      and a tire_flap.wav there is played while you drive on a flat (.mp3 and .ogg work too). See also 13.
+   BRISTOL DIRT (new in 1.8): in the 2020 Cup race on the dirt it takes one more car in trouble for a yellow, light rubs no longer spin cars, and AI mistakes,
+                     debris yellows and anger over a rub are rarer. Offline, always on.
    (The next two are in Options > Driving, PIT ROAD AND CAUTIONS.)
    Caution Driving   Automatic (default) or You Drive: you keep the car when the yellow comes out.
    Restart Driving   Automatic (default), Last 5 Seconds or Full 10 Seconds: you drive up to the green yourself, with the restart speed above the speedometer.
 
-10. LOOKS AND REPLAYS - Options > Display (this page has no "About" texts)
+10. LOOKS, FSR 3 AND REPLAYS - Options > Display (new in 1.8: this page has "About" texts too, also for Heat 5's own rows)
+   FSR 3             (new in 1.8) Off (default), Native AA, Quality, Balanced, Performance, Ultra Performance or Auto. AMD's upscaler draws the race smaller (1.5, 1.7, 2 or 3 times)
+                     and builds the full picture from several frames, for more frames a second when the graphics card is the limit. With a full field the processor often
+                     is, and then it gains little. Set Resolution to that of your screen. Native AA only smooths edges. Auto changes the size during the race so that the Frame Cap is
+                     held (60 without a cap). Races only, not in split screen. Works on AMD, NVIDIA and Intel cards with full DirectX 11 (tried on AMD only so far); if yours
+                     can't, the game draws its own picture and the About text says why. Upscaling only: it makes no extra frames.
+   Frame Cap         (new in 1.8) Off (default), 30, 40, 45, 50, 60, 72, 75, 90, 120, 144 or Match Display (the refresh rate of your screen). Races only. V-Sync is off meanwhile.
    Name Tag          Heat 5 (default), Classic (a glowing balloon with the car number), Ignition, NASCAR '15 or Heat 2. With Rival Tags its edge or strip shows what
                      the driver thinks of you. Needs Heat 5's Car Identifiers.
    Lap Counter       Heat 5 (default), NASCAR 26, NASCAR 08, Thunder 2004 or Off (new in 1.7, for tickers that show the lap; the other pages still open).
@@ -212,6 +230,7 @@ WHERE THE SETTINGS ARE. Rows that need another setting are grey until that one i
    Ticker            Off (default) or the running order at the top of the screen as on TV: TNT 2001, 2004, 2007, 2009, 2013, SPEED 2008, ESPN 2008,
                      FOX 2013, 2016, 2020 or NBC 2015. New in 1.7: FOX 2001, NBC 2001, NBC 2005, ESPN 2011, The CW 2025, and as towers at the left
                      FOX 2018, NASCAR 2025 and FOX 2026. In the playoffs of a season the drivers still in are marked, as far as that network did it. Shows the logo of your series and the sponsors in your game. Only in races over laps.
+   Ticker Sponsor Speed (new in 1.8) 3, 5, 10 (default), 15, 20, 30 or 60 seconds for each sponsor on the ticker.
    Grille Debris     Off (default) / Some / A Lot: wrappers, leaves and rubber on the nose, dirt after a trip through the grass, clay at Bristol Dirt, brake
                      dust around the wheels. Looks only.
    Caution Replay    Off (default), On or Cautions Only: after your pit choice a replay shows what brought the yellow out, up to the moment you advance to the
@@ -238,6 +257,9 @@ WHERE THE SETTINGS ARE. Rows that need another setting are grey until that one i
  With the separate Late Model mod installed, its 17 tracks are there for the other series too (new in 1.7). Raced: Cup cars at Hickory, Bowman Gray and Walnut Creek.
 
 12. SPECIAL EVENTS (new in 1.7) - single race, Cup: further events at Daytona, Charlotte and Bristol (the game's own Cycle Event button)
+   Daytona Duels + 500    (new in 1.8) qualifying with the whole field, then your Duel (60 laps, at night), then the 500 (200 laps). The two fastest qualifiers start the 500 in the first
+                          row, Duel 1 fills the inside line and Duel 2 the outside line. The Duel you are not in is simulated. The race loads again between the parts. Leaving
+                          during the Duel ends the event. What drivers think of you goes on from the Duel into the 500.
    Busch Clash            75 laps at Daytona in two parts (25 + 50), 18 cars.
    2015 All-Star Race     Charlotte at night, 25 + 25 + 25 + 25 + 10 laps. After the fourth part the field is put in the order of the average finish and everybody
                           has to stop for four tires; the order off pit road is the order of the last restart. Only green laps count in the last part.
@@ -253,7 +275,7 @@ WHERE THE SETTINGS ARE. Rows that need another setting are grey until that one i
 
 14. LATE MODELS (new in 1.7) - with the separate Late Model mod, whose cars run on SRX Racing's physics engine
  Works there: pit road, caution and restart driving, AI mistakes, rivals and contact, tire failures, AI DNFs and repairs. AI Pit Strategy works under caution only.
- Not there: Pit Road Speed, Last Lap Cautions, Stage Cautions, Grille Debris, the caution for a car that can't move.
+ Not there: Pace Lap, Smart cautions, Racing to the Line, Pit Road Speed, Last Lap Cautions, Stage Cautions, Grille Debris, the caution for a car that can't move. FSR 3 has not been tried there.
  V1.6.1 and older could change the wrong values in those races, so update if you race Late Models.
 
 WHAT IS IN HERE
@@ -279,6 +301,16 @@ WITH OTHER MODS
 
 LOGS        <game>\H5TrackLoader\race_length.log, tire_wear.log, allstar_qualifying.log, pit_speed.log, pit_road.log, driver_ratings.log, race_settings.log, horsepower.log, draft_effect.log, field_size.log, all_tracks.log (this plugin; pit_road.log also has the AI drivers, tires and career);
             H5TrackLoader\loader.log (track loader); H5TrackLoader\core\core.log (what H5 Core installed).
+
+V1.8 - 30 December 2026
+  - New: FSR 3 upscaling and Frame Cap (Options > Display, below Shadow Quality).
+  - New: special event Daytona Duels + 500 (see 12).
+  - New: Caution Calls Smart, Racing to the Line and Pace Lap (Options > Gameplay).
+  - New: Ticker Sponsor Speed. "About" texts on Options > Display.
+  - Driver Ratings editor 1.3: change the names of drivers (see 4).
+  - Changed: fewer cautions in the 2020 Cup race on the Bristol dirt.
+  - Not tried in a race yet: the final FSR 3 shaders (changed for older cards), NVIDIA, Intel and older graphics cards, Match Display, renamed drivers, moods going from the Duel into the 500, stages in the 500, a caution
+    on the last lap with Racing to the Line, Pace Lap and Smart cautions at other tracks than Bristol Dirt.
 
 V1.7 - 29 December 2026
   - New: special events: the Busch Clash and the 2015 and 2020 All-Star Races with their real formats and a fan vote (see 12).
@@ -368,5 +400,6 @@ V1.0 - 14 December 2026
  not been run in game yet.
 
 CREDITS     By GrackleCrow, MIT licence (LICENSE.txt). Written with AI assistance (Anthropic's Claude, in Claude Code).
+            FSR 3: AMD FidelityFX Super Resolution 3.1 (MIT), based on FSR3Unity by Nico de Poel (MIT), see licenses\FSR3_LICENSE.txt.
             Harmony (MIT, licenses\) by Andreas Pardeike. H5 Core and the H5 Core modder's guide: the NASCAR Heat Modding community.
             NASCAR Heat 5: 704Games / Motorsport Games. A fan project, not affiliated with or endorsed by NASCAR or the game's makers.
