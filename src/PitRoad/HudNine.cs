@@ -1,11 +1,13 @@
-// NH5 Enhancements - setting Speedometer (its own setting since 2026-12-27, tester; before a part of Lap Counter). Styles: 1 NASCAR 26, 2 NASCAR 09, 3 NASCAR 08, 4 Thunder 2004.
+// NH5 Enhancements - setting Speedometer (its own setting since 2026-12-27, tester; before a part of Lap Counter). Styles: 1 NASCAR 26, 2 NASCAR 09, 3 NASCAR 08, 4 Thunder 2004, 5 Heat Evolution / Heat 2, 6 Heat 3, 7 NASCAR 21: Ignition (HudIgnition.cs).
 // NASCAR 09 (2026-12-27, tester's picture: "Let's do NASCAR 09s as well, and yes at the same spot"). Speed, gear, revs, lap and position in one panel at the bottom right.
 // It stands in the game's speed display (dial and in-car box alike), so it comes and goes with it, and while it is seen the game's lap counter and position counter are not drawn (another style picked for them stays). Split screen keeps Heat 5's.
 // NASCAR 08 (2026-12-27, tester's picture: "let's do the speedometer and the card") uses the same frame for its dial: revs, speed, gear, a shift light and four warning lights - low fuel, too hot,
 // engine, tires - that go on where the game's own warnings do. Its card with place and lap is made in LapPanel.cs.
 // Thunder 2004 (2026-12-27, tester's picture: "the speedometer and lap card for this too"): dial with draft meter, fuel pointer and two warning signs. In that game it is at the bottom left; here at the bottom right (tester), so Heat 5's track map stays where it is. The lap card with the flag light is in LapPanel.cs.
 // NASCAR 26 (2026-12-27, tester): glass panel at the bottom right with revs in numbers, rev bar, gear, speed and a DRAFT sign, beside the lap panel in LapPanel.cs.
-// The panels are our own drawings (tools/make_hud_nine.py, make_hud_eight.py, make_hud_thunder.py, make_hud_26.py -> HudNine.bin, HudEight.bin, HudThunder.bin, HudTwentySix.bin); the font is the LiberationSans that comes with the game's text system.
+// The older Heat games (2026-12-28, tester): NASCAR Heat Evolution and Heat 2 have the same dial (glowing blue-green, speed beside it), Heat 3 a blue dial with the speed
+// in a ring that turns red at the limit; Heat 4's is Heat 5's own. Places, sizes and the start of the red part for each series are those of the games' prefabs; they stand where Heat 5's dial stands.
+// The panels are our own drawings (tools/make_hud_nine.py, make_hud_eight.py, make_hud_thunder.py, make_hud_26.py, make_hud_heat.py -> HudNine.bin, HudEight.bin, HudThunder.bin, HudTwentySix.bin, HudHeat.bin); the font is the LiberationSans that comes with the game's text system.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -19,9 +21,9 @@ using UnityEngine.UI;
 
 namespace H5PitRoad
 {
-	internal sealed class HudNine : MonoBehaviour
+	internal sealed partial class HudNine : MonoBehaviour
 	{
-		private const int TW = 1180, TH = 300; private const float W = 590f, H = 150f, RIGHT = 35f, UP = 36f, LIFT = 128f, LIFT8_CAR = 240f, LIFT8 = 60f, LIFT4_CAR = 272f, LIFT4 = 94f, LIFT1_CAR = 82f, LIFT1 = -90f;      // the displays stand 35 / 35 from the corner
+		private const int TW = 1180, TH = 300; private const float W = 590f, H = 150f, RIGHT = 35f, UP = 36f, LIFT = 128f, LIFT8_CAR = 240f, LIFT8 = 60f, LIFT4_CAR = 272f, LIFT4 = 94f, LIFT1_CAR = 82f, LIFT1 = -90f, LIFT5_CAR = 182f;      // the displays stand 35 / 35 from the corner
 		private const float BAR0 = 125f / W, BAR1 = 487f / W, REVS = 10000f;                                               // the ends of the rev bar; the game's dial goes to 10000
 		private const int REDLINE = 0x20;                                                                                  // LCarPacket.status_flags, as in the game's RedlineAlert
 		private const string Grey = "<color=#A8A9AA>";
@@ -49,7 +51,7 @@ namespace H5PitRoad
 		private static void AfterLap(VSCurrentLapPanel __instance, int ___m_viewport_idx)
 		{
 			if (___m_viewport_idx != 0) { s_split = Time.unscaledTime; return; }
-			s_lapSeen = true; Cover(ref s_lapCover, __instance, On && H5Horsepower.Horsepower.Speedometer == 2 && H5Horsepower.Horsepower.LapCounter == 0 && Seen && !s_timed);                    // a race with a time limit: the game's clock stays
+			s_lapSeen = true; Cover(ref s_lapCover, __instance, On && H5Horsepower.Horsepower.Speedometer == 2 && H5Horsepower.Horsepower.LapCounter == 0 && Seen && !s_timed); LapPanel.StillBlank();                    // a race with a time limit: the game's clock stays
 		}
 		private static void AfterPosition(VSInGamePosition __instance, int ___m_viewport_idx)
 		{
@@ -105,10 +107,12 @@ namespace H5PitRoad
 				if (p == null) { Back(); return; }
 				int now = H5Horsepower.Horsepower.Speedometer;
 				if (go != null && style != now) { Back(); go.transform.SetParent(null, false); Destroy(go); go = null; }
-				if (go == null) { style = now; next = 0f; Array.Clear(lamps, 0, lamps.Length); if (now == 1) MakeSix(); else if (now == 4) MakeThunder(); else if (now == 3) MakeEight(); else Make(); }
-				if (style != 1) { Set(speed, srcSpeed.text); Set(gear, srcGear == null ? "" : srcGear.text); }
+				if (go == null) { style = now; next = 0f; Array.Clear(lamps, 0, lamps.Length); if (now == 1) MakeSix(); else if (now == 7) MakeIgnition(); else if (now >= 5) MakeHeat(); else if (now == 4) MakeThunder(); else if (now == 3) MakeEight(); else Make(); }
+				if (style != 1 && style != 7) { Set(speed, srcSpeed.text); Set(gear, srcGear == null ? "" : srcGear.text); }
 				bool red = (p.status_flags & REDLINE) != 0, blink = Time.time % 0.2f < 0.1f;
 				if (style == 1) Six(p, red && blink);
+				else if (style == 7) Ignition(p, red, blink);
+				else if (style >= 5) Heat(p, red && blink);
 				else if (style == 4) Thunder(p);
 				else if (style == 3)
 				{
@@ -120,16 +124,16 @@ namespace H5PitRoad
 					lit.fillAmount = BAR0 + (BAR1 - BAR0) * Mathf.Clamp01(p.rpm / REVS);
 					lit.color = red && blink ? new Color(1f, 0.12f, 0.1f, 1f) : Color.white;
 				}
-				if (Time.unscaledTime >= next || Time.unscaledTime < next - 1f) { next = Time.unscaledTime + 0.1f; if (style >= 3) Warnings(me); else if (style == 2) Counters(gm, me); }
+				if (Time.unscaledTime >= next || Time.unscaledTime < next - 1f) { next = Time.unscaledTime + 0.1f; if (style == 3 || style == 4) Warnings(me); else if (style == 7) IgnitionState(me); else if (style == 2) Counters(gm, me); }
 				if (!go.activeSelf) { go.SetActive(true); level = 0; }
-				if (level < 5 && style != 1) Level();
-				Lift(style == 1 ? (inCar ? LIFT1_CAR : LIFT1) : style == 4 ? (inCar ? LIFT4_CAR : LIFT4) : style == 3 ? (inCar ? LIFT8_CAR : LIFT8) : inCar ? LIFT : 0f);
+				if (level < 5 && style != 1 && style != 7) Level();
+				Lift(style == 1 ? (inCar ? LIFT1_CAR : LIFT1) : style >= 5 ? (inCar ? LIFT5_CAR : 0f) : style == 4 ? (inCar ? LIFT4_CAR : LIFT4) : style == 3 ? (inCar ? LIFT8_CAR : LIFT8) : inCar ? LIFT : 0f);
 				hidden = true; foreach (Graphic g in own) if (g != null) g.canvasRenderer.SetAlpha(0f);              // the game's display is not drawn, but still runs
 				s_frame = Time.frameCount;
 				if ((s_told & (1 << style)) == 0 && (style != 2 || (s_lapSeen && s_posSeen && atPos > 0)))
 				{
 					s_told |= 1 << style;
-					Entrypoint.Log((style == 1 ? "NASCAR 26 speed panel on (" : style == 4 ? "Thunder 2004 dial on (" : style == 3 ? "NASCAR 08 dial on (" : "NASCAR 09 panel on (") + owner.name + "): " + srcSpeed.text + " mph, gear " + (srcGear == null ? "?" : srcGear.text) + ", " + p.rpm.ToString("0", CultureInfo.InvariantCulture) + " rpm" + (style == 1 ? "" : style >= 3 ? ", " + warned + (style == 4 ? ", draft " + most.ToString("0.00", CultureInfo.InvariantCulture) : "") : ", lap " + atLap + " of " + ofLap + ", place " + atPos + " of " + ofPos) + ", font " + (speed == null || speed.font == null ? "?" : speed.font.name));
+					Entrypoint.Log((style == 1 ? "NASCAR 26 speed panel on (" : style == 5 ? "Heat 2 dial on (" : style == 6 ? "Heat 3 dial on (" : style == 7 ? "NASCAR 21 Ignition display on (" : style == 4 ? "Thunder 2004 dial on (" : style == 3 ? "NASCAR 08 dial on (" : "NASCAR 09 panel on (") + owner.name + "): " + srcSpeed.text + " mph, gear " + (srcGear == null ? "?" : srcGear.text) + ", " + p.rpm.ToString("0", CultureInfo.InvariantCulture) + " rpm" + (style == 1 || style == 5 ? "" : style == 6 ? ", red from " + redFrom.ToString("0", CultureInfo.InvariantCulture) : style >= 3 ? ", " + warned + (style == 4 ? ", draft " + most.ToString("0.00", CultureInfo.InvariantCulture) : "") : ", lap " + atLap + " of " + ofLap + ", place " + atPos + " of " + ofPos) + ", font " + (speed == null || speed.font == null ? "?" : speed.font.name));
 				}
 			}
 			catch (Exception ex) { Fail(ex); try { Back(); } catch (Exception) { } }
@@ -268,6 +272,61 @@ namespace H5PitRoad
 			draft = Mathf.Lerp(draft, Mathf.Clamp01(aero / FULL), Mathf.Clamp01(Time.deltaTime * 5f));
 			int n = Mathf.RoundToInt(draft * bars.Length); for (int i = 0; i < bars.Length; i++) Show(bars[i], i < n);
 		}
+		// ---- the older Heat games: the dial is 240 x 240 in the lower right corner of the display (300 x 300), its middle at 180, 182 from the top left
+		private const float OX = 180f, OY = 182f;
+		private static Sprite s_hDial, s_hNeedle, s_hDial3, s_hRing, s_hWhite, s_hRed, s_hNeedle3;
+		private Image needleArt; private TextMeshProUGUI shade, unitShade; private float redFrom;
+		private void MakeHeat()
+		{
+			FindFont();
+			if (s_hDial == null || s_hNeedle == null || s_hDial3 == null || s_hRing == null || s_hWhite == null || s_hRed == null || s_hNeedle3 == null)
+			{
+				byte[][] raw = HudArt.Read("HudHeat.bin", 480, 480, 48, 264, 480, 480, 256, 256, 480, 480, 480, 480, 48, 128);
+				s_hDial = HudArt.Sprite(HudArt.Texture(raw[0], 480, 480, "H5Heat2")); s_hNeedle = HudArt.Sprite(HudArt.Texture(raw[1], 48, 264, "H5Heat2Needle")); s_hDial3 = HudArt.Sprite(HudArt.Texture(raw[2], 480, 480, "H5Heat3"));
+				s_hRing = HudArt.Sprite(HudArt.Texture(raw[3], 256, 256, "H5Heat3Ring")); s_hWhite = HudArt.Sprite(HudArt.Texture(raw[4], 480, 480, "H5Heat3White")); s_hRed = HudArt.Sprite(HudArt.Texture(raw[5], 480, 480, "H5Heat3Red"));
+				s_hNeedle3 = HudArt.Sprite(HudArt.Texture(raw[6], 48, 128, "H5Heat3Needle"));
+			}
+			own = Theirs(gameObject); bool three = style == 6;
+			GameObject box = RivalCard.Box("H5Nine", transform, 0f, 0f, 300f, 302f); box.SetActive(false); box.transform.SetAsFirstSibling();
+			RectTransform r = (RectTransform)box.transform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(1f, 0f); r.anchoredPosition = new Vector2(0f, -2f);
+			Transform at = box.transform; RivalCard.Picture("Dial", at, 60f, 62f, 240f, 240f).sprite = three ? s_hDial3 : s_hDial; shade = unitShade = null;
+			if (three)
+			{
+				redFrom = RedFrom(); float part = (redFrom * 0.027f - 135f) / 360f;                                 // from the top clockwise to the red part: number 0 stands at -135 degrees, 27 degrees for 1000
+				Image w = RivalCard.Picture("Rim", at, 60f, 62f, 240f, 240f), e = RivalCard.Picture("RimRed", at, 60f, 62f, 240f, 240f); w.sprite = s_hWhite; e.sprite = s_hRed;
+				w.type = e.type = Image.Type.Filled; w.fillMethod = e.fillMethod = Image.FillMethod.Radial360; w.fillOrigin = e.fillOrigin = (int)Image.Origin360.Top;
+				w.fillClockwise = true; w.fillAmount = part; e.fillClockwise = false; e.fillAmount = 1f - part;
+				lamps[0] = RivalCard.Picture("Ring", at, OX - 64f, OY - 64f, 128f, 128f); lamps[0].sprite = s_hRing; lamps[0].enabled = false;
+			}
+			needleArt = RivalCard.Picture("Needle", at, 0f, 0f, 24f, three ? 64f : 132f); needleArt.sprite = three ? s_hNeedle3 : s_hNeedle; needle = needleArt.rectTransform;
+			needle.pivot = new Vector2(0.5f, three ? -52f / 64f : 15f / 132f); needle.anchoredPosition = new Vector2(OX, -OY);
+			gear = Text(at, "Gear", OX + 0.5f - 30f, 60f, TextAlignmentOptions.Top, Color.white);
+			if (three) { speed = Narrow(at, "Speed", OX + 0.5f, 0.5f, 0.86f, TextAlignmentOptions.Top, Color.white); unit = Narrow(at, "Unit", OX + 0.5f, 0.5f, 0.86f, TextAlignmentOptions.Top, Color.white); }
+			else
+			{
+				Color dark = new Color(0f, 0f, 0f, 0.75f);                                                          // the speed stands beside the dial, right on the picture of the race
+				shade = Narrow(at, "SpeedShade", 62.5f, 1f, 0.8f, TextAlignmentOptions.TopRight, dark); unitShade = Narrow(at, "UnitShade", 69f, 0f, 0.8f, TextAlignmentOptions.TopLeft, dark); unitShade.text = "MPH";
+				speed = Narrow(at, "Speed", 61f, 1f, 0.8f, TextAlignmentOptions.TopRight, Color.white); unit = Narrow(at, "Unit", 67.5f, 0f, 0.8f, TextAlignmentOptions.TopLeft, Color.white);
+			}
+			unit.text = "MPH"; go = box;
+		}
+		// Heat 3 (and 4 and 5) begin the red part earlier in the smaller series
+		private static float RedFrom()
+		{
+			ILeagueInfo l = MGI.Types.InterfaceSingleton<LeagueManager, ILeagueManager>.Instance.GetCurrentLeagueInfo(); int k = l == null ? 0 : (int)l.leagueType;
+			return k == 1 ? 8650f : k == 2 ? 8400f : k == 3 ? 8160f : 8980f;
+		}
+		// narrower letters, as in those games; x = left end, middle or right end (side 0, 0.5, 1)
+		private TextMeshProUGUI Narrow(Transform at, string name, float x, float side, float k, TextAlignmentOptions how, Color c)
+		{
+			TextMeshProUGUI t = Text(at, name, x - 120f * k * side, 120f, how, c); t.rectTransform.localScale = new Vector3(k, 1f, 1f); return t;
+		}
+		private void Heat(LCarPacket p, bool alarm)
+		{
+			needle.localEulerAngles = new Vector3(0f, 0f, 135f - 27f * Mathf.Clamp(p.rpm, 0f, 10200f) / 1000f);
+			if (shade != null) Set(shade, srcSpeed.text);
+			if (style == 6) { Show(lamps[0], alarm); needleArt.color = alarm ? Color.red : Color.white; }
+		}
 		// ---- NASCAR 26: 412 x 115, 100 from the right and 60 from the bottom of the screen (measured in the tester's picture)
 		private static Sprite s_xBase, s_xBar, s_xEnd, s_xNums, s_xDraft, s_xPos; private static Sprite[] s_xDigits;
 		private const string Signs = "0123456789RN";
@@ -398,9 +457,11 @@ namespace H5PitRoad
 		private void Level()
 		{
 			level++;
+			if (style == 5) { Line(speed, 44f, 280f); Line(shade, 44f, 281.5f); Line(unit, 21f, 288.5f); Line(unitShade, 21f, 290f); Line(gear, 34f, 266.5f); return; }
+			if (style == 6) { Line(speed, 40f, 174f); Line(unit, 19f, 201f); Line(gear, 34f, 266.5f); return; }
 			if (style == 4) { Line(speed, 44f, 141.3f, null, true); Line(gear, 42f, 228f, null, true); return; }
 			if (style == 3) { Line(speed, 38.5f, 154.2f); Line(gear, 33f, 219.6f); return; }
-			Line(speed, 56f, 57.7f); Line(unit, 31f, 68f); Line(head, 30f, 27.3f); Line(gear, 33f, 26.5f); Line(lapHead, 29f, 126.3f); Line(posHead, 29f, 126.3f); Line(lap, 28f, 126.3f, lapHead); Line(pos, 28f, 126.3f, posHead);
+			Line(speed, 56f, 57.7f); Line(unit, 31f, 68f); Line(head, 30f, 27.3f); Line(gear, 33f, 26.5f); Line(lapHead, 29f, 126.3f); Line(posHead, 29f, 126.3f); Line(lap, ofLap > 999 ? 21f : 28f, 126.3f, lapHead); Line(pos, 28f, 126.3f, posHead);
 		}
 		// mid = where the middle of the capitals and digits goes, from the top of the panel
 		internal static void Line(TextMeshProUGUI t, float size, float mid, TextMeshProUGUI like = null, bool slant = false)

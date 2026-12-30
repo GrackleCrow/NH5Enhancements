@@ -10,7 +10,7 @@ namespace H5PitRoad
 	{
 		internal const int FINISH = 1, STAGE = 2;                                       // SeasonBracket.PointsRulesFlags
 		internal const int LEADER_SAFE = 0, WINS = 1, POINTS = 2;                       // SeasonBracket.AdvancementRules
-		internal sealed class Driver { public int id, points, wins, run = -1, stage, car = -1; public bool alive = true, counts = true; public int now; }      // run = place in the race from 0, -1 = not in it; alive = still in the playoffs, counts = high enough in points for a win to count
+		internal sealed class Driver { public int id, points, wins, run = -1, stage, car = -1, rival = -1; public float need; public bool win, inside; public string why; public bool alive = true, counts = true; public int now; }      // run = place in the race from 0, -1 = not in it; alive = still in the playoffs, counts = high enough in points for a win to count
 		internal sealed class Row { public int place; public Driver who; public string value; public bool inside, mine; }
 		internal sealed class Page { public string title; public readonly List<Row> rows = new List<Row>(); public bool cut; }
 		// what the round is: rules = its points, advance = how one gets on, keep = how many get on (0 = no cut), field = drivers still in, top = place in points a win needs, playoffs = this round is one, last = the title is decided, title = a season without playoffs: points alone decide
@@ -41,6 +41,63 @@ namespace H5PitRoad
 				if ((r.rules & STAGE) != 0) d.now += d.stage;
 			}
 		}
+
+		// how much each driver has at stake as they run now: need 0..1, rival = who takes it from him or holds what he needs, win = only a win helps (Desperation.cs)
+		internal static void Wants(List<Driver> all, int me, Round r)
+		{
+			foreach (Driver d in all) { d.need = 0f; d.rival = -1; d.win = d.inside = false; d.why = ""; }
+			Count(all, r); float late = 1f / (1f + 0.6f * Math.Max(0, r.left - 1)); int reach = 20 + 25 * Math.Max(0, r.left - 1);      // points that can still turn around
+			List<Driver> table = new List<Driver>(all); table.Sort(delegate(Driver a, Driver b) { return ByPoints(a, b, me); });
+			if (table.Count < 2 || !Near(r)) return;
+			if (r.playoffs && r.last)
+			{
+				List<Driver> f = table.FindAll(delegate(Driver d) { return d.alive && d.run >= 0; }); if (f.Count < 2) return;
+				f.Sort(delegate(Driver a, Driver b) { return a.run.CompareTo(b.run); });
+				for (int i = 0; i < f.Count; i++) Give(f[i], i == 0 ? 0.7f * late : (f[i].run - f[0].run <= 5 ? 1f : 0.8f) * late, f[i == 0 ? 1 : 0], i == 0 ? "leads the title" : "races for the title");
+				return;
+			}
+			if (r.keep > 0)
+			{
+				List<Driver> order = Order(table, r, me); if (order.Count <= r.keep) return;
+				Driver last = order[r.keep - 1], out1 = order[r.keep]; bool wins = r.advance != POINTS;
+				for (int i = 0; i < order.Count; i++)
+				{
+					Driver d = order[i]; if (d.run < 0) continue;
+					if (i < r.keep)
+					{
+						if (r.advance == LEADER_SAFE && i == 0 || wins && d.counts && Wins(d) > (out1.counts ? Wins(out1) : 0)) continue;      // is in
+						int lead = d.now - out1.now; Give(d, 0.7f * late * Part(lead, 12), out1, "in by " + Num(lead)); d.inside = true;
+						continue;
+					}
+					int gap = last.now - d.now; bool shut = wins && (Wins(last) > Wins(d) || last.counts && !d.counts); float points = shut ? 0f : late * Part(gap, reach);
+					if (points > 0f) Give(d, points, last, "out by " + Num(gap));
+					if (!wins || r.left > (r.playoffs ? 3 : 2) || d.run > 14) continue;
+					float win = late * (d.run <= 2 ? 1f : d.run <= 5 ? 0.85f : d.run <= 9 ? 0.6f : 0.3f); if (win > d.need && Helps(d, all, r, me)) { Give(d, win, null, "needs the win"); d.win = true; }
+				}
+				return;
+			}
+			if (!r.title) return;
+			for (int i = 0; i < table.Count; i++)
+			{
+				if (table[i].run < 0) continue; int gap = table[0].now - table[i].now, lead = table[0].now - table[1].now;
+				if (i == 0) Give(table[0], 0.7f * late * Part(lead, reach), table[1], "leads the points by " + Num(lead)); else Give(table[i], late * Part(gap, reach), table[0], Num(gap) + " behind in points");
+			}
+		}
+		private static float Part(int gap, int of) { return Math.Max(0f, Math.Min(1f, 1f - Math.Max(0, gap) / (float)of)); }
+		private static void Give(Driver d, float need, Driver rival, string why) { d.need = need; d.rival = rival == null || rival.run < 0 ? -1 : rival.id; d.why = why; }
+		// would he be in if he won this race?
+		private static bool Helps(Driver d, List<Driver> all, Round r, int me)
+		{
+			Driver first = all.Find(delegate(Driver x) { return x.run == 0; }); int run = d.run; if (first == null || first == d) return false;
+			try
+			{
+				first.run = run; d.run = 0; Count(all, r);
+				List<Driver> t = new List<Driver>(all); t.Sort(delegate(Driver a, Driver b) { return ByPoints(a, b, me); });
+				int at = Order(t, r, me).IndexOf(d); return at >= 0 && at < r.keep;
+			}
+			finally { first.run = 0; d.run = run; Count(all, r); Order2(all, r, me); }
+		}
+		private static void Order2(List<Driver> all, Round r, int me) { List<Driver> t = new List<Driver>(all); t.Sort(delegate(Driver a, Driver b) { return ByPoints(a, b, me); }); Order(t, r, me); }      // Driver.counts as it was
 
 		internal static Page Make(List<Driver> all, int me, Round r, int rows)
 		{

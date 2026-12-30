@@ -31,8 +31,8 @@ namespace H5DraftEffect
 			public Extra(int v, string l, int b, float m, bool bef) { value = v; label = l; baseLevel = b; mul = m; before = bef; }
 		}
 
-		// value, label, stock level handed to the engine, x track draft_influence. Tester 2026-12-19: "make it have the stock settings then multipliers
-		// (.5x, 1.5x, so on and so fourth)", then "can off and 0.5 be place to the left? (past lowest) and can 0.25 be added?" - 0x / 0.25x / 0.5x
+		// value, label, stock level handed to the engine, x track draft_influence. tester 2026-12-19
+		// then "can off and 0.5 be place to the left? (past lowest) and can 0.25 be added?" - 0x / 0.25x / 0.5x
 		// before Lowest, the rest after High, all on top of the Normal level
 		private static readonly Extra[] Extras =
 		{

@@ -10,8 +10,6 @@ namespace H5PitSpeed
 {
 	public static class PitSpeed
 	{
-		[DllImport("kernel32", CharSet = CharSet.Unicode)]
-		private static extern IntPtr GetModuleHandleW(string name);
 		[DllImport("kernel32")]
 		private static extern bool VirtualProtect(IntPtr addr, UIntPtr size, uint newProtect, out uint oldProtect);
 
@@ -204,13 +202,29 @@ namespace H5PitSpeed
 					H5Horsepower.DrivingRow.Install(h, "   Caution Driving", "Caution Driving", H5PitRoad.CautionDrive.CautionLabels, () => H5PitRoad.CautionDrive.Caution, v => H5PitRoad.CautionDrive.SetCaution(v));
 					H5Horsepower.DrivingRow.Install(h, "   Caution Replay", "Caution Replay", H5PitRoad.CautionReplay.Labels, () => H5PitRoad.CautionReplay.Setting, v => H5PitRoad.CautionReplay.Set(v));
 					H5Horsepower.DrivingRow.Install(h, "   Replay Length", "Replay Length", H5PitRoad.CautionReplay.LengthLabels, () => H5PitRoad.CautionReplay.Length, v => H5PitRoad.CautionReplay.SetLength(v));
+					H5Horsepower.DrivingRow.Install(h, "   On-Board Camera", "On-Board Camera", H5PitRoad.CautionReplay.BoardLabels, () => H5PitRoad.CautionReplay.Board, v => H5PitRoad.CautionReplay.SetBoard(v));
 					H5Horsepower.DrivingRow.Install(h, "   Last Lap Wreck", "Last Lap Wreck", H5PitRoad.CautionReplay.WreckLabels, () => H5PitRoad.CautionReplay.Wreck, v => H5PitRoad.CautionReplay.SetWreck(v));
 					H5Horsepower.DrivingRow.Needs("Last Lap Wreck", () => H5PitRoad.CautionReplay.Setting == 1);      // On: also the finish
 					H5Horsepower.DrivingRow.Install(h, "   Crash Limiter", "Crash Limiter", H5PitRoad.CrashLift.Labels, () => H5PitRoad.CrashLift.Setting, v => H5PitRoad.CrashLift.Set(v));
-					H5Horsepower.DrivingRow.Needs("Replay Length", () => H5PitRoad.CautionReplay.Setting != 0);
+					H5Horsepower.DrivingRow.Needs("On-Board Camera", () => H5PitRoad.CautionReplay.ShowsWrecks && H5PitRoad.CautionReplay.Length != 0);
+					H5Horsepower.DrivingRow.Needs("Caution Driving", () => H5Horsepower.DrivingRow.AnyYellow);      // the game's own Flags setting: no yellows, nothing to drive under, no restart
+					H5Horsepower.DrivingRow.Needs("Restart Driving", () => H5Horsepower.DrivingRow.AnyYellow);
+					H5Horsepower.DrivingRow.Needs("Last Lap Cautions", () => H5Horsepower.DrivingRow.Yellows);
+					H5Horsepower.DrivingRow.Needs("Replay Length", () => H5PitRoad.CautionReplay.ShowsWrecks);
 					H5Horsepower.DrivingRow.Install(h, "   Last Lap Cautions", "Last Lap Cautions", H5PitRoad.LastLap.Labels, () => H5PitRoad.LastLap.Setting, v => H5PitRoad.LastLap.Set(v));
+					H5Horsepower.DrivingRow.Install(h, "   Stage Cautions", "Stage Cautions", H5PitRoad.StageCaution.Labels, () => H5PitRoad.StageCaution.Setting, v => H5PitRoad.StageCaution.Set(v));
+					H5Horsepower.DrivingRow.Needs("Stage Cautions", () => H5Horsepower.DrivingRow.StageYellows);
 					H5Horsepower.DrivingRow.Install(h, "   Start Formation", "Start Formation", H5PitRoad.StartFormation.Labels, () => H5PitRoad.StartFormation.Setting, v => H5PitRoad.StartFormation.Set(v));
+					H5Horsepower.DrivingRow.Install(h, "   Choose Rule", "Choose Rule", H5PitRoad.ChooseCone.Labels, () => H5PitRoad.ChooseCone.Setting, v => H5PitRoad.ChooseCone.Set(v));
+					H5Horsepower.DrivingRow.Needs("Choose Rule", () => H5Horsepower.DrivingRow.AnyYellow);      // no cautions, no restarts
 					H5Horsepower.DrivingRow.Install(h, "   AI DNFs", "AI DNFs", H5PitRoad.AiDnf.Labels, () => H5PitRoad.AiDnf.Setting, v => H5PitRoad.AiDnf.Set(v));
+					H5Horsepower.DrivingRow.Install(h, "   Damage Policy", "Damage Policy", H5PitRoad.AiDnf.PolicyLabels, () => H5PitRoad.AiDnf.Policy, v => H5PitRoad.AiDnf.SetPolicy(v));
+					H5Horsepower.DrivingRow.Install(h, "   Repair After Garage", "Repair After Garage", H5PitRoad.AiDnf.FinishLabels, () => H5PitRoad.AiDnf.Finish, v => H5PitRoad.AiDnf.SetFinish(v));
+					H5Horsepower.DrivingRow.Needs("Repair After Garage", () => H5PitRoad.AiDnf.Garage);      // 2017-2024: nobody comes back from there
+					H5Horsepower.DrivingRow.Needs("Damage Policy", () => H5PitRoad.AiDnf.Setting > 0);      // nobody drops out, nobody comes back
+					H5Horsepower.DrivingRow.Install(h, "   Player Repairs", "Player Repairs", H5PitRoad.PlayerRepair.Labels, () => H5PitRoad.PlayerRepair.Setting, v => H5PitRoad.PlayerRepair.Set(v));
+					H5Horsepower.DrivingRow.Needs("Player Repairs", () => H5Horsepower.DrivingRow.Damage);      // the game's own Damage setting
+					H5Horsepower.DrivingRow.Install(h, "   AI Pit Strategy", "AI Pit Strategy", H5PitRoad.PitStrategy.Labels, () => H5PitRoad.PitStrategy.Setting, v => H5PitRoad.PitStrategy.Set(v));
 					H5Horsepower.DrivingRow.Install(h, "   Restart Driving", "Restart Driving", H5PitRoad.CautionDrive.RestartLabels, () => H5PitRoad.CautionDrive.Restart, v => H5PitRoad.CautionDrive.SetRestart(v));
 					return;
 				}
@@ -270,7 +284,7 @@ namespace H5PitSpeed
 			{
 				int e = Convert.ToInt32(__args[1]);
 				if (e > 5 || s_veLogs++ > 40) return;
-				IntPtr mod = GetModuleHandleW("physimpl.dll");
+				IntPtr mod = EngineFile.Find();
 				float cache = mod == IntPtr.Zero ? -1f : ReadF(mod, RVA_PIT_CACHE);
 				Entrypoint.Log("PIT EVENT " + __args[1] + " (viewport " + __args[0] + "), flag " + Flag() + ", engine limit " + (cache / MPS).ToString("0.0", CultureInfo.InvariantCulture) + " mph, entry/exit caps "
 					+ (mod == IntPtr.Zero ? "?" : ReadF(mod, RVA_PIT_ENTRY_MPH).ToString("0", CultureInfo.InvariantCulture) + " / " + ReadF(mod, RVA_PIT_EXIT_MPH).ToString("0", CultureInfo.InvariantCulture)));
@@ -355,7 +369,7 @@ namespace H5PitSpeed
 				int st = (int)ps.status;
 				if (st != s_psLast && s_psLogs++ < 30)
 				{
-					IntPtr mod = GetModuleHandleW("physimpl.dll");
+					IntPtr mod = EngineFile.Find();
 					Entrypoint.Log("player car " + car + " pit status " + ps.status + " (total " + ps.total_pit_time.ToString("0.0", CultureInfo.InvariantCulture) + " s), flag " + Flag()
 						+ ", engine limit " + (mod == IntPtr.Zero ? "?" : (ReadF(mod, RVA_PIT_CACHE) / MPS).ToString("0", CultureInfo.InvariantCulture)) + " mph" + (cs == null ? "" : ", driver status " + cs.driver_status));
 				}
@@ -374,7 +388,7 @@ namespace H5PitSpeed
 			if (!s_engineUp) return;
 			if (s_choice == 0 && !RestartSet) { Restore(); return; }
 			if (s_applied && s_choice > 0 && WantMs != s_appliedMs) Restore();
-			IntPtr mod = GetModuleHandleW("physimpl.dll");
+			IntPtr mod = EngineFile.Find();
 			if (mod == IntPtr.Zero) return;
 			int flag = Flag();
 			bool green = flag == (int)PhysType.RaceFlag.RF_GREEN;
@@ -415,7 +429,7 @@ namespace H5PitSpeed
 			if (!s_applied) return;
 			s_applied = false;
 			s_logged = false;
-			IntPtr mod = GetModuleHandleW("physimpl.dll");
+			IntPtr mod = EngineFile.Find();
 			if (mod == IntPtr.Zero) return;
 			SetClearValue(mod, PIT_CLEAR_ORIG);
 			if (!float.IsNaN(s_entryMph)) { WriteF(mod, RVA_PIT_ENTRY_MPH, s_entryMph); WriteF(mod, RVA_PIT_EXIT_MPH, s_exitMph); s_entryMph = s_exitMph = float.NaN; }

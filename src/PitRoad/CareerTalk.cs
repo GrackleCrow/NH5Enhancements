@@ -1,5 +1,5 @@
-// NH5 Enhancements - setting AI Retaliation in the career (1.5-test76, 2026-12-26). Tester: "the career mode has a friends-to-rivals system, and a social media system to either cool people down
-// or make them madder, see how this can be integrated into it", then: "Have it be based off the score the driver has, and the level of friend/annoyed determine what and what type of message they
+// NH5 Enhancements - setting AI Retaliation in the career (1.5-test76, 2026-12-26). tester
+// then: "Have it be based off the score the driver has, and the level of friend/annoyed determine what and what type of message they
 // send, drivers that you owe a payback at the end of the race will automatically send a mean message, and the level (friend to rival) will determine a preset number they are on at the
 // beginning of a race".
 // How the game does it: a book with -140..140 per driver (RelationManager, 100 = friend, -100 = rival). At the end of a race one verdict per driver (NotifyIncidentOccurred), with the results

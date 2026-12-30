@@ -2,8 +2,8 @@
 // FOX 2013 = a rounded bar with the lap on the flag colour and the top 3 above, the cars on plates in their colour below; ESPN 2008 = a black band over the full width with lap and leader above, the cars with their gap below.
 // "some more designs": the five TNT bars of the tester's picture (tools/make_hud_tnt.py); the round network sign is the logo of the running series there.
 // The tester's videos of the FOX bars of 2013 and 2020 and of SPEED's of 2008 gave the speeds (156, 120 and 99 of 1280 pixels in a second, steady), the gap before the leader and what changes with the flag (tools/make_hud_air.py).
-// Only the arrangement is theirs, the bars are own drawings (tools/make_hud_ticker.py). Tester: "have the series logo be replaced by the series that the person is running", "the one with the AMP energy sponsor can have it cycle through
-// different brands": the logo of the running series, and sponsor pictures out of the player's own game (HudLogos.Some).
+// Only the arrangement is theirs, the bars are own drawings (tools/make_hud_ticker.py). tester
+// : the logo of the running series, and sponsor pictures out of the player's own game (HudLogos.Some).
 // It runs with the game's position counter (VSInGamePosition) and hangs beside it. What the game keeps at the top edge (lap panel, info pages, counters, clocks, mirror, caution boxes) stands lower as long as the bar is up: their anchor is
 // moved, not their position, which belongs to the game's slide-in animations.
 using System;
@@ -30,27 +30,30 @@ namespace H5PitRoad
 		private sealed class Look { public float drop, name, back, room, tail, speed = 150f, lead = 70f; public int gap; }      // lead = the space before the first
 		private static readonly Look[] Looks =
 		{
-			null, new Look { drop = 84f, speed = 234f, lead = 340f }, new Look { drop = 72f, name = 108f, speed = 180f, lead = 640f }, new Look { drop = 76f, name = 134f, back = 110f, gap = 1, room = 122f, tail = 34f }, new Look { drop = 84f, name = 124f, tail = 52f, speed = 149f }, new Look { drop = 76f, name = 106f, gap = 2, room = 90f, tail = 60f }, new Look { drop = 78f, name = 120f, gap = 2, room = 100f, tail = 60f },
+			null, new Look { drop = 84f, speed = 234f, lead = 340f }, new Look { drop = 72f, name = 108f, speed = 180f, lead = 640f }, new Look { drop = 76f, name = 134f, back = 110f, gap = 1, room = 122f, tail = 34f }, new Look { drop = 84f, name = 124f, tail = 52f, speed = 149f }, new Look { drop = 76f, name = 106f, gap = 2, room = 90f, tail = 60f }, new Look { drop = 78f, name = 120f, back = 106f, gap = 2, room = 100f, tail = 60f },
 			new Look { drop = 82f, name = 122f, back = 112f, gap = 1, room = 116f, tail = 24f }, new Look { drop = 96f, name = 122f, back = 112f, gap = 1, room = 116f, tail = 24f }, new Look { drop = 88f, name = 112f, tail = 34f },
 			new Look { drop = 98f, gap = 1 }, new Look { drop = 92f, gap = 1 },      // the two that turn pages (TickerPages.cs)
+			// TickerBoard.cs: FOX 2001 (214 of 1280 in a second on a narrow picture), NBC 2001, NBC 2005 (224, narrow), ESPN 2011 (120), then the towers and The CW's block
+			new Look { drop = 80f, name = 56f, tail = 64f, speed = 257f, lead = 500f }, new Look { drop = 82f, gap = 1 }, new Look { drop = 78f, name = 124f, back = 98f, gap = 2, room = 190f, speed = 268f, lead = 200f }, new Look { drop = 76f, name = 122f, tail = 0f, speed = 180f, lead = 400f },
+			new Look { gap = 1 }, new Look { gap = 1 }, new Look { drop = 140f, gap = 1 }, new Look { gap = 1 },
 		};
 
 		private sealed class Word { public TextMeshProUGUI t; public float size, mid; public bool slant, thin; public float wide, stretch = 1f; }
-		private sealed class Cell { public GameObject go; public RectTransform rect; public Image box, plate, number, back; public Word place, name, gap, digits; public int at = -1, car = -1; public Rect box0; public float wide; public CarEntry entry; public float w, want, lead; public bool mine; }
+		private sealed class Cell { public GameObject go; public RectTransform rect; public Image box, plate, number, back; public Word place, name, gap, digits; public int at = -1, car = -1; public Rect box0; public float wide; public CarEntry entry; public float w, want, lead; public bool mine; public int tint = -1; }
 
-		private static Ticker s_t; private static int s_errors; private static float s_split = -99f; private static bool s_told; private static int s_laps0; private static object s_raceOf;
+		private static Ticker s_t; private static int s_errors; private static float s_split = -99f; private static bool s_told; private static int s_laps0, s_laps1; private static object s_raceOf;
 		private static Sprite[] s_tnt, s_air;
 		private static Sprite s_bar, s_flag, s_plate, s_slant, s_chequer, s_lead;
 		private static readonly LCarStats s_stats = new LCarStats();
 		private static readonly List<RectTransform> s_low = new List<RectTransform>(); private static float s_drop = -1f;
 
 		private Look look; private Word ownPlace; private Image ownNumber, under; private int ownAt = -1, ownCar = -1; private float leadSize, leadRoom, laid = -1f;
-		private int style, level, n, me = -1, lapAt = -1, lapOf = -1, flagAt = -99; private Rect place; private float seen, next, x, view, brandNext, menuNext; private bool menu;
+		private object raceOf; private int style, level, n, me = -1, lapAt = -1, lapOf = -1, flagAt = -99; private Rect place; private float seen, next, x, view, brandNext, menuNext; private bool menu;
 		private CanvasGroup fade; private readonly List<Word> words = new List<Word>(); private Cell[] cells; private int head; private Transform holder;
 		private Word lapHead; private bool done; private Rect leadBox; private static readonly Dictionary<Sprite, Rect> s_shapes = new Dictionary<Sprite, Rect>();
-		private RectTransform first; private float firstAt, lead, restart = -1f; private Image tabLight, flagWings; private Image[] dashes; private CanvasGroup tab, strip; private Word tabLap, lap2, firstText; private int flagWas = -1; private Color32 light;
+		private GameObject key; private RectTransform first; private float firstAt, lead, restart = -1f; private Image tabLight, flagWings; private Image[] dashes; private CanvasGroup tab, strip; private Word tabLap, lap2, firstText; private int flagWas = -1; private Color32 light;
 		private Dictionary<int, int> lastLap = new Dictionary<int, int>(), before = new Dictionary<int, int>();
-		private Word lap, leadName; private Word[] topPlace, topName; private Image flag, leadPlate, leadNumber; private RawImage brand; private List<Texture2D> brands; private int brandAt = -1;
+		private Word lap, leadName; private Word[] topPlace, topName; private Image flag, leadPlate, leadNumber; private RawImage brand; private Image brandBack; private Color backFrom, backTo; private List<Texture2D> brands; private int brandAt = -1;
 		private readonly int[] order = new int[48]; private readonly int[] shown = { -1, -1, -1 };
 
 		public static void Install(Harmony h)
@@ -96,8 +99,8 @@ namespace H5PitRoad
 				if (!on && fade.alpha <= 0f) { Raise(); if (!menu || now - seen >= 0.5f) gameObject.SetActive(false); return; }                     // behind a menu it stays awake to see it close
 				Lower(); if (s_drop < 0f) return;                                                                       // not laid out yet
 				if (now >= next || now < next - 2f) { next = now + EVERY; Fill(); }
-				if (level < 5) { level++; foreach (Word w in words) Fit(w); if (firstText != null) lead = firstAt + firstText.wide + 370f; if (Paged) FillPages(); else { Head(); foreach (Cell c in cells) Lay(c, true); } }
-				if (Time.timeScale > 0f) { if (Paged) RunPages(dt); else Run(dt); }
+				if (level < 5) { level++; foreach (Word w in words) Fit(w); if (firstText != null) lead = firstAt + firstText.wide + 370f; if (Board) Rows(); else if (Paged) FillPages(); else { Head(); foreach (Cell c in cells) Lay(c, true); } }
+				if (Time.timeScale > 0f) { if (Board) RunBoard(dt); else if (Paged) RunPages(dt); else Run(dt); }
 				if (brand != null) Brands(now); if (tab != null) Turn(now, dt); if (dashes != null) Dashes(now);
 			}
 			catch (Exception ex) { Fail(ex); }
@@ -123,6 +126,20 @@ namespace H5PitRoad
 		}
 		private float Lead(Cell c) { return c.at == 0 ? lead : 0f; }                                                    // a gap between the last and the first
 
+		// is the race in overtime? at = the leader's lap
+		private static bool Overtime(object px, int laps, int at)
+		{
+			if (!ReferenceEquals(px, s_raceOf)) { s_laps0 = 0; s_raceOf = px; }
+			int was = s_laps0; s_laps0 = SegmentMath.Planned(s_laps0, EngineFile.Other ? s_laps1 : laps, laps, at);      // Heat 5's own engine: every added lap is overtime, as before
+			 if (laps != s_laps1 && was > 0 && laps > was) Entrypoint.Log("ticker: the race goes from " + s_laps1 + " to " + laps + " laps, leader on lap " + at + (s_laps0 < laps ? ": overtime" : ": laps of the caution added, no overtime"));
+			s_laps1 = laps; return laps > s_laps0 && (!EngineFile.Other || laps - at <= 1);
+		}
+		// the same for the signs, with the ticker off too
+		internal static bool Overtime(MGIGameMaster gm, MGIPhysXProvider px)
+		{
+			LPlaceList p; PhysDLL.LMPhysicsGetPlaceList(out p); if (p.car_by_place == null || p.cnt < 1 || p.car_by_place.Length < 1 || p.car_by_place[0] < 0) return false;
+			PhysDLL.LMPhysicsGetCarStats(s_stats, p.car_by_place[0]); int laps = gm.GetNumLaps(); return Overtime(px, laps, Mathf.Clamp(s_stats.cur_lap, 1, laps)) && !SegmentRace.On;
+		}
 		private void Fill()
 		{
 			MGIGameMaster gm = MGIGameMaster.GetGlobal(); CarList l = CarList.GetGlobal(); if (gm == null || l == null) return;
@@ -131,17 +148,19 @@ namespace H5PitRoad
 			if (n == 0) return;
 			me = gm.GetFocusCar(0);
 			PhysDLL.LMPhysicsGetCarStats(s_stats, order[0]); int laps = gm.GetNumLaps(), at = Mathf.Clamp(s_stats.cur_lap, 1, laps); RaceFlag f = gm.GetRaceFlag();
-			bool over = s_stats.cur_lap > laps || f == RaceFlag.RF_YELLOW_END_OF_RACE; MGIPhysXProvider px = MGIPhysXProvider.GetGlobal(); if (at == 1 || s_laps0 <= 0 || laps < s_laps0 || !ReferenceEquals(px, s_raceOf)) { s_laps0 = laps; s_raceOf = px; }
-			bool extra = laps > s_laps0;      // overtime: the game makes the race longer. two laps, so 2 TO GO until the white flag, then FINAL LAP
+			bool over = s_stats.cur_lap > laps || f == RaceFlag.RF_YELLOW_END_OF_RACE; MGIPhysXProvider px = MGIPhysXProvider.GetGlobal(); bool more = Overtime(px, laps, at);
+			bool extra = more && !SegmentRace.On;      // overtime: the game makes the race longer. two laps, so 2 TO GO until the white flag, then FINAL LAP (tester 2026-12-28)
 			                                          // the leader is over the line, or the race ended under yellow
-			if (at != lapAt || laps != lapOf || over != done) { if (over && !done) Entrypoint.Log("ticker: FINISH, leader on lap " + s_stats.cur_lap + " of " + laps + ", flag " + f); done = over; if (lapHead != null) Put(lapHead, over || extra ? " " : "LAP"); if (at < lapAt) { if (Paged) FirstPage(); before.Clear(); lastLap.Clear(); restart = -1f; flagWas = -1; }                                        // the race was started again
+			bool anew = raceOf != null && !ReferenceEquals(px, raceOf); raceOf = px;      // a race started again on its first lap
+			if (anew || at != lapAt || laps != lapOf || over != done) { if (over && !done) Entrypoint.Log("ticker: FINISH, leader on lap " + s_stats.cur_lap + " of " + laps + ", flag " + f); done = over; if (lapHead != null) Put(lapHead, over || extra ? " " : "LAP"); if (anew || at < lapAt) { stillNext = -1f; if (Board) FirstBoard(); else if (Paged) FirstPage(); before.Clear(); lastLap.Clear(); restart = -1f; flagWas = -1; }                                        // the race was started again
 				else if (style == SPD && at != lapAt) { before = lastLap; lastLap = new Dictionary<int, int>(); for (int i = 0; i < n; i++) lastLap[order[i]] = i; }
-				lapAt = at; lapOf = laps; if (style != FOX20) { string of = " OF " + laps.ToString(CultureInfo.InvariantCulture); Put(lap, over ? "FINISH" : extra ? (at >= laps ? "FINAL LAP" : "2 TO GO") : style == NBC15 ? (at >= laps ? "LAST LAP" : (laps - at + 1).ToString(CultureInfo.InvariantCulture) + " <size=74%>TO GO</size>") : style == FOX16 ? at.ToString(CultureInfo.InvariantCulture) + " <size=74%>OF</size> " + laps.ToString(CultureInfo.InvariantCulture) : (style == ESPN || style == SPD || style == TNT01 || style == TNT04 ? "LAP " : "") + at.ToString(CultureInfo.InvariantCulture) + (style == TNT13 ? "/" + laps.ToString(CultureInfo.InvariantCulture) : of)); } flagAt = -99; }
+				lapAt = at; lapOf = laps; if (style != FOX20 && !Board) { string of = " OF " + laps.ToString(CultureInfo.InvariantCulture); Put(lap, over ? "FINISH" : extra ? (at >= laps ? "FINAL LAP" : "2 TO GO") : style == FOX01 ? (at >= laps ? "LAST LAP" : (laps - at + 1).ToString(CultureInfo.InvariantCulture) + " TO GO") : style == NBC15 ? (at >= laps ? "LAST LAP" : (laps - at + 1).ToString(CultureInfo.InvariantCulture) + " <size=74%>TO GO</size>") : style == FOX16 ? at.ToString(CultureInfo.InvariantCulture) + " <size=74%>OF</size> " + laps.ToString(CultureInfo.InvariantCulture) : (style == ESPN || style == SPD || style == TNT01 || style == TNT04 || style == NBC05 ? "LAP " : "") + at.ToString(CultureInfo.InvariantCulture) + (style == TNT13 ? "/" + laps.ToString(CultureInfo.InvariantCulture) : style == ESPN11 ? " | " + laps.ToString(CultureInfo.InvariantCulture) : of)); } flagAt = -99; }
 			if ((int)f != flagAt)
 			{
 				flagAt = (int)f; bool go = f == RaceFlag.RF_GREEN; Color32 c = over || (go && at >= laps) ? White : go || f == RaceFlag.RF_INVALID ? Green : Yellow;
 				light = c; if (flag != null) flag.color = style == FOX20 && c.Equals(Green) ? Lime : c; if (under != null) under.color = c; if (style == FOX) lap.t.color = c.r > 200 ? Ink : Color.white;
 			}
+			Still(over); if (Board) { FillBoard(gm, f, at, laps, over, extra); Told(f); return; }
 			if (style == FOX20) Box20(gm, f, at, laps, over, extra);
 			if (tab != null)
 			{
@@ -173,7 +192,7 @@ namespace H5PitRoad
 			if (leadName == null && topName == null) return;
 			if (leadName != null)
 			{
-				if (shown[0] != order[0]) { shown[0] = order[0]; Sprite s = Number(l[order[0]], leadPlate, true); Digit(leadNumber, s, leadBox); leadName.size = leadSize; Put(leadName, style == TNT13 ? RunningOrder.Clean(l[order[0]], order[0]).ToUpperInvariant() : Name(l, order[0])); Fit(leadName); if (leadName.wide > leadRoom) { leadName.size = leadSize * leadRoom / leadName.wide; Fit(leadName); } }
+				if (shown[0] != order[0]) { shown[0] = order[0]; Sprite s = Number(l[order[0]], leadPlate, true); Digit(leadNumber, s, leadBox); leadName.size = leadSize; Put(leadName, style == TNT13 || style == ESPN11 ? RunningOrder.Clean(l[order[0]], order[0]).ToUpperInvariant() : Name(l, order[0])); Fit(leadName); if (leadName.wide > leadRoom) { leadName.size = leadSize * leadRoom / leadName.wide; Fit(leadName); } }
 				return;
 			}
 			bool same = level >= 5; for (int i = 0; i < 3; i++) if (shown[i] != (i < n ? order[i] : -1)) same = false; if (same) return;
@@ -196,11 +215,11 @@ namespace H5PitRoad
 			if (c.at != place) { c.at = place; Put(c.place, (place + 1).ToString(CultureInfo.InvariantCulture)); }
 			if (c.car != car || c.entry != l[car])
 			{
-				c.car = car; c.entry = l[car]; Sprite s = Number(c.entry, c.plate, style != FOX); Digit(c.number, s, c.box0); if (c.digits != null) c.number.enabled = false; c.wide = style != FOX || s == null ? 0f : c.box0.height * Shape(s).width / Shape(s).height; if (c.wide > c.box0.width) c.wide = c.box0.width; if (c.digits != null) Put(c.digits, Digits(c.entry)); Put(c.name, Name(l, car, style == TNT01));
+				c.car = car; c.entry = l[car]; Sprite s = Number(c.entry, c.plate, style != FOX); Digit(c.number, s, c.box0); if (c.digits != null) c.number.enabled = false; c.wide = style != FOX || s == null ? 0f : c.box0.height * Shape(s).width / Shape(s).height; if (c.wide > c.box0.width) c.wide = c.box0.width; if (c.digits != null) Put(c.digits, Digits(c.entry)); string name = Name(l, car, style == TNT01 || style == FOX01 || style == NBC01 || style == FOX18); if (style == FOX01) { name = Digits(c.entry).Trim() + "-" + name; c.number.enabled = false; } Put(c.name, name); c.tint = -1;
 			}
-			if (c.mine != (car == me)) { c.mine = car == me; if (style == NBC15 && c.back != null) { c.back.enabled = c.mine; c.name.t.color = c.mine ? Crimson : Slate; } else if (style == SPD) c.name.t.color = c.mine ? Crimson : Ink; else if (c.back == null || style == FOX20) c.name.t.color = c.mine ? Gold : Color.white; else { c.back.enabled = c.mine; c.name.t.color = c.gap.t.color = !c.mine ? Color.white : style == ESPN ? Ink : Crimson; } }
+			Tint(c, car, false);
 			if (style == SPD) { int was; bool known = before.TryGetValue(car, out was); c.box.color = !known || was == place ? new Color32(164, 164, 164, 255) : was > place ? new Color32(92, 178, 62, 255) : new Color32(250, 226, 40, 255); }
-			if (look.gap > 0) Put(c.gap, style == TNT01 ? Speed(car) : place == 0 ? (look.gap == 2 ? "LEADER" : " ") : Gap(car, Paged));
+			if (look.gap > 0) Put(c.gap, AiDnf.Off(car) ?? (style == TNT01 ? Speed(car) : place == 0 ? (look.gap == 2 ? "LEADER" : " ") : Gap(car, Paged || Board)));
 		}
 		// where the parts of one car stand, and how long it is
 		private void Lay(Cell c, bool now)
@@ -217,7 +236,7 @@ namespace H5PitRoad
 			else
 			{
 				float end = look.name + c.name.wide;
-				if (look.gap == 1) { Move(c.gap, end + 28f); end += c.at == 0 ? 14f : 28f + look.room; } else if (look.gap == 2) end = Mathf.Max(end, look.name + look.room);
+				if (style == NBC05) end = Mathf.Max(end + 26f, look.name + look.room); else if (style == ESPN11) end += 20f; else if (look.gap == 1) { Move(c.gap, end + 28f); end += c.at == 0 ? 14f : 28f + look.room; } else if (look.gap == 2) end = Mathf.Max(end, look.name + look.room);
 				if (c.back != null) c.back.rectTransform.sizeDelta = new Vector2(end - look.back, c.back.rectTransform.sizeDelta.y); c.want = end + look.tail;
 			}
 			c.want += Lead(c); if (now) { c.w = c.want; c.lead = Lead(c); }
@@ -333,9 +352,11 @@ namespace H5PitRoad
 			if (brands == null || brands.Count == 0) return;
 			if (brandAt < 0 || now >= brandNext || now < brandNext - BRAND - 1f)
 			{
-				brandAt = (brandAt + 1) % brands.Count; brandNext = now + BRAND; Texture2D t = brands[brandAt]; Rect uv = LapPanel.Seen(t, new Rect(0f, 0f, 1f, 1f)); Frame(brand, t, uv, place.x, place.y, place.width, place.height);
+				bool first = brandAt < 0; brandAt = (brandAt + 1) % brands.Count; brandNext = now + BRAND; Texture2D t = brands[brandAt]; Rect uv = LapPanel.Seen(t, new Rect(0f, 0f, 1f, 1f)); Frame(brand, t, uv, place.x, place.y, place.width, place.height);
+				if (brandBack != null) { backTo = HudLogos.Behind(t, uv); backFrom = first ? backTo : brandBack.color; }
 			}
 			float a = Mathf.Clamp01(Mathf.Min(BRAND - (brandNext - now), brandNext - now) / 0.5f); brand.canvasRenderer.SetAlpha(brands.Count > 1 ? a : 1f);
+			if (brandBack != null) { Color c = Color.Lerp(backFrom, backTo, (BRAND - (brandNext - now)) / 0.4f); if (brandBack.color != c) brandBack.color = c; }
 		}
 		private static void Frame(RawImage i, Texture t, Rect uv, float mx, float my, float w, float h)      // in the middle of a box, as large as it fits
 		{
@@ -359,7 +380,7 @@ namespace H5PitRoad
 			for (int i = 0; i < all.childCount; i++)
 			{
 				Transform p = all.GetChild(i); if (p.name != "YellowFlag" && p.name != "DialogsInBackground") continue;
-				for (int k = 0; k < p.childCount; k++) { Transform c = p.GetChild(k); if (c.gameObject.activeInHierarchy && Array.IndexOf(Menus, c.name.Replace("(Clone)", "")) >= 0 && Drawn(c)) return true; }
+				for (int k = 0; k < p.childCount; k++) { Transform c = p.GetChild(k); if (c.gameObject.activeInHierarchy && (Array.IndexOf(Menus, c.name.Replace("(Clone)", "")) >= 0 || Tower && Array.IndexOf(OwnLists, c.name.Replace("(Clone)", "")) >= 0) && Drawn(c)) return true; }
 			}
 			return false;
 		}
@@ -378,6 +399,7 @@ namespace H5PitRoad
 			Transform all = holder == null ? null : holder.parent; if (all == null) return;
 			Rect room = ((RectTransform)holder).rect; float high = room.height; if (high < 300f || room.width < 300f) return;
 			if (laid != room.width) { laid = room.width; float k = Mathf.Min(1f, laid / WIDE); transform.localScale = new Vector3(k, k, 1f); }
+			if (Tower) { Aside(all, room); return; }
 			float d = 1f - look.drop * transform.localScale.y / high;
 			if (s_drop != d) { Raise(); s_drop = d; }
 			for (int i = 0; i < all.childCount; i++)
@@ -395,7 +417,7 @@ namespace H5PitRoad
 		private static void Raise()
 		{
 			foreach (RectTransform r in s_low) if (r != null && r.anchorMin.y == r.anchorMax.y && r.anchorMin.y > 0.5f) { r.anchorMin = new Vector2(r.anchorMin.x, 1f); r.anchorMax = new Vector2(r.anchorMax.x, 1f); }
-			s_low.Clear(); s_drop = -1f;
+			s_low.Clear(); s_drop = -1f; Settle();
 		}
 
 		// ---- making it
@@ -428,15 +450,15 @@ namespace H5PitRoad
 
 		private static Ticker Make(RectTransform at, TextMeshProUGUI like, int style)
 		{
-			HudNine.FindFont(); Art(); if (style >= FOX16) PageArt(); else if (style == FOX || style == SPD) AirArt(); else if (style != ESPN) TntArt(); Ticker t = null;
+			HudNine.FindFont(); Art(); if (style >= FOX01) { TntArt(); BoardArt(); } else if (style >= FOX16) PageArt(); else if (style == FOX || style == SPD) AirArt(); else if (style != ESPN) TntArt(); Ticker t = null;
 			Transform old = at.Find("H5Ticker"); if (old != null) { old.gameObject.SetActive(false); Destroy(old.gameObject); }
 			GameObject g = RivalCard.Box("H5Ticker", at, 0f, 0f, WIDE, 130f); g.SetActive(false);
 			try
 			{
-				RectTransform r = (RectTransform)g.transform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 1f); r.anchoredPosition = Vector2.zero; r.SetAsFirstSibling();
+				RectTransform r = (RectTransform)g.transform; r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 1f); r.anchoredPosition = Vector2.zero; if (style == FOX18 || style == NAS25 || style == FOX26) r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 1f); r.SetAsFirstSibling();
 				g.AddComponent<LayoutElement>().ignoreLayout = true;
 				t = g.AddComponent<Ticker>(); t.style = style; t.look = Looks[style]; t.lead = t.look.lead; t.holder = at; t.fade = g.AddComponent<CanvasGroup>(); t.fade.alpha = 0f; t.fade.blocksRaycasts = t.fade.interactable = false;
-				if (t.Paged) t.Pages(r, like); else if (style == FOX) t.Fox(r, like); else if (style == ESPN) t.Espn(r, like); else if (style == FOX20) t.Fox20(r, like); else if (style == SPD) t.Speed08(r, like); else t.Tnt(r, like);
+				if (t.Board) t.Boards(r, like); else if (style == FOX01) t.Bar01(r, like); else if (style == NBC05) t.Bar05(r, like); else if (style == ESPN11) t.Bar11(r, like); else if (t.Paged) t.Pages(r, like); else if (style == FOX) t.Fox(r, like); else if (style == ESPN) t.Espn(r, like); else if (style == FOX20) t.Fox20(r, like); else if (style == SPD) t.Speed08(r, like); else t.Tnt(r, like);
 				return t;
 			}
 			catch (Exception) { if (t != null) t.Free(); Destroy(g); throw; }
@@ -472,7 +494,7 @@ namespace H5PitRoad
 			Text(at, like, "Leader", "LEADER:", 830f, 130f, 24f, 31f, TextAlignmentOptions.TopLeft, Color.white, true); leadPlate = Pic("LeadPlate", at, s_slant, 946f, 9f, 72f, 44f, Color.white);
 			leadNumber = Pic("LeadNumber", at, null, 957f, 13f, 50f, 36f, Color.white); leadBox = new Rect(957f, 13f, 50f, 36f); leadNumber.enabled = false; leadName = Text(at, like, "LeadName", " ", 1026f, 240f, 24f, 31f, TextAlignmentOptions.TopLeft, Color.white, true);
 			Queue(at, like, 0f, 65f, WIDE, 48f);
-			leadSize = 24f; leadRoom = 218f; Sponsor(at, 1430f, 31f, 230f, 48f);
+			leadSize = 24f; leadRoom = 218f; Sponsor(at, 1430f, 31f, 230f, 48f); key = RivalCard.Box("Key", at, 1610f, 0f, 260f, 60f); Pic("KeyMark", key.transform, null, 0f, 20f, 18f, 22f, new Color32(250, 205, 20, 255)); Text(key.transform, like, "KeyText", "IN THE CHASE", 28f, 230f, 22f, 31f, TextAlignmentOptions.TopLeft, Color.white, true); key.SetActive(false);
 		}
 		private void Sponsor(Transform at, float mx, float my, float w, float h)
 		{
@@ -520,7 +542,7 @@ namespace H5PitRoad
 			if (style == TNT04)
 			{
 				Pic("Bar", at, s_tnt[4], 0f, 0f, WIDE + 1000f, 124f, white); Series(at, 108f, 26f, 76f, 30f); lap = Text(at, like, "Lap", " ", 170f, 190f, 23f, 27f, left, white, true); flag = Pic("Flag", at, s_slant, 360f, 13f, 34f, 28f, Green);
-				Text(at, like, "Head", "INTERVALS", 450f, 180f, 23f, 27f, mid, white, true); Queue(at, like, 84f, 47f, WIDE - 84f, 68f); Pic("SponsorBack", at, s_plate, 1490f, 2f, 230f, 40f, new Color32(26, 26, 30, 255)); Sponsor(at, 1605f, 22f, 200f, 32f); return;
+				Text(at, like, "Head", "INTERVALS", 450f, 180f, 23f, 27f, mid, white, true); Queue(at, like, 84f, 47f, WIDE - 84f, 68f); brandBack = Pic("SponsorBack", at, s_plate, 1490f, 2f, 230f, 40f, Color.white); Sponsor(at, 1605f, 22f, 200f, 32f); return;
 			}
 			if (style == TNT13)
 			{
@@ -549,7 +571,8 @@ namespace H5PitRoad
 			for (int i = 0; i < CELLS; i++)
 			{
 				Cell c = cells[i] = new Cell(); c.go = RivalCard.Box("Car", v.transform, 0f, 0f, 400f, h); c.rect = (RectTransform)c.go.transform; Transform a = c.rect;
-				if (style == FOX)
+				if (style >= FOX01) NewCell(c, a, like);
+				else if (style == FOX)
 				{
 					c.box = c.plate = Pic("Plate", a, s_plate, 0f, 8f, 100f, 40f, Color.white); c.number = Pic("Number", a, null, 0f, 10f, 62f, 36f, Color.white);
 					c.place = Theirs(Text(a, like, "Place", " ", 0f, 60f, 28f, 28f, TextAlignmentOptions.TopLeft, Color.white, false), like, false); c.name = Theirs(Text(a, like, "Name", " ", 0f, 320f, 28f, 28f, TextAlignmentOptions.TopLeft, Color.white, false), like, false);
@@ -572,7 +595,7 @@ namespace H5PitRoad
 				}
 				else if (style == TNT04)
 				{
-					c.box = Pic("Box", a, s_slant, 0f, 3f, 52f, 30f, new Color32(16, 18, 26, 255)); c.plate = Pic("Plate", a, s_slant, 48f, 3f, 66f, 30f, Color.white); c.number = Pic("Number", a, null, 57f, 5f, 48f, 26f, Color.white);
+					c.back = Pic("Mark", a, null, 106f, 3f, 100f, 30f, new Color32(240, 206, 24, 255)); c.back.enabled = false; c.box = Pic("Box", a, s_slant, 0f, 3f, 52f, 30f, new Color32(16, 18, 26, 255)); c.plate = Pic("Plate", a, s_slant, 48f, 3f, 66f, 30f, Color.white); c.number = Pic("Number", a, null, 57f, 5f, 48f, 26f, Color.white);
 					c.place = Text(a, like, "Place", " ", 0f, 52f, 24f, 18f, TextAlignmentOptions.Top, Color.white, true); c.name = Text(a, like, "Name", " ", 120f, 320f, 25f, 18f, TextAlignmentOptions.TopLeft, Color.white, true); c.gap = Text(a, like, "Gap", " ", 120f, 160f, 24f, 53f, TextAlignmentOptions.TopLeft, Color.white, true);
 				}
 				else if (style != ESPN)

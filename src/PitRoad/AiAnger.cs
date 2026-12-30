@@ -3,7 +3,7 @@
 // Every contact between two cars is reported by the game (CarCollisionNotifier.OnCollisionEnter, on the main thread like the physics step). From it every AI driver keeps an anger
 // towards every other car, yours too: more for a hard hit, more when the other one is to blame, much more when it makes him slide or lose speed. It cools down by half in two minutes and
 // is kept over a caution. When it is over what this driver can take (drawn for each driver) and the other car is in reach, he pays it back with a hard move (AiRacing.Begin).
-// Blame: a car on a hard move; else shared by momentum (Contact).
+// Blame: a car on a hard move; a car that was loose before they touched (Loose); else shared by momentum (Contact).
 // The engine has a detector of its own (+0xb58), but it only watches one car per driver (yours), for the career.
 using System;
 using System.Collections.Generic;
@@ -30,7 +30,7 @@ namespace H5PitRoad
 			for (int i = 0; i < N; i++)
 			{
 				if (i == s_you || !(s_temper[i] > 0f)) continue;
-				s_rest[i] = -MoodStart[s_mood] / 100f * Can(i); s_anger[i, s_you] = s_rest[i]; s_moved[i] = 0f; if (s_mood == HOCEVAR) s_told[i] = true;      // no card for every one of them
+				s_rest[i] = -Math.Min(100f, MoodStart[s_mood] + Ties.Begins(i, s_you)) / 100f * Can(i); s_anger[i, s_you] = s_rest[i]; s_moved[i] = 0f; if (s_mood == HOCEVAR) s_told[i] = true;      // no card for every one of them
 				if (s_cars[i] != IntPtr.Zero) n++;
 			}
 			Pin(); Say("quick race mood " + H5Horsepower.Horsepower.QuickMoodLabel + ": " + n + " drivers begin at " + MoodStart[s_mood].ToString("0") + (s_mood == FAN || s_mood == HOCEVAR ? " and stay there" : ""));
@@ -179,16 +179,16 @@ namespace H5PitRoad
 
 		private static void New()
 		{
-			PitLimitLabel.ClearNotice(); AfterYouList.Clear(); AiFavors.New(); AiSlow.New(); CareerTexts.New(); AiFriends.New(); s_greenFor = 0f; Array.Clear(s_favor, 0, N); for (int i = 0; i < N; i++) s_upAt[i] = -99f; Array.Clear(s_moved, 0, N); Array.Clear(s_anger, 0, s_anger.Length); s_fresh.Clear(); s_reports.Clear(); s_walls.Clear(); Array.Clear(s_heldTo, 0, N); Array.Clear(s_press, 0, N); Array.Clear(s_vel, 0, N); s_now = 0f; s_mood = NEUTRAL; AiDefend.New(); s_me = s_you = -1; s_sign = 0; s_learned = false; s_seeded = false; Array.Clear(s_rest, 0, N); Array.Clear(s_hurt, 0, N); Array.Clear(s_tries, 0, N); Array.Clear(s_told, 0, N); Array.Clear(s_wild, 0, N); s_listLap = -1;
+			Ties.Clear(); PitLimitLabel.ClearNotice(); AfterYouList.Clear(); AiFavors.New(); AiSlow.New(); CareerTexts.New(); AiFriends.New(); s_greenFor = 0f; Array.Clear(s_favor, 0, N); for (int i = 0; i < N; i++) s_upAt[i] = -99f; Array.Clear(s_moved, 0, N); Array.Clear(s_anger, 0, s_anger.Length); s_fresh.Clear(); s_reports.Clear(); s_walls.Clear(); Array.Clear(s_heldTo, 0, N); Array.Clear(s_press, 0, N); Array.Clear(s_vel, 0, N); s_now = 0f; s_mood = NEUTRAL; AiDefend.New(); s_me = s_you = -1; s_sign = 0; s_learned = false; s_seeded = false; Array.Clear(s_rest, 0, N); Array.Clear(s_hurt, 0, N); Array.Clear(s_tries, 0, N); Array.Clear(s_told, 0, N); Array.Clear(s_wild, 0, N); Array.Clear(s_own, 0, N); Array.Clear(s_past, 0, N); s_listLap = -1;
 			Characters();
 			for (int i = 0; i < N; i++) { s_slowAt[i] = s_cardAt[i] = -99f; s_ready[i] = 0f; s_walled[i] = -99f; for (int j = 0; j < N; j++) { s_last[i, j] = -99f; s_rub[i, j] = -99f; } s_offAt[i] = s_offPaid[i] = s_offFrom[i] = s_shoved[i] = -99f; }
 		}
 
 		// the cars are built again (a caution) or gone: the anger stays, the addresses do not
-		internal static void Clear() { RivalMemory.Save(); AiFavors.Clear(); AiSlow.Clear(); s_greenFor = 0f; Array.Clear(s_cars, 0, N); s_fresh.Clear(); s_reports.Clear(); s_walls.Clear(); Array.Clear(s_heldTo, 0, N); Array.Clear(s_press, 0, N); Array.Clear(s_vel, 0, N); Array.Clear(s_ais, 0, N); Array.Clear(s_drift, 0, N); for (int i = 0; i < N; i++) s_beside[i] = float.NaN; Array.Clear(s_wild, 0, N); s_green = s_active = false; s_open = true; s_wait = 0; }
+		internal static void Clear() { RivalMemory.Save(); AiFavors.Clear(); AiSlow.Clear(); s_greenFor = 0f; Array.Clear(s_cars, 0, N); s_fresh.Clear(); s_reports.Clear(); s_walls.Clear(); Array.Clear(s_heldTo, 0, N); Array.Clear(s_press, 0, N); Array.Clear(s_vel, 0, N); Array.Clear(s_ais, 0, N); Array.Clear(s_drift, 0, N); for (int i = 0; i < N; i++) s_beside[i] = float.NaN; Array.Clear(s_wild, 0, N); Array.Clear(s_own, 0, N); Array.Clear(s_past, 0, N); s_green = s_active = false; s_open = true; s_wait = 0; }
 
 		// AI Retaliation is off: everything is forgotten
-		internal static void Off() { if (s_lap < 0) return; New(); Clear(); s_lap = -1; }
+		internal static void Off() { if (s_lap < 0) return; Ties.Clear(); New(); Clear(); s_lap = -1; }
 
 		internal static void Step(IntPtr b, IntPtr h, bool green, int lap)
 		{
@@ -213,11 +213,12 @@ namespace H5PitRoad
 			if (green) foreach (WallHit q in s_walls) Walled(q.i, q.f, q.side);
 			s_walls.Clear();
 			if (green && s_tick % 6 == 0) Press(); else if (!green) { Array.Clear(s_heldTo, 0, N); Array.Clear(s_press, 0, N); }
-			for (int i = 0; i < N; i++) s_vel[i] = s_cars[i] == IntPtr.Zero ? Vector3.zero : new Vector3(PitRoad.F(s_cars[i], 0xcc), PitRoad.F(s_cars[i], 0xd0), PitRoad.F(s_cars[i], 0xd4));
+			for (int i = 0; i < N; i++) s_vel[i] = s_cars[i] == IntPtr.Zero ? Vector3.zero : new Vector3(PitRoad.F(s_cars[i], Eng.VX), PitRoad.F(s_cars[i], Eng.VY), PitRoad.F(s_cars[i], Eng.VZ));
+			Past();
 			for (int i = 0; i < N; i++)
 			{
 				if (s_ais[i] == IntPtr.Zero || s_cars[i] == IntPtr.Zero) { s_drift[i] = 0f; s_beside[i] = float.NaN; continue; }
-				float now = PitRoad.F(s_ais[i], 0xee4), d = now - s_beside[i];
+				float now = PitRoad.F(s_ais[i], Eng.Beside), d = now - s_beside[i];
 				s_beside[i] = now;
 				if (Math.Abs(d) < 0.3f) s_drift[i] += (d * 60f - s_drift[i]) * 0.08f; else s_drift[i] = 0f;      // also when not known yet
 			}
@@ -288,8 +289,8 @@ namespace H5PitRoad
 			}
 			if (slip > 14f) { if (s_now >= s_wild[k.victim]) { s_wild[k.victim] = s_now + 4f; s_wildBy[k.victim] = k.by; } if (slip > 40f) { Add(k.victim, k.by, (k.slid ? 0.85f : 1.2f) * k.scale, "spun him"); return true; } if (!k.slid) { k.slid = true; Add(k.victim, k.by, 0.35f * k.scale, "made him slide"); } }
 			// a corner slows everybody down: he must also be much slower than the car that hit him
-			IntPtr by = s_cars[k.by]; float vc = PitRoad.F(c, 0x1420);
-			if (k.t > 0.3f && vc < k.v0 * 0.6f && (by == IntPtr.Zero || vc < 0.75f * PitRoad.F(by, 0x1420))) { Add(k.victim, k.by, (k.slid ? 0.35f : 0.7f) * k.scale, "cost him his speed"); return true; }
+			IntPtr by = s_cars[k.by]; float vc = PitRoad.F(c, Eng.V);
+			if (k.t > 0.3f && vc < k.v0 * 0.6f && (by == IntPtr.Zero || vc < 0.75f * PitRoad.F(by, Eng.V))) { Add(k.victim, k.by, (k.slid ? 0.35f : 0.7f) * k.scale, "cost him his speed"); return true; }
 			return k.t > 2.5f;
 		}
 
@@ -297,10 +298,10 @@ namespace H5PitRoad
 		internal static float HeldUp(int who, int by, float x, float share)
 		{
 			if (!(s_temper[who] > 0f) || (s_mood == FAN && by == s_you)) return 0f;
-			x = Math.Min(x, share * Can(who) - s_anger[who, by]);
+			x = Math.Min(x * Ties.Anger(who, by), share * Can(who) - s_anger[who, by]);
 			if (!(x > 0f)) return 0f;
 			if (by == s_you) s_slowAt[who] = s_now;
-			Add(who, by, x, "stuck behind you");
+			Add(who, by, x / Ties.Anger(who, by), "stuck behind you");
 			return x;
 		}
 		private static readonly float[] s_slowAt = new float[N], s_cardAt = new float[N];
@@ -308,6 +309,8 @@ namespace H5PitRoad
 		private static void Add(int who, int with, float x, string why)
 		{
 			if (who < 0 || with < 0 || who == with || (s_mood == FAN && with == s_you)) return;
+			if (s_now < s_own[who] && s_ownWith[who] == with && why != "stuck behind you") return;      // his own slide
+			x *= Ties.Anger(who, with);                                                         // a teammate lets more go
 			float old = s_anger[who, with], now = Math.Min(3f, old + x), can = Can(who);
 			s_anger[who, with] = now;
 			if (with == s_you && why != "stuck behind you") s_slowAt[who] = -99f;
@@ -455,7 +458,7 @@ namespace H5PitRoad
 			{
 				if (s_now >= s_heldTo[i]) continue;
 				int by = s_heldBy[i]; float ahead, lat, db, di;
-				if (s_cars[i] == IntPtr.Zero || by < 0 || s_cars[by] == IntPtr.Zero || !AiMistakes.Offset(s_cars[by], s_cars[i], out ahead, out lat) || !(Math.Abs(ahead) < 5f) || !(Math.Abs(lat) < 2.2f) || !(PitRoad.F(s_cars[i], 0x1420) > 15f)
+				if (s_cars[i] == IntPtr.Zero || by < 0 || s_cars[by] == IntPtr.Zero || !AiMistakes.Offset(s_cars[by], s_cars[i], out ahead, out lat) || !(Math.Abs(ahead) < 5f) || !(Math.Abs(lat) < 2.2f) || !(PitRoad.F(s_cars[i], Eng.V) > 15f)
 					|| (Drift(by, i, out db, out di) && db * Math.Sign(lat) < -0.15f) || Math.Abs(s_beside[i] - s_wallAt[i]) > 0.5f) { s_heldTo[i] = 0f; continue; }
 				s_held[i] += 0.1f;
 				if (s_held[i] >= 1f) { s_held[i] = 0f; Add(i, by, AiRacing.Payback(by, i) ? 0.04f : 0.08f, "held him against the wall"); }
@@ -473,12 +476,12 @@ namespace H5PitRoad
 			if (!AiMistakes.Offset(a, o, out ahead, out lat)) return;
 			bool line = Math.Abs(ahead) > 3.8f;                                                  // one behind the other
 			float dir = Math.Sign(lat), di = 0f, dj = 0f, pi = 0f, pj = 0f;
-			bool known = Drift(i, j, out di, out dj);
+			bool known = Sudden(i, j, out di, out dj) || Drift(i, j, out di, out dj);
 			if (known && (!line || Math.Abs(lat) > 0.8f)) { pi = Math.Max(0f, di * dir); pj = Math.Max(0f, -dj * dir); }
 			float si = Math.Abs(AiMistakes.Slip(a)), sj = Math.Abs(AiMistakes.Slip(o));
 			if (line)
 			{
-				Vector3 nose = new Vector3(PitRoad.F(a, 0xa0), PitRoad.F(a, 0xa4), PitRoad.F(a, 0xa8));
+				Vector3 nose = new Vector3(PitRoad.F(a, Eng.FX), PitRoad.F(a, Eng.FY), PitRoad.F(a, Eng.FZ));
 				float closing = Vector3.Dot(s_vel[i] - s_vel[j], nose) * Math.Sign(ahead);
 				if (ahead > 0f) pi += Math.Max(0.3f, closing); else pj += Math.Max(0.3f, closing);
 			}
@@ -496,6 +499,16 @@ namespace H5PitRoad
 				Add(other, cause, y, "sent car " + slides + " into him");
 				return;
 			}
+			// loose before they touched, and nobody had made him so: his doing, whatever comes of it for him
+			bool li = Loose(i, j), lj = Loose(j, i); string alone = "";
+			if (li && Before(i) < 0.26f && pj > 3f && pj > 2f * pi) li = false; if (lj && Before(j) < 0.26f && pi > 3f && pi > 2f * pj) lj = false;      // under 15 degrees and the other one drove into him: that is no excuse
+			if (li != lj && !AiRacing.Attacks(a, o) && !AiRacing.Attacks(o, a))
+			{
+				int slides = li ? i : j, other = li ? j : i; share = li ? 1f : 0f; alone = ", he was loose: " + (Before(slides) * 57.3f).ToString("0") + " degrees" + (AiMistakes.Errs(s_cars[slides]) ? ", a mistake" : "");
+				s_own[slides] = s_now + OWN; s_ownWith[slides] = other;
+				if (other == s_me && f > 1500f) Shoved(s_me, slides);                              // the car he sends you into has him to thank
+			}
+			else if (((s_now < s_own[j] && s_ownWith[j] == i) || (s_now < s_own[i] && s_ownWith[i] == j)) && !AiRacing.Attacks(a, o) && !AiRacing.Attacks(o, a)) { if (i == s_me || j == s_me) Say("contact with car " + (i == s_me ? j : i) + ": still from when he was loose"); return; }
 			// a friend pushes you: nobody is upset, and the draft goes on counting
 			if (line && (ahead > 0f ? j : i) == s_me && f < AiFavors.SOFT && AiFriends.Pushes(ahead > 0f ? i : j)) { s_last[Math.Min(i, j), Math.Max(i, j)] = s_now - 9f; return; }
 			// a push: from the first touch on a (re)start, else when it lasts (AiFavors)
@@ -521,7 +534,7 @@ namespace H5PitRoad
 			{
 				bool me = i == s_me; float mine = me ? share : 1f - share;
 				Say("contact with car " + (me ? j : i) + ": " + (mine * 100f).ToString("0") + "% yours (" + (line ? ((ahead > 0f) == me ? "you behind" : "you in front") : "side by side") + ", " + (f / 1000f).ToString("0.0") + " kN s, towards each other: you "
-					+ (me ? pi : pj).ToString("0.0") + ", he " + (me ? pj : pi).ToString("0.0") + " m/s" + (known ? "" : ", drift not known") + ")");
+					+ (me ? pi : pj).ToString("0.0") + ", he " + (me ? pj : pi).ToString("0.0") + " m/s" + (known ? "" : ", drift not known") + alone + ")");
 			}
 			bool even = (i == s_me && share >= 0.6f && s_anger[i, j] >= OWES) || (j == s_me && share <= 0.4f && s_anger[j, i] >= OWES);      // you paid him back: that settles it
 			if (share >= 0.25f) Note(j, i, x, share, share < 0.6f ? "they touched" : how, vj);
@@ -530,8 +543,8 @@ namespace H5PitRoad
 		}
 
 		// this car is not cornering: less than 0.5 g sideways
-		private static bool Straight(IntPtr c) { return Math.Abs(PitRoad.F(c, 0xdc) * PitRoad.F(c, 0x1420)) < 4.9f; }
-		private static float Mass(IntPtr c) { float m = PitRoad.F(c, 0xe4); return m > 500f && m < 4000f ? m / 1550f : 1f; }
+		private static bool Straight(IntPtr c) { return Math.Abs(PitRoad.F(c, Eng.Spin) * PitRoad.F(c, Eng.V)) < 4.9f; }
+		private static float Mass(IntPtr c) { float m = PitRoad.F(c, Eng.Mass); return m > 500f && m < 4000f ? m / 1550f : 1f; }
 
 		// how fast both move sideways over the track, m/s along Offset's side axis; false = not known. Your car has no line of its own: the direction of the track comes from the other car
 		private static bool Drift(int i, int j, out float di, out float dj)
@@ -545,13 +558,14 @@ namespace H5PitRoad
 			return true;
 		}
 
-		private static float Mine(int other, float his)
+		private static float Mine(int other, float his) { return Across(s_vel[other], s_vel[s_me], his); }
+		private static float Across(Vector3 v, Vector3 mine, float his)
 		{
-			Vector3 v = s_vel[other]; float l = (float)Math.Sqrt(v.x * v.x + v.z * v.z);
+			float l = (float)Math.Sqrt(v.x * v.x + v.z * v.z);
 			if (!(l > 5f)) return 0f;
 			float ux = v.x / l, uz = v.z / l, sin = Math.Max(-0.3f, Math.Min(0.3f, his / l)), cos = (float)Math.Sqrt(1f - sin * sin);
 			float nx = cos * uz + sin * ux, nz = -cos * ux + sin * uz;                               // across the track there: his own speed along it is "his"
-			return s_vel[s_me].x * nx + s_vel[s_me].z * nz;
+			return mine.x * nx + mine.z * nz;
 		}
 
 		// which way +0xee4 counts: seen from two AI cars side by side
@@ -564,7 +578,7 @@ namespace H5PitRoad
 				{
 					float ahead, lat;
 					if (s_ais[j] == IntPtr.Zero || s_cars[j] == IntPtr.Zero || !AiMistakes.Offset(s_cars[i], s_cars[j], out ahead, out lat) || !(Math.Abs(ahead) < 5f && Math.Abs(lat) > 2f && Math.Abs(lat) < 6f)) continue;
-					float d = PitRoad.F(s_ais[j], 0xee4) - PitRoad.F(s_ais[i], 0xee4);
+					float d = PitRoad.F(s_ais[j], Eng.Beside) - PitRoad.F(s_ais[i], Eng.Beside);
 					if (Math.Abs(d) > 1f && Math.Abs(d) < 8f) s_sign += Math.Sign(d * lat);
 				}
 			}
@@ -626,19 +640,19 @@ namespace H5PitRoad
 		internal static float Friend(int car) { int s; return Score(car, out s) && s > 0 ? s / 100f : 0f; }
 
 		// the better a friend he is already, the less one more favour does (1.5-test51: nearly everybody was one after eight races)
-		private static void Like(int who, float part) { if (part > 0f && Set(who)) return; float can = Can(who), old = s_anger[who, s_you], is0 = Points(who, old); if (part > 0f) part *= s_hurt[who] ? 0.4f : is0 < 0f ? 0.7f : 1f; if (part > 0f && is0 > 0f) part *= Math.Max(0.15f, 1f - is0 / 100f); s_anger[who, s_you] = Math.Max(-can, old - part * can); s_moved[who] += Points(who, s_anger[who, s_you]) - Points(who, old); }
+		private static void Like(int who, float part) { if (part > 0f && Set(who)) return; float can = Can(who), old = s_anger[who, s_you], is0 = Points(who, old); if (part > 0f) part *= Ties.Thanks(who, s_you); if (part > 0f) part *= s_hurt[who] ? 0.4f : is0 < 0f ? 0.7f : 1f; if (part > 0f && is0 > 0f) part *= Math.Max(0.15f, 1f - is0 / 100f); s_anger[who, s_you] = Math.Max(-can, old - part * can); s_moved[who] += Points(who, s_anger[who, s_you]) - Points(who, old); }
 
 		// racing close without touching: he likes that, a point a second side by side, a quarter of it in line. Not for 10 s after a contact, and not once he has had enough
 		private static void Clean()
 		{
-			if (s_me < 0 || s_cars[s_me] == IntPtr.Zero || !(PitRoad.F(s_cars[s_me], 0x1420) > 22f)) return;
+			if (s_me < 0 || s_cars[s_me] == IntPtr.Zero || !(PitRoad.F(s_cars[s_me], Eng.V) > 22f)) return;
 			for (int i = 0; i < N; i++)
 			{
 				float ahead, lat;
 				if (i == s_me || s_cars[i] == IntPtr.Zero || s_ais[i] == IntPtr.Zero || AiSlow.Stuck(i, s_me) || s_anger[i, s_me] >= Can(i) || s_now - s_last[Math.Min(i, s_me), Math.Max(i, s_me)] < 10f || AiRacing.Payback(i, s_me)) continue;
-				if (!(PitRoad.F(s_cars[i], 0x1420) > 22f) || !AiMistakes.Offset(s_cars[s_me], s_cars[i], out ahead, out lat)) continue;
+				if (!(PitRoad.F(s_cars[i], Eng.V) > 22f) || !AiMistakes.Offset(s_cars[s_me], s_cars[i], out ahead, out lat)) continue;
 				ahead = Math.Abs(ahead); lat = Math.Abs(lat);
-				if (ahead > 3.8f && lat < 1.6f && PitRoad.F(s_cars[s_me], 0x1420) > 45f) continue;      // in the draft: AiFavors
+				if (ahead > 3.8f && lat < 1.6f && PitRoad.F(s_cars[s_me], Eng.V) > 45f) continue;      // in the draft: AiFavors
 				if (ahead < 4.5f && lat < 4f) Like(i, 0.001f); else if (ahead < 14f && lat < 3f) Like(i, 0.00025f);
 			}
 		}
@@ -685,6 +699,7 @@ namespace H5PitRoad
 				if (Where(out key, out season, out order, out stamp)) did = key + ", " + stamp + ": " + RivalMemory.Begin(System.IO.Path.Combine(Entrypoint.Dir(), "rivals.txt"), key, season, order, stamp);
 			}
 			catch (Exception ex) { Say("this race is not saved for the next one: " + ex.Message); }
+			Ties.Read(l, s_you);
 			int n = 0, kept = 0; Array.Clear(s_id, 0, N); Array.Clear(s_from, 0, N); Array.Clear(s_low, 0, N);
 			try
 			{
@@ -698,14 +713,16 @@ namespace H5PitRoad
 					try { if (c != null) d = c.GetCurrentRelation(l[i].passport.persona_id); } catch (Exception) { }
 					bool book = c != null && CareerTalk.Book; float start = book && d != null ? d.score : 0f;      // the career: the game's own score, it has the end of the last race and your answers
 					if (start != 0f) n++;
-					if (!book && RivalMemory.Get(s_id[i], out p)) { start = p; if (Math.Abs(start) >= 1f) kept++; }
-					start = CareerTalk.Preset(start); s_rest[i] = -0.5f * start / 100f * Can(i);
+					bool had = start != 0f;
+					if (!book && RivalMemory.Get(s_id[i], out p)) { had = true; start = p; if (Math.Abs(start) >= 1f) kept++; }
+					float tie = Ties.Begins(i, s_you), level = !had ? 0f : CareerTalk.Preset(start - tie);      // the level is what happened between you, the bonus comes on top: it must not add up from race to race
+					start = Math.Max(-100f, Math.Min(100f, level + tie)); s_rest[i] = -Math.Max(-1f, Math.Min(1f, (0.5f * level + tie) / 100f)) * Can(i);
 					s_anger[i, s_you] -= start / 100f * Can(i); s_from[i] = s_low[i] = Points(i, s_anger[i, s_you]);
 				}
 			}
 			catch (Exception ex) { Say("career relationships not read: " + ex.Message); }
 			try { Mood(); } catch (Exception ex) { s_mood = NEUTRAL; Say("quick race mood not set: " + ex.Message); }
-			if (did != null) Say(did + "; " + kept + " drivers bring their opinion of you from the last race; everybody begins with the number of their level");
+			if (did != null) Say(did + "; " + kept + " drivers bring their opinion of you from the last race; everybody begins with the number of their level, teammates and the same make a little higher");
 			if (n > 0) Say("career: " + n + " drivers are your friend or rival in the game's own book");
 		}
 		private static readonly string[] s_id = new string[N];                          // the game's name for the driver in this car
@@ -798,6 +815,50 @@ namespace H5PitRoad
 				}
 			}
 			return false;
+		}
+
+		// 2026-12-29 tester. Two faults: a car was only out of control from 20 degrees on, and what it did after the
+		// touch (slide, spin, wall) went on your account; and a sudden move of his was partly counted as yours: his drift lagged 0.2 s behind his direction, and yours is measured against both.
+		// Now: the last steps before the touch, for both cars over the same time
+		private const int PAST = 8; private const float LOOSE = 0.14f, LOOSEDIRT = 0.5f, OWN = 2.5f;      // 8 / 29 degrees
+		private static readonly float[,] s_pastSlip = new float[N, PAST], s_pastSide = new float[N, PAST]; private static readonly Vector3[,] s_pastVel = new Vector3[N, PAST];
+		private static readonly int[] s_past = new int[N];                                // steps known in a row
+		private static int s_pastAt;
+		private static readonly float[] s_own = new float[N]; private static readonly int[] s_ownWith = new int[N];      // he slid into that car by himself: until then nothing that happens to him is its fault
+		private static void Past()
+		{
+			int last = s_pastAt; s_pastAt = (s_pastAt + 1) % PAST;
+			for (int i = 0; i < N; i++)
+			{
+				if (s_cars[i] == IntPtr.Zero) { s_past[i] = 0; continue; }
+				float side = i == s_me || s_ais[i] == IntPtr.Zero ? 0f : PitRoad.F(s_ais[i], Eng.Beside);
+				if (float.IsNaN(side)) { s_past[i] = 0; continue; }
+				if (s_past[i] > 0 && Math.Abs(side - s_pastSide[i, last]) >= 0.4f) s_past[i] = 0;      // his line begins to count somewhere else
+				s_pastSide[i, s_pastAt] = side; s_pastSlip[i, s_pastAt] = Math.Abs(AiMistakes.Slip(s_cars[i])); s_pastVel[i, s_pastAt] = s_vel[i];
+				if (s_past[i] < PAST) s_past[i]++;
+			}
+		}
+		// how sideways he was at most in the last steps before the touch, radians
+		private static float Before(int i) { float m = 0f; for (int k = 0; k < s_past[i]; k++) m = Math.Max(m, s_pastSlip[i, (s_pastAt - k + PAST) % PAST]); return m; }
+		// an AI car in trouble by itself: loose, or in one of the AI's mistakes; not when the other one hit it just before
+		private static bool Loose(int i, int other)
+		{
+			if (i == s_me || s_ais[i] == IntPtr.Zero || (s_now < s_wild[i] && s_wildBy[i] == other)) return false;
+			foreach (Hit k in s_fresh) if (k.victim == i && k.by == other) return false;
+			return AiMistakes.Errs(s_cars[i]) || Before(i) > (AiMistakes.Dirt() ? LOOSEDIRT : LOOSE);
+		}
+		// as Drift, over the last steps; false = not known, Drift has to do
+		private static bool Sudden(int i, int j, out float di, out float dj)
+		{
+			di = dj = 0f; if (Math.Abs(s_sign) < 5 || s_past[i] < PAST || s_past[j] < PAST || (i != s_me && s_ais[i] == IntPtr.Zero) || (j != s_me && s_ais[j] == IntPtr.Zero)) return false;
+			int first = (s_pastAt + 1) % PAST; float sg = Math.Sign(s_sign), t = 60f / (PAST - 1);
+			if (i != s_me) di = (s_pastSide[i, s_pastAt] - s_pastSide[i, first]) * t * sg;
+			if (j != s_me) dj = (s_pastSide[j, s_pastAt] - s_pastSide[j, first]) * t * sg;
+			if (i != s_me && j != s_me) return true;
+			int o = i == s_me ? j : i; Vector3 his = Vector3.zero, mine = Vector3.zero;
+			for (int k = 0; k < PAST; k++) if (k != first) { his += s_pastVel[o, k]; mine += s_pastVel[s_me, k]; }
+			float m = Across(his / (PAST - 1), mine / (PAST - 1), i == s_me ? dj : di); if (i == s_me) di = m; else dj = m;
+			return true;
 		}
 
 		// the car this driver goes after, or -1

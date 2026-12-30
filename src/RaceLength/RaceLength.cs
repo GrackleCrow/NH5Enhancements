@@ -6,12 +6,13 @@
 //     returns (int)t and RaceLengthInfo.GetLapCountForEvent = max(1, round(event laps * pct / 100))
 //   - every menu (quick race / career settings, difficulty summary, multiplayer lobby) lists TrackSettingsConfig.GetAvailableRaceLengths,
 //     and GetRaceLengthInfo(t) looks t up in the same list (static readonly m_race_lengths: 2 3 4 7 13 25 50 100)
-// So this plugin replaces that list with 2 3 4 7 13 25 30 35 ... 95 100 (a value the enum has no name for is just a number to the game).
+// So this plugin replaces that list with 2 3 4 7 13 25 30 35 ... 95 100 125 150 175 200 (a value the enum has no name for is just a number to the game).
 // Laps are rounded half up: .49 and below down, .5 and above up (the game sends an exact .5 to the even number). At least 1 lap.
 // Caveats:
 //   - a setting saved as e.g. 30% needs this plugin to load: without it the game's lookup finds nothing for 30 (set the length back to a
 //     stock one before removing the plugin)
-//   - online lobbies send the length to the other players; a player without the plugin can't use 30-95%
+//   - the game's awards for a 100% race and win ask for exactly 100, not more
+//   - online lobbies send the length to the other players; a player without the plugin can't use 30-95% or more than 100%
 // Log: <game>\H5TrackLoader\race_length.log
 using System;
 using System.Collections.Generic;
@@ -58,6 +59,7 @@ namespace H5RaceLength
 			List<int> pcts = new List<int> { 2, 3, 4, 7, 13, 25 };
 			for (int p = 30; p < 100; p += 5) pcts.Add(p);
 			pcts.Add(100);
+			pcts.AddRange(new[] { 125, 150, 175, 200 });      // 2026-12-28, tester. No further: the engine packs a lap number into 10 bits in one place (up to 1023), 200% of 500 laps = 1000
 
 			List<TrackSettingsConfig.RaceLengthInfo> list = new List<TrackSettingsConfig.RaceLengthInfo>();
 			foreach (int p in pcts) list.Add(new TrackSettingsConfig.RaceLengthInfo((TrackSettingsConfig.RaceLengthType)p, p + "%"));
@@ -105,6 +107,7 @@ namespace H5RaceLength
 		// numbers, no float error: (laps * pct + 50) / 100 is the lap count rounded half up; still at least 1
 		private static readonly Set<string> s_lapLogs = new Set<string>();
 
+		private const int MOST = 1000;      // laps of a race made longer: 23 left for overtime (see the list)
 		private static bool BeforeLaps(TrackSettingsConfig.RaceLengthInfo __instance, EventId e, ref int __result)
 		{
 			try
@@ -113,6 +116,7 @@ namespace H5RaceLength
 				if (info == null) return true;
 				int full = info.laps, pct = (int)__instance.t;
 				__result = Math.Max(1, (full * pct + 50) / 100);
+				if (pct > 100 && __result > MOST) __result = Math.Max(full, MOST);
 				string key = full + "/" + pct;
 				if (s_lapLogs.Count < 200 && s_lapLogs.Add(key))
 					Log("laps: " + pct + "% of " + full + " = " + (full * pct / 100.0).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " -> " + __result);

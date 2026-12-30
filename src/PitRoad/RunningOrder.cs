@@ -61,6 +61,22 @@ namespace H5PitRoad
 			System.Reflection.MethodInfo up = AccessTools.Method(typeof(VSInGamePosition), "Update");
 			if (up == null || AccessTools.Field(typeof(VSInGamePosition), "m_pos") == null || AccessTools.Field(typeof(VSInGamePosition), "m_viewport_idx") == null) { Entrypoint.Log("running order: position counter not as expected - it stays as it is"); return; }
 			h.Patch(up, null, new HarmonyMethod(typeof(RunningOrder), "AfterUpdate"));
+			// the two lists of the caution screens: laps down in a column of its own
+			foreach (Type t in new Type[] { typeof(LeaderRowController), typeof(SummaryRowController) })
+			{
+				System.Reflection.MethodInfo row = AccessTools.Method(t, "SetInformation");
+				if (row == null || AccessTools.Field(t, "m_lap") == null) Entrypoint.Log("running order: " + t.Name + " not as expected - no OFF and OUT there"); else h.Patch(row, null, new HarmonyMethod(typeof(RunningOrder), "AfterRow"));
+			}
+		}
+
+		private static void AfterRow(string driverName, bool is_focus, TextMeshProUGUI ___m_lap)
+		{
+			try
+			{
+				CarList l = CarList.GetGlobal(); if (is_focus || l == null || ___m_lap == null || string.IsNullOrEmpty(driverName)) return;
+				for (int i = 0; i < l.Count(); i++) if (l[i] != null && l[i].driver_name == driverName) { string off = AiDnf.Off(i); if (off != null) ___m_lap.text = off; return; }
+			}
+			catch (Exception ex) { if (s_errors++ < 3) Entrypoint.Log("running order: caution list: " + ex); }
 		}
 
 		// every frame while the game shows its counter
@@ -143,7 +159,7 @@ namespace H5PitRoad
 				if (r.car != car || r.entry != l[car]) { r.car = car; r.entry = l[car]; Who(b, r, l); }
 				if (r.first || r.mine != (car == me)) { r.first = false; r.mine = car == me; Paint(b, r); }
 				string sign = b.style == FIFTEEN && place > at ? "-" : "+";
-				Set(r.gap, car == me ? "" : Gap(near, car, mine, sign, b.style == FIFTEEN ? "0.00" : "0.0"));
+				Set(r.gap, car == me ? "" : AiDnf.Off(car) ?? Gap(near, car, mine, sign, b.style == FIFTEEN ? "0.00" : "0.0"));
 				if (b.style == FIFTEEN) { Color c = place > at ? Behind : Ahead; if (r.gap.color != c) r.gap.color = c; }
 			}
 			if ((s_told & (1 << b.style)) == 0)

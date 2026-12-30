@@ -29,18 +29,22 @@ namespace H5PitRoad
 			}
 		}
 
+		private static bool Pits(out PhysType.YFLeaderboard l)
+		{
+			int me = MGIGameMaster.GetGlobal().GetPlayerCar(0); PhysDLL.YFGetLeaderboard(out l); bool pits = false;
+			if (l.e != null) for (int i = 0; i < l.cnt && i < l.e.Length; i++) if (l.e[i].car == me) pits = l.e[i].intends_to_pit;
+			return pits;
+		}
 		private static bool Stop()
 		{
-			int me = MGIGameMaster.GetGlobal().GetPlayerCar(0); PhysType.YFLeaderboard l; PhysDLL.YFGetLeaderboard(out l); bool pits = false;
-			if (l.e != null) for (int i = 0; i < l.cnt && i < l.e.Length; i++) if (l.e[i].car == me) pits = l.e[i].intends_to_pit;
-			if (!pits) return false;
+			int me = MGIGameMaster.GetGlobal().GetPlayerCar(0); PhysType.YFLeaderboard l; if (!Pits(out l)) return false;
 			NHostData.PitTasks t; ((NHostData.IPitTasksProvider)MGIProviderManager.GetGlobal().GetPitTasksProvider()).Get(out t, 0);
 			string what = "tires " + t.tires + ", fuel " + t.fuel; PitAnimFactory made = PitAnimFactory.isInstantiated ? PitAnimFactory.Instance : null;
 			if (made == null || !made.IsReady() || !MGIPitboxController.isInstantiated) { Entrypoint.Log("caution replay: you pit (" + what + "), but the crew is not loaded"); return false; }
 			GameObject[] at = AccessTools.Field(typeof(MGIPitboxController), "m_anim_attach").GetValue(MGIPitboxController.Instance) as GameObject[];
 			if (at == null || at.Length == 0 || at[0] == null) { Entrypoint.Log("caution replay: you pit (" + what + "), but there is no stall for you"); return false; }
 			System.Diagnostics.Stopwatch took = System.Diagnostics.Stopwatch.StartNew();
-			ReplayCard.Stay(); CrewSounds.Ready(); s_crew = made.FabricateAnimation(t.tires, t.fuel, 0); if (s_crew == null) { ReplayCard.Wait = false; Entrypoint.Log("caution replay: you pit for no tires and no fuel, nothing to show"); return false; }
+			Unmount(); ReplayCard.Stay(); CrewSounds.Ready(); s_crew = made.FabricateAnimation(t.tires, t.fuel, 0); if (s_crew == null) { ReplayCard.Wait = false; Entrypoint.Log("caution replay: you pit for no tires and no fuel, nothing to show"); return false; }
 			bool other = MGIOptionsHub.GetGlobal().GetEventInfo().track.mirrorPitBoxes, later = Later(); Transform x = s_crew.transform; x.SetParent(at[0].transform);      // the same places as in PitAnimController
 			x.localPosition = other ? new Vector3(later ? 0.23f : 0.63f, 0.01f, 0.06f) : later ? new Vector3(-0.23f, 0.01f, -0.06f) : Vector3.zero; x.localRotation = Quaternion.identity;
 			Animator[] all = s_crew.GetComponentsInChildren<Animator>(true); foreach (Animator a in all) a.enabled = false;
@@ -50,11 +54,12 @@ namespace H5PitRoad
 			if (clock != null && clock.runtimeAnimatorController != null) foreach (AnimationClip c in clock.runtimeAnimatorController.animationClips) { longest = Math.Max(longest, c.length); foreach (AnimationEvent e in c.events) if (e.functionName == "AnimationOver") s_crewEnd = Math.Max(s_crewEnd, e.time); }
 			if (s_crewEnd < 2f) s_crewEnd = longest; if (s_crewEnd < 2f || s_crewEnd > 40f) s_crewEnd = 12f;
 			// from here on the replay itself is over: the cars go back to where they are, its signs go
-			ReplayEngines.Stop(); PutBack(); ClearSmoke();
+			ReplayEngines.Stop(); PutBack(); ClearSmoke(); try { RealLooks(); } catch (Exception ex) { Entrypoint.Log("caution replay: damage not put back: " + ex); }
 			if (s_sign != null) UnityEngine.Object.Destroy(s_sign); s_slow = null; s_list = null; Hint();
 			s_cam.SetParent(eye.transform, false); s_cam.localPosition = Vector3.zero; s_cam.localRotation = Quaternion.identity;
 			RaceCameras.RaceCameraPackage cams = RaceCameras.RaceCameraPackage.Instance; Camera race = cams == null ? null : cams.GetCamera(0); if (race != null) race.fieldOfView = s_fov;
 			try { MGI.Types.MonoLazySingleton<MGI.AtTrackEffects>.Instance.ResetTemporalEffects(0); } catch (Exception) { }
+			try { Field(me, at[0].transform.position, l); } catch (Exception ex) { s_field = false; Entrypoint.Log("caution replay: the field behind your pit stop: " + ex); }
 			s_people = all; s_crewRuns = false; s_crewTime = 0f; s_crewBegan = Time.unscaledTime; s_skipAt = -1f; s_skipCard = false; ReplayCard.Wait = true; s_phase = Phase.Pit;
 			Entrypoint.Log("caution replay: your pit stop (" + what + "), " + s_crewEnd.ToString("0.0") + " s, view " + s_fov.ToString("0") + " degrees (the scene's own " + eye.fieldOfView.ToString("0") + ") [" + took.ElapsedMilliseconds + " ms]");
 			return true;

@@ -16,19 +16,19 @@ using UnityEngine;
 namespace H5Horsepower
 {
 	// 2026-12-25 tester: all rows of NH5 Enhancements (also Field Size and Pit Road Speed) go through this one list, in the order and under the headings of Layout.
-	internal static class DrivingRow
+	internal static partial class DrivingRow
 	{
 		private static readonly string[][] Layout =
 		{
 			// 2026-12-27 tester. The game's last group of a page needs no heading of ours: rows added at the
 			// end of the list stand in it. Driving: AI SETTINGS, Gameplay: RACE SETTINGS. So these two groups have to come first on their page (Under).
-			new string[] { "AI DRIVERS", "AI Pace", "AI Mistakes", "AI Aggression", "AI Retaliation", "Payback Cooldown", "Quick Race Mood", "AI Cars" },
-			new string[] { "RACE", "Field Size", "Start Formation", "Start/Restart Speed", "Tire Failures", "AI DNFs", "Big Wrecks", "Crash Limiter", "Last Lap Cautions" },
+			new string[] { "AI DRIVERS", "AI Pace", "AI Mistakes", "AI Aggression", "AI Retaliation", "Payback Cooldown", "Quick Race Mood", "AI Pit Strategy", "AI Cars" },
+			new string[] { "RACE", "Field Size", "Duplicate Cars", "Start Formation", "Choose Rule", "Start/Restart Speed", "Tire Failures", "AI DNFs", "Damage Policy", "Repair After Garage", "Player Repairs", "Big Wrecks", "Crash Limiter", "Stage Cautions", "Last Lap Cautions" },
 			new string[] { "PIT ROAD AND CAUTIONS", "Pit Road Speed", "Pit Road Driving", "Pit Exit Driving", "Pit Speeding Tolerance", "Pit Exit Speeding Penalty", "Caution Driving", "Restart Driving" },
 			new string[] { "ENGINE", "Engine Power", "Smooth Power", "Short Track Power", "Gearing" },
 			new string[] { "TIRES AND HANDLING", "Tire Grip", "Tire Breakaway", "Tire Heat", "Handling Balance", "Superspeedway Balance", "Superspeedway Stability", "Player Grip", "Player Physics", "Player Setup" },
 			new string[] { "LOOKS", "Name Tag", "Rival Tags", "Lap Counter", "Position Counter", "Speedometer", "Ticker", "Grille Debris" },
-			new string[] { "REPLAYS", "Caution Replay", "Replay Length", "Last Lap Wreck" },
+			new string[] { "REPLAYS", "Caution Replay", "Replay Length", "On-Board Camera", "Last Lap Wreck" },
 			new string[] { "MORE" },      // a row that is not named above
 		};
 		private static readonly string[] OnDisplay = { "LOOKS", "REPLAYS" }, OnGameplay = { "RACE" }, Under = { "AI DRIVERS", "RACE" };

@@ -43,6 +43,7 @@ namespace H5AllTracks
 			Patch(h, AccessTools.Method(typeof(CarList), "should_add_pacecar"), null, new HarmonyMethod(me, "AfterPaceCar"));
 			Patch(h, AccessTools.Method(typeof(AI), "SetDirtSeriesNeverPit_Fuel"), new HarmonyMethod(me, "BeforeNeverPit"), null);
 			Patch(h, AccessTools.Method(typeof(CarList), "SetParticipants", new Type[] { typeof(List<CarEntry>) }), new HarmonyMethod(me, "BeforeField") { priority = Priority.Last }, null);   // after the other field sizes
+			LateModelTracks.Install(h);
 			Type tracks = Loader.T("H5TrackLoader.Tracks");   // added tracks' own setups (setups.txt) are per league
 			MethodInfo sl = tracks == null ? null : AccessTools.Method(tracks, "SetupLeague");
 			if (sl != null) Patch(h, sl, null, new HarmonyMethod(me, "AfterSetupLeague"));
@@ -285,8 +286,13 @@ namespace H5AllTracks
 			try
 			{
 				List<CarEntry> l = __0;
-				if (l == null || Now() != Kind.OnDirt || MGIOptionsHub.IsMultiplayer()) return;
-				int max = Event().track.resourceId == "Eldora" ? 32 : 24, racing = 0;   // pit stalls: Eldora 33, the others 24 or 25
+				if (l == null || MGIOptionsHub.IsMultiplayer()) return;
+				IEventInfo now = Event();
+				if (now == null || now.track == null) return;
+				int max = LateModelTracks.MaxCars(now.track.resourceId), racing = 0;
+				if (Now() == Kind.OnDirt) max = now.track.resourceId == "Eldora" ? 32 : 24;
+				if (max <= 0) return;
+				//   // pit stalls: Eldora 33, the others 24 or 25
 				foreach (CarEntry e in l) if (e != null && !e.IsPaceCar()) racing++;
 				int drop = racing - max;
 				if (drop <= 0) return;

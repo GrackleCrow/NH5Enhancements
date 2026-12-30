@@ -53,6 +53,7 @@ namespace H5PitRoad
 		internal static float Lead { get { return s_card != null && s_card.wipe ? Mathf.Clamp(s_card.shutAt, 0.2f, 2.5f) : 0.2f; } }
 		internal static bool Covering { get { return s_card != null && s_card.wipe && s_card.running && s_card.shut && !s_card.opened; } }      // the next look waits until it opens
 		internal static bool Wait;                                                                  // the replay under the card is not ready yet: it stays shut
+		internal static Sprite Photo { get { return s_photo; } }                                 // the track's loading picture, null = not known
 		internal static bool Blind { get; private set; }                                           // the last card is still over the race
 		// the last one: the race is set up behind it, which takes a moment, so it is let go on only shortly before the card opens
 		internal static bool Over { get { ReplayCard c = s_card; return c == null || !c.wipe ? Full(false) : c.shut && (c.opened || !c.running || c.openAt < 0f || c.at >= c.openAt - 0.6f); } }
@@ -297,11 +298,12 @@ namespace H5PitRoad
 				string key = "";
 				Type mods = AccessTools.TypeByName("H5TrackLoader.SteamNetMods"); System.Reflection.MethodInfo which = mods == null ? null : AccessTools.Method(mods, "ActiveKeyForCurrentLeague");
 				if (which != null) try { key = which.Invoke(null, null) as string ?? ""; } catch (Exception) { }
+				string late = H5AllTracks.LateModelTracks.LogoFile(); if (late != null) key = "Late Models";
 				if (key != "" && key.IndexOfAny(Path.GetInvalidFileNameChars()) < 0)
 				{
 					if (s_file == null || s_fileKey != key)
 					{
-						string file = Path.Combine(Path.Combine(Path.Combine(Path.GetDirectoryName(Application.dataPath), "H5TrackLoader"), key), key + "_series_logo.png");
+						string file = Path.Combine(Path.Combine(Path.Combine(Path.GetDirectoryName(Application.dataPath), "H5TrackLoader"), key), key + "_series_logo.png"); if (late != null) file = late;
 						if (File.Exists(file))
 						{
 							if (s_file != null) { Destroy(s_file.texture); Destroy(s_file); s_file = null; }

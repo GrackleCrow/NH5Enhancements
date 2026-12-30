@@ -499,7 +499,7 @@ namespace H5Horsepower
 		}
 
 		// the keys Save writes itself; other lines of the file are kept
-		private static readonly string[] Saved = { "power", "big_wrecks", "gearing", "grip", "heat", "ss_balance", "match", "physics", "balance", "setup", "ss", "short", "smooth", "more_rows", "advanced", "stiff", "cg", "breakaway", "tire_failures", "mistakes", "aggression", "retaliation", "payback_cooldown", "rival_tags", "quick_mood", "name_tag", "position", "lap_counter", "speedometer", "ticker", "grille_debris", "ai", "ai_pace" };
+		private static readonly string[] Saved = { "power", "big_wrecks", "gearing", "grip", "heat", "ss_balance", "match", "physics", "balance", "setup", "ss", "short", "smooth", "more_rows", "advanced", "stiff", "cg", "hold_up", "breakaway", "tire_failures", "mistakes", "aggression", "retaliation", "payback_cooldown", "rival_tags", "quick_mood", "name_tag", "position", "lap_counter", "speedometer", "ticker", "grille_debris", "ai", "ai_pace" };
 		// AI Pace (1.6, tester 2026-12-27): the AI drivers' target speed in percent, on top of everything else
 		private const int PACE_MIN = 90, PACE_MAX = 115;
 		private static int s_pace = 100;
@@ -517,6 +517,7 @@ namespace H5Horsepower
 			l.Add("ai = " + (s_ai ? "follow" : "off") + "   # follow: AI skill raised with the power so the AI cars keep up; off: AI unchanged");
 			l.Add("ai_pace = " + s_pace + "   # how fast the AI cars drive, in percent (90-115), on top of the game's difficulty and the ai line");
 			l.Add("advanced = " + (s_moreRows ? "on" : "off") + "   # on: Options > Driving also shows Gearing, Player Grip, Player Physics, Player Setup and AI Cars (after a game restart)");
+			l.Add("hold_up = " + (s_hold ? "on" : "off") + "   # on (default): stiffer AI springs and longer bump stops for you as power and downforce go up, so the cars do not drag on the track, and AI cars that slide sideways lose the added grip instead of rolling over | off");
 			l.Add("cg = " + (s_cg ? "auto" : "stock") + "   # centre of gravity: stock (default) | auto (lowered as Tire Grip goes up - made the car loose, 2026-12-19)");
 			l.Add("stiff = " + (StiffExp == 1f ? "full" : StiffExp == 0f ? "none" : StiffExp == 0.5f ? "half" : StiffExp.ToString(CultureInfo.InvariantCulture)) + "   # tire stiffness with Tire Grip: full (x grip) | half (x square root of grip, default) | none | 0-1");
 			l.Add("smooth = " + SmoothLabels[s_smooth].ToLowerInvariant() + "   # smooth power: off | mild | strong - less of the extra torque at low revs, same top-end power");
@@ -540,9 +541,9 @@ namespace H5Horsepower
 			l.Add("rival_tags = " + TagKeys[s_tags] + "   # -100 rival .. +100 friend on the nameplate of the driver ahead (needs retaliation): off | tags | alerts");
 			l.Add("name_tag = " + NameTagKeys[s_nametag] + "   # the tag over the car ahead of you: heat5 | classic (a balloon with the car number) | nascar15 (number and name) | heat2 (flat plate with position and name) | ignition (position, number, name, gap)");
 			l.Add("position = " + PositionKeys[s_position] + "   # top right corner: heat5 (the game's counter) | nascar15 (leader, car ahead, you, car behind, with times) | ignition (the seven cars around you, with number and gap) | nascar26 (box with position and number of cars)");
-			l.Add("lap_counter = " + LapKeys[s_lapcounter] + "   # top left corner: heat5 (the game's) | thunder04 (card with flag light, position and lap) | nascar08 (card with a round logo, position and lap) | nascar26 (panel with the logo of the race, lap, stage)");
-			l.Add("speedometer = " + SpeedKeys[s_speedometer] + "   # bottom right corner: heat5 (the game's) | thunder04 (dial with draft meter and fuel) | nascar08 (dial with warning lights) | nascar09 (one panel with speed, gear, revs, lap and position) | nascar26 (panel with revs, gear, speed, draft sign)");
-			l.Add("ticker = " + TickerKeys[s_ticker] + "   # the running order as a bar that scrolls at the top of the screen: off | tnt01 (speeds) | tnt04 (gaps below) | tnt07 | speed08 (silver, places gained and lost) | espn08 (lap and leader above, gaps, sponsors) | tnt09 (with your own place) | fox13 (lap and top 3 above) | tnt13 (leader above) | nbc15 (pages of five cars) | fox16 (box at the left, top 3 and pages of four cars) | fox20 (flag and race name above)");
+			l.Add("lap_counter = " + LapKeys[s_lapcounter] + "   # top left corner: off (for the tickers with the lap; the other pages stay) | heat5 (the game's) | thunder04 (card with flag light, position and lap) | nascar08 (card with a round logo, position and lap) | nascar26 (panel with the logo of the race, lap, stage)");
+			l.Add("speedometer = " + SpeedKeys[s_speedometer] + "   # bottom right corner: heat5 (the game's) | thunder04 (dial with draft meter and fuel) | nascar08 (dial with warning lights) | nascar09 (one panel with speed, gear, revs, lap and position) | heat2 (glowing dial of Heat Evolution and Heat 2) | heat3 (blue dial with the speed in a ring) | nascar21 (NASCAR 21: Ignition: bent rev band, shift lights, temperatures, tires, fuel) | nascar26 (panel with revs, gear, speed, draft sign)");
+			l.Add("ticker = " + TickerKeys[s_ticker] + "   # the running order as a bar that scrolls at the top of the screen: off | fox01 | tnt01 (speeds) | nbc01 (three cars at a time) | tnt04 (gaps below) | nbc05 | tnt07 | speed08 (silver, places gained and lost) | espn08 (lap and leader above, gaps, sponsors) | tnt09 (with your own place) | espn11 | fox13 (lap and top 3 above) | tnt13 (leader above) | nbc15 (pages of five cars) | fox16 (box at the left, top 3 and pages of four cars) | fox18 (tower at the left) | fox20 (flag and race name above) | nascar25 (tower) | cw25 (25 cars at once) | fox26 (tower). Playoff drivers are marked as that network did it");
 			l.Add("grille_debris = " + H5PitRoad.GrilleDebris.Keys[s_debris] + "   # wrappers, leaves and rubber on the nose of the cars until a pit stop, looks only: off | some | lot");
 			l.Add("gearing = " + (s_gear ? "auto" : "stock") + "   # auto: longer final drive with more power, so the limiter does not eat the gain; stock: the setup's own");
 			l.Add("power = " + s_pct.ToString("0.#", CultureInfo.InvariantCulture));
@@ -565,6 +566,7 @@ namespace H5Horsepower
 			s_short = ReadShort();
 			s_smooth = ReadSmooth();
 			StiffExp = ReadStiff();
+			try { string hu = ReadKeyRaw("hold_up"); s_hold = hu == null || hu.ToLowerInvariant() != "off"; } catch (Exception) { s_hold = true; }
 			try { string cg = ReadKeyRaw("cg"); s_cg = cg != null && cg.ToLowerInvariant() == "auto"; } catch (Exception) { s_cg = false; }
 			try { string mr = ReadKeyRaw("advanced") ?? ReadKeyRaw("more_rows"); s_moreRows = mr != null && (mr.ToLowerInvariant() == "on" || mr.ToLowerInvariant() == "yes" || mr == "1"); } catch (Exception) { s_moreRows = false; }
 			s_setupAi = ReadSetupAi();
@@ -629,6 +631,7 @@ namespace H5Horsepower
 				DrivingRow.Needs("Tire Breakaway", () => !s_lite);            // both work on the full model's tires
 				DrivingRow.Needs("Player Grip", () => !s_lite);
 				DrivingRow.Needs("Payback Cooldown", () => s_retaliation > 0);
+				DrivingRow.Needs("Name Tag", () => DrivingRow.Hats);          // Rival Tags stays: its cards and list are shown without the nameplate
 				DrivingRow.Needs("Rival Tags", () => s_retaliation > 0);
 				DrivingRow.Needs("Quick Race Mood", () => s_retaliation > 0);
 				DrivingRow.Install(h, "   Tire Grip", "Tire Grip", gl,
@@ -733,7 +736,7 @@ namespace H5Horsepower
 				s_active = s_active || Math.Abs(GripFactor - 1f) > 0.001f || s_bal != 0 || s_ssBal != 0 || s_match || s_break != 0;
 				if (__result == null || __result is Wrap || !s_active) return;
 				s_logged = 0; s_gearLogged = 0; s_cmpLogged = 0; s_cmpAi = 0; s_setupCmp = 0; s_gripLogged = 0; s_breakLogged = 0;
-				s_done.Clear();
+				s_done.Clear(); s_held.Clear(); s_holdLogged = 0;
 				string inner = __result.GetType().Name;
 				float ef = EngFactor;
 				__result = new Wrap(__result, ef);
@@ -795,12 +798,12 @@ namespace H5Horsepower
 		private static int s_position;
 		internal static int Position { get { return s_position; } }
 		// Lap Counter (PitRoad\LapPanel.cs)
-		private static readonly string[] LapKeys = { "heat5", "nascar26", "nascar08", "thunder04" }, LapLabels = { "Heat 5", "NASCAR 26", "NASCAR 08", "Thunder 2004" };
+		private static readonly string[] LapKeys = { "heat5", "nascar26", "nascar08", "thunder04", "off" }, LapLabels = { "Heat 5", "NASCAR 26", "NASCAR 08", "Thunder 2004", "Off" };
 		private static int s_lapcounter;
-		internal static int LapCounter { get { return s_lapcounter < 2 ? s_lapcounter : s_lapcounter + 1; } }      // the styles have the numbers of Speedometer: 1 NASCAR 26, 3 NASCAR 08, 4 Thunder 2004 (NASCAR 09 has the lap in its speed panel)
+		internal static int LapCounter { get { return s_lapcounter < 2 ? s_lapcounter : s_lapcounter + 1; } }      // the styles have the numbers of Speedometer: 1 NASCAR 26, 3 NASCAR 08, 4 Thunder 2004, 5 off (NASCAR 09 has the lap in its speed panel)
 		// Speedometer (PitRoad\HudNine.cs)
-		private static readonly string[] SpeedKeys = { "heat5", "nascar26", "nascar09", "nascar08", "thunder04" }, SpeedLabels = { "Heat 5", "NASCAR 26", "NASCAR 09", "NASCAR 08", "Thunder 2004" };
-		private static readonly string[] TickerKeys = { "off", "fox13", "fox20", "espn08", "speed08", "tnt01", "tnt04", "tnt07", "tnt09", "tnt13", "fox16", "nbc15" }; internal static readonly string[] TickerLabels = { "Off", "FOX 2013", "FOX 2020", "ESPN 2008", "SPEED 2008", "TNT 2001", "TNT 2004", "TNT 2007", "TNT 2009", "TNT 2013", "FOX 2016", "NBC 2015" };
+		private static readonly string[] SpeedKeys = { "heat5", "nascar26", "nascar09", "nascar08", "thunder04", "heat2", "heat3", "nascar21" }, SpeedLabels = { "Heat 5", "NASCAR 26", "NASCAR 09", "NASCAR 08", "Thunder 2004", "Heat 2", "Heat 3", "NASCAR 21" };
+		private static readonly string[] TickerKeys = { "off", "fox13", "fox20", "espn08", "speed08", "tnt01", "tnt04", "tnt07", "tnt09", "tnt13", "fox16", "nbc15", "fox01", "nbc01", "nbc05", "espn11", "fox18", "nascar25", "cw25", "fox26" }; internal static readonly string[] TickerLabels = { "Off", "FOX 2013", "FOX 2020", "ESPN 2008", "SPEED 2008", "TNT 2001", "TNT 2004", "TNT 2007", "TNT 2009", "TNT 2013", "FOX 2016", "NBC 2015", "FOX 2001", "NBC 2001", "NBC 2005", "ESPN 2011", "FOX 2018", "NASCAR 2025", "The CW 2025", "FOX 2026" };
 		private static int s_ticker;
 		internal static int Ticker { get { return s_ticker; } }
 		private static int s_speedometer;
@@ -809,9 +812,56 @@ namespace H5Horsepower
 		private static int s_debris;
 		internal static int Debris { get { return s_debris; } }
 		// the menu shows the looks by year, the game's own first; the numbers are the styles in PitRoad\ and stay as they are
-		private static readonly int[] NameTagOrder = { 0, 1, 3, 4, 2 }, PositionOrder = { 0, 2, 3, 1 }, LapOrder = { 0, 3, 2, 1 }, SpeedOrder = { 0, 4, 3, 2, 1 }, TickerOrder = { 0, 5, 6, 7, 4, 3, 8, 1, 9, 11, 10, 2 };
+		private static readonly int[] NameTagOrder = { 0, 1, 3, 4, 2 }, PositionOrder = { 0, 2, 3, 1 }, LapOrder = { 4, 0, 3, 2, 1 }, SpeedOrder = { 0, 4, 3, 2, 5, 6, 7, 1 }, TickerOrder = { 0, 12, 5, 13, 6, 14, 7, 4, 3, 8, 15, 1, 9, 11, 10, 16, 2, 17, 18, 19 };
 		private static string[] InOrder(string[] labels, int[] order) { return Array.ConvertAll(order, i => labels[i]); }
 		private static int ReadPick(string key, string[] keys) { try { string v = ReadKeyRaw(key); return v == null ? 0 : Math.Max(0, Array.IndexOf(keys, v.ToLowerInvariant())); } catch (Exception) { return 0; } }
+
+		// ---- hold the cars up (2026-12-28, a mod tester). More speed in the banking and
+		// the downforce of Superspeedway Stability press the car down harder, on Heat 5's own springs: the body has 5 inches to the track (ride) and touches it. Sparks = the body on the track.
+		// NEED = pounds more on an outside wheel: 0.4 of what comes on top of a corner like Talladega's (about 5200 lb from the banking, 911 lb of downforce at 200 mph); speed^2 goes with power^(2/3).
+		// The full model (yours) has bump stops: they reach higher, so the garage springs and the car's balance stay as they are until it is well down. The AI's simple model (the Lite axles, which only
+		// AI cars get) has none: its springs get stiffer. The ride height at rest does not change: the engine sets the springs' preload for it (0x180048dd0).
+		private const float BANK = 5200f, AERO = 911f;
+		private static bool s_hold = true; private static int s_holdLogged; private static readonly List<object> s_held = new List<object>();
+		internal static float Need(float power, float down) { float v2 = (float)Math.Pow(Math.Max(0.25f, power), 2.0 / 3.0); return Math.Max(0f, 0.4f * (BANK * (v2 - 1f) + AERO * (v2 * down - 1f))); }
+		internal static void Stops(float need, float rate, float height, float ride, out float r, out float h)
+		{
+			float most = Math.Max(height, Math.Min(3f, 0.6f * ride)); r = rate; h = Math.Min(most, height + need / Math.Max(100f, rate));
+			if (h >= most) r = Math.Min(2000f, Math.Max(rate, need / Math.Max(0.5f, most - height)));
+		}
+		private static Axle Hold(Axle a, string what)
+		{
+			if (a == null || !s_hold || a.ride.x < 3f || a.ride.x > 8f) return a;      // the dirt cars stand 12 inches up
+			foreach (object o in s_held) if (ReferenceEquals(o, a)) return a;
+			s_held.Add(a);
+			bool sup = IsSuper(); float need = Need(sup ? SsFactor : EngFactor, sup ? 1.064f * SsDown[s_ss] : 1f); if (sup && s_ss == 0) need = Need(SsFactor, 1f);
+			if (need < 20f) return a;
+			string was;
+			if (what.StartsWith("Lite", StringComparison.Ordinal))
+			{
+				float k = Math.Min(2f, 1f + need / 2000f), d = (float)Math.Sqrt(k);      // the dampers go with the root of it, or the cars would bounce
+				a.bump = new MGIGeom.Point2D(a.bump.x * d, a.bump.y * d); a.rebound = new MGIGeom.Point2D(a.rebound.x * d, a.rebound.y * d);
+				 was = "springs " + F(a.rate.x) + "-" + F(a.rate.y); a.rate = new MGIGeom.Point2D(a.rate.x * k, a.rate.y * k); was += " -> " + F(a.rate.x) + "-" + F(a.rate.y);
+			}
+			else
+			{
+				if (!(a.rubber_rate > 0f)) return a;
+				float r, h; Stops(need, a.rubber_rate, a.rubber_height, a.ride.x, out r, out h); was = "bump stops " + F(a.rubber_rate) + " lb/in over " + F(a.rubber_height) + " in -> " + F(r) + " over " + F(h); a.rubber_rate = r; a.rubber_height = h;
+			}
+			if (s_holdLogged++ < 4) Entrypoint.Log("hold up (" + what + "): " + need.ToString("0") + " lb more on a wheel, " + was);
+			return a;
+		}
+		// The AI's tires on the full model (only AI Blowovers puts AI cars on it): the force is sin(C atan(B x)), so far past the limit it levels off at sin(C pi/2). C is picked so that what is left there is
+		// Heat 5's own grip and not the raised one: a car that is round slides instead of digging in and going over. B = 1 / C keeps the feel below the limit. Your tires are not touched.
+		internal static float FadeC(float g) { return g <= 1.05f ? 1f : (float)(2.0 - Math.Asin(1.0 / g) * 2.0 / Math.PI); }
+		private static Axle Fade(Axle a)
+		{
+			if (a == null || !s_hold || Math.Abs(a.magic_c - 1f) > 0.001f) return a;
+			float c = FadeC(AiGrip); if (c > 1f) { a.magic_c = c; a.magic_b = a.magic_b / c; }
+			return a;
+		}
+		// how much more the AI's tires grip than Heat 5's, 1 = not more
+		internal static float AiGrip { get { return !s_hold || LessGrip || !s_active ? 1f : Math.Max(1f, GripFactor); } }
 
 		private static Axle Break(Axle a, string what)
 		{
@@ -868,10 +918,10 @@ namespace H5Horsepower
 			string ICarPhysicsData.FriendlyName() { return m_in.FriendlyName(); }
 			Chassis ICarPhysicsData.MakeChassis() { return LowerCg(m_in.MakeChassis()); }
 			Transmission ICarPhysicsData.MakeTransmission() { return m_in.MakeTransmission(); }
-			Axle ICarPhysicsData.MakeLiteFrontAxle() { return Grip(m_in.MakeLiteFrontAxle(), "LiteFrontAxle"); }
-			Axle ICarPhysicsData.MakeLiteRearAxle() { return Grip(m_in.MakeLiteRearAxle(), "LiteRearAxle"); }
-			Axle ICarPhysicsData.MakeFrontAxle() { return Break(Grip(MatchLite(m_in.MakeFrontAxle(), s_match ? m_in.MakeLiteFrontAxle() : null, "front"), "FrontAxle"), "front"); }
-			Axle ICarPhysicsData.MakeRearAxle() { return Break(Grip(MatchLite(m_in.MakeRearAxle(), s_match ? m_in.MakeLiteRearAxle() : null, "rear"), "RearAxle"), "rear"); }
+			Axle ICarPhysicsData.MakeLiteFrontAxle() { return Hold(Fade(Grip(m_in.MakeLiteFrontAxle(), "LiteFrontAxle")), "LiteFrontAxle"); }
+			Axle ICarPhysicsData.MakeLiteRearAxle() { return Hold(Fade(Grip(m_in.MakeLiteRearAxle(), "LiteRearAxle")), "LiteRearAxle"); }
+			Axle ICarPhysicsData.MakeFrontAxle() { return Hold(Break(Grip(MatchLite(m_in.MakeFrontAxle(), s_match ? m_in.MakeLiteFrontAxle() : null, "front"), "FrontAxle"), "front"), "FrontAxle"); }
+			Axle ICarPhysicsData.MakeRearAxle() { return Hold(Break(Grip(MatchLite(m_in.MakeRearAxle(), s_match ? m_in.MakeLiteRearAxle() : null, "rear"), "RearAxle"), "rear"), "RearAxle"); }
 			Engine ICarPhysicsData.MakeEngine() { return Scale(m_in.MakeEngine(), m_f, "engine"); }
 			List<OnCarTVCamera> ICarPhysicsData.GetOnCarTVCameras() { return m_in.GetOnCarTVCameras(); }
 

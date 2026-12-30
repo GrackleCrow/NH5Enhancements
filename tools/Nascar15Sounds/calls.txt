@@ -1,0 +1,34 @@
+# The call at the green flag of a race. "track: file, file" - one of them is drawn. "track night:" / "track day:" and track "words in the race name": count before the plain line.
+# general = every track without a line of its own. Names are the files in this folder, .wav, .mp3 or .ogg; add your own the same way.
+volume: 1.0
+
+general: atlanta500a, atlanta500b, atlanta500c, atlanta500d, autoclub500a, charlotte500
+Atlanta: atlanta500a, atlanta500b, atlanta500c, atlanta500d
+AutoClub: autoclub500a, autoclub500b
+Bristol day: bristol_day500a, bristol_day500b
+Bristol night: bristol_night500a, bristol_night500b
+Charlotte: charlotte500
+Charlotte "600": charlotte600
+Chicagoland: chicagoland400a, chicagoland400b
+Darlington: darlington500
+Daytona: daytona400
+Daytona "Daytona 500": daytona500a, daytona500b, daytona500c
+Daytona "Clash": daytonashootout
+Charlotte "All-Star": charlotte_allstar01, charlotte_allstar02
+Dover: dover500a, dover500b
+Homestead: homestead400
+Indianapolis: indianapolis400
+Kansas: kansas400
+Kentucky: kentucky400
+LasVegas: lasvegas400
+Martinsville: martinsville500, martinsville500b
+Michigan: michegan400a, michegan400b
+NewHampshire: newhampshire300, newhampshire301
+Phoenix day: phoenix500
+Phoenix night: phoenix_night500
+Pocono: pocono400a, pocono400b
+Richmond: richmond400a, richmond400b
+Sonoma: infineon350
+Talladega: taledega499, taledega500
+Texas: texas500a, texas500b
+WatkinsGlen: watkinsglen

@@ -89,13 +89,13 @@ namespace H5PitRoad
 
 		private static void Passes(IntPtr[] cars, int me, float now)
 		{
-			int n = 0; float mx = PitRoad.F(cars[me], 0xac), mz = PitRoad.F(cars[me], 0xb4);
+			int n = 0; float mx = PitRoad.F(cars[me], Eng.X), mz = PitRoad.F(cars[me], Eng.Z);
 			for (int i = 0; i < N; i++)
 			{
 				if (cars[i] == IntPtr.Zero) continue;
 				float back, off;
 				if (i != me && AiMistakes.Offset(cars[me], cars[i], out back, out off) && back < -4f && back > -30f && Math.Abs(off) < 1.6f && Speed(cars[i]) - Speed(cars[me]) > 0.7f) { s_run[i] = now; s_line[i] = AiAnger.Beside(i); }
-				float x = PitRoad.F(cars[i], 0xac) - mx, z = PitRoad.F(cars[i], 0xb4) - mz;
+				float x = PitRoad.F(cars[i], Eng.X) - mx, z = PitRoad.F(cars[i], Eng.Z) - mz;
 				if (x * x + z * z < 4900f && Speed(cars[i]) > 22f) s_near[n++] = i;
 			}
 			for (int a = 0; a < n; a++) for (int c = a + 1; c < n; c++)
@@ -135,6 +135,6 @@ namespace H5PitRoad
 		}
 
 		private static bool Racing(IntPtr c) { return Speed(c) > 22f && Math.Abs(AiMistakes.Slip(c)) < 0.15f; }
-		private static float Speed(IntPtr c) { return PitRoad.F(c, 0x1420); }
+		private static float Speed(IntPtr c) { return PitRoad.F(c, Eng.V); }
 	}
 }

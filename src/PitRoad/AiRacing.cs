@@ -18,8 +18,8 @@ namespace H5PitRoad
 	public static class AiRacing
 	{
 		private static readonly float[] PerRace = { 0f, 2f, 5f, 10f };       // moves over the race distance, whole field
-		private const int HATED = 0xbbc, STATE = 0xf08;                       // +0xf08 -> +0 lap, +4 position
-		private static readonly int[] Globals = { 0xa138c, 0xa1390, 0xa1388 };  // pass_hys_min, pass_hys_max, moveout_factor
+		private static int HATED { get { return Eng.Hated; } } private static int STATE { get { return Eng.State; } }                       // +0xf08 -> +0 lap, +4 position
+		private static int[] Globals { get { return Eng.Patience; } }  // pass_hys_min, pass_hys_max, moveout_factor
 		private const float STEP = 1f / 60f, LONG = 5f, WATCH = 5f, LENGTH = 5.2f;
 
 		private static readonly Random s_rnd = new Random();
@@ -33,6 +33,7 @@ namespace H5PitRoad
 		// the race is gone or was built again: the AI objects may be freed, nothing is written here
 		internal static void Clear() { s_ai = s_car = s_other = IntPtr.Zero; s_on = false; s_wait = -1f; s_count = 0; s_said = false; s_hunt.Clear(); Array.Clear(s_near, 0, s_near.Length); s_logLap = -1; s_none = 0; AiAnger.Clear(); AiDefend.Clear(); AiFriends.Clear(); }
 
+		internal static void Forget() { for (int i = 0; i < 3; i++) s_wrote[i] = float.NaN; }
 		internal static bool Busy(IntPtr car) { return s_ai != IntPtr.Zero && (car == s_car || car == s_other); }
 
 		// 0..1: what is at stake for the car in this place, the more so the later it is
@@ -41,6 +42,10 @@ namespace H5PitRoad
 			float w = pos <= 0 ? 0.15f : pos <= 2 ? 1f : pos == 3 ? 0.8f : pos <= 5 ? 0.6f : pos <= 10 ? 0.4f : 0.15f;
 			return 0.3f + (w - 0.3f) * progress;
 		}
+
+		internal static float Stake(int num, int pos, float progress) { return Math.Max(Stake(pos, progress), Desperation.Stake(num, progress)); }
+		// he has followed this car for a second
+		internal static bool Settled(int num, int prey) { return num >= 0 && num < s_near.Length && s_prey[num] == prey && s_near[num] >= 1f; }
 
 		internal static int Position(IntPtr ai)
 		{
@@ -53,6 +58,7 @@ namespace H5PitRoad
 		internal static void Step(IntPtr b, IntPtr h, int level, bool green, bool settled, float progress, float raceSeconds, int lap)
 		{
 			if (H5Horsepower.Horsepower.Retaliation > 0) AiAnger.Step(b, h, green, lap); else AiAnger.Off();
+			Desperation.Step(level, green, progress, lap);
 			if (++s_fieldTick >= 60) { s_fieldTick = 0; Field(b, level, progress); }
 			AiDefend.Step(b, h, settled, s_fieldTick % 6 == 1);
 			AiFriends.Step(b, h, green, settled, s_fieldTick % 6 == 2);
@@ -62,6 +68,7 @@ namespace H5PitRoad
 			if (progress < 0.5f) s_extra = 0;
 			if (!settled) return;
 			if (s_fieldTick % 6 == 3 && AiAnger.Try(b, h, progress)) return;
+			if (s_fieldTick % 6 == 4 && Desperation.Try(b, h, level, progress)) return;
 			if (level <= 0) { s_wait = -1f; return; }                                          // AI Aggression off: only paybacks
 			if (s_wait < 0f)
 			{
@@ -99,7 +106,7 @@ namespace H5PitRoad
 		}
 
 		// the car that makes the move is still the same object in the engine's table
-		private static bool Mine(IntPtr b) { return s_ai != IntPtr.Zero && Marshal.ReadIntPtr(b, AiMistakes.RVA_AI + s_num * 8) == s_ai && AiMistakes.IsAi(b, s_ai) && Marshal.ReadIntPtr(s_ai, 0xf20) == s_car; }
+		private static bool Mine(IntPtr b) { return s_ai != IntPtr.Zero && Marshal.ReadIntPtr(b, AiMistakes.RVA_AI + s_num * 8) == s_ai && AiMistakes.IsAi(b, s_ai) && Marshal.ReadIntPtr(s_ai, Eng.Car) == s_car; }
 
 		internal struct Racer { public IntPtr ai, car; public int num, pos; }
 
@@ -111,8 +118,8 @@ namespace H5PitRoad
 			for (int i = 0; i < AiMistakes.MAX_AI; i++)
 			{
 				IntPtr ai = Marshal.ReadIntPtr(b, AiMistakes.RVA_AI + i * 8);
-				if (ai == IntPtr.Zero || ai == mine || !AiMistakes.IsAi(b, ai) || Marshal.ReadInt32(ai, 0xf18) != i) continue;
-				IntPtr car = Marshal.ReadIntPtr(ai, 0xf20);
+				if (ai == IntPtr.Zero || ai == mine || !AiMistakes.IsAi(b, ai) || Marshal.ReadInt32(ai, Eng.Num) != i) continue;
+				IntPtr car = Marshal.ReadIntPtr(ai, Eng.Car);
 				if (car == IntPtr.Zero || car == myCar || !AiMistakes.Runs(b, i, car)) continue;
 				all.Add(new Racer { ai = ai, car = car, num = i, pos = Position(ai) });
 			}
@@ -142,17 +149,17 @@ namespace H5PitRoad
 				Racer a = all[i];
 				int k = -1;
 				for (int j = 0; j < all.Count && a.pos > 1; j++) if (j != i && all[j].pos == a.pos - 1) { k = j; break; }
-				float gap = k < 0 ? 9999f : Distance(a.car, all[k].car), v = PitRoad.F(a.car, 0x1420);
+				float gap = k < 0 ? 9999f : Distance(a.car, all[k].car), v = PitRoad.F(a.car, Eng.V);
 				bool near = gap <= STRIKE + 0.6f;      // + the lane beside
 				float ahead = 0f, lat = 0f;
 				bool behind = near && AiMistakes.Offset(a.car, all[k].car, out ahead, out lat) && ahead > -2.5f;      // behind him or beside him
 				if (!behind || s_prey[a.num] != all[k].num) s_near[a.num] = 0f; else s_near[a.num] += 0.1f;
 				s_prey[a.num] = k < 0 ? -1 : all[k].num;
 				bool chase = !near && v >= 22f && gap <= CHASE * v && gap < 130f;
-				if (chase && a.pos <= 10 && H5Horsepower.Horsepower.Aggression > 0)
+				if (chase && (a.pos <= 10 || Desperation.Need(a.num) >= 0.3f) && H5Horsepower.Horsepower.Aggression > 0)
 				{
 					// up to 0.5 m/s more each second (some 60 hp; 0.2 until test28: at Iowa P2 fell back from 17 to 46 m in 6 laps with it) while it is on the throttle: a few metres a lap, less far back in the field and early on; fades out as it gets there
-					float push = 0.5f * AiRacing.Stake(a.pos, progress) * progress * Math.Min(1f, (gap - STRIKE) / 7f + 0.1f);
+					float push = 0.5f * AiRacing.Stake(a.num, a.pos, progress) * progress * Math.Min(1f, (gap - STRIKE) / 7f + 0.1f);
 					if (v > 75f) push *= 0.5f;
 					s_hunt.Add(new Hunter { ai = a.ai, car = a.car, num = a.num, other = all[k].car, prey = all[k].num, me = all[k].ai == IntPtr.Zero, push = push });
 				}
@@ -181,7 +188,7 @@ namespace H5PitRoad
 
 		private static float Distance(IntPtr a, IntPtr o)
 		{
-			float x = PitRoad.F(a, 0xac) - PitRoad.F(o, 0xac), y = PitRoad.F(a, 0xb0) - PitRoad.F(o, 0xb0), z = PitRoad.F(a, 0xb4) - PitRoad.F(o, 0xb4);
+			float x = PitRoad.F(a, Eng.X) - PitRoad.F(o, Eng.X), y = PitRoad.F(a, Eng.Y) - PitRoad.F(o, Eng.Y), z = PitRoad.F(a, Eng.Z) - PitRoad.F(o, Eng.Z);
 			float d = (float)Math.Sqrt(x * x + y * y + z * z);
 			return d >= 0f ? d : 9999f;
 		}
@@ -192,11 +199,11 @@ namespace H5PitRoad
 			foreach (Hunter t in s_hunt)
 			{
 				if (Marshal.ReadIntPtr(b, AiMistakes.RVA_AI + t.num * 8) != t.ai || !AiMistakes.Runs(b, t.num, t.car) || AiMistakes.Acting(t.car) || Busy(t.car) || AiDefend.Beside(t.num, t.car) || AiFriends.Active(t.num) || (t.me ? Marshal.ReadIntPtr(h, 0x48) != t.other || Marshal.ReadByte(h, 0x58) != 0 : !AiMistakes.Runs(b, t.prey, t.other))) continue;
-				float v = PitRoad.F(t.car, 0x1420);
-				if (!(PitRoad.F(t.ai, 0xbec) > 0.6f) || !(PitRoad.F(t.ai, 0xbe8) < 0.05f) || !(v >= 22f && v < 110f) || !(v - PitRoad.F(t.other, 0x1420) < 2.5f)) continue;
-				if (!(v * Math.Abs(PitRoad.F(t.car, 0xdc)) < 8f) || !(Math.Abs(AiMistakes.Slip(t.car)) < 0.08f)) continue;
+				float v = PitRoad.F(t.car, Eng.V);
+				if (!(PitRoad.F(t.ai, Eng.Gas) > 0.6f) || !(PitRoad.F(t.ai, Eng.Brake) < 0.05f) || !(v >= 22f && v < 110f) || !(v - PitRoad.F(t.other, Eng.V) < 2.5f)) continue;
+				if (!(v * Math.Abs(PitRoad.F(t.car, Eng.Spin)) < 8f) || !(Math.Abs(AiMistakes.Slip(t.car)) < 0.08f)) continue;
 				float add = t.push * STEP;
-				for (int i = 0; i < 3; i++) AiMistakes.Put(t.car, 0xcc + i * 4, PitRoad.F(t.car, 0xcc + i * 4) + PitRoad.F(t.car, 0xa0 + i * 4) * add);
+				for (int i = 0; i < 3; i++) AiMistakes.Put(t.car, Eng.VX + i * 4, PitRoad.F(t.car, Eng.VX + i * 4) + PitRoad.F(t.car, Eng.FX + i * 4) * add);
 				Marshal.WriteInt32(t.car, AiMistakes.DIRTY, Marshal.ReadInt32(t.car, AiMistakes.DIRTY) | AiMistakes.DIRTY_VEL);
 			}
 		}
@@ -209,13 +216,13 @@ namespace H5PitRoad
 			for (int i = 0; i < ais; i++)
 			{
 				Racer a = all[i];
-				float v = PitRoad.F(a.car, 0x1420);
+				float v = PitRoad.F(a.car, Eng.V);
 				if (!(v >= 22f && v < 150f) || !(Math.Abs(AiMistakes.Slip(a.car)) < 0.12f) || AiMistakes.Acting(a.car)) continue;
 				int best = -1; float near = STRIKE; bool beside = false;
 				for (int j = 0; j < all.Count; j++)
 				{
 					float ahead, lat;
-					if (j == i || !AiMistakes.Offset(a.car, all[j].car, out ahead, out lat) || !(Math.Abs(PitRoad.F(a.car, 0xb0) - PitRoad.F(all[j].car, 0xb0)) < 2.2f)) continue;
+					if (j == i || !AiMistakes.Offset(a.car, all[j].car, out ahead, out lat) || !(Math.Abs(PitRoad.F(a.car, Eng.Y) - PitRoad.F(all[j].car, Eng.Y)) < 2.2f)) continue;
 					lat = Math.Abs(lat);
 					bool his = a.pos > 1 && all[j].pos == a.pos - 1;                                    // the car he races for the place: also from the next lane, or door to door
 					if (his && ahead > -2.5f && ahead <= LENGTH && lat > 2.15f && lat < 3.8f) { best = j; near = lat; beside = true; break; }
@@ -225,13 +232,13 @@ namespace H5PitRoad
 				}
 				if (best < 0) continue;
 				Racer o = all[best];
-				float ov = PitRoad.F(o.car, 0x1420);
+				float ov = PitRoad.F(o.car, Eng.V);
 				if (!(ov >= 20f && v - ov > (beside ? -3f : -1.5f) && v - ov < 6f) || !(Math.Abs(AiMistakes.Slip(o.car)) < 0.12f) || AiMistakes.Acting(o.car)) continue;
 				bool place = a.pos > 0 && o.pos == a.pos - 1;                                         // for the position
 				if (place && s_near[a.num] < 1f) continue;                                            // first settles in behind it
 				bool forWin = place && o.pos == 1 && progress >= 0.9f;
 				if (s_wait > 0f && !(forWin && s_rnd.NextDouble() < 0.02)) continue;                  // the last laps for the win: tried about every 5 s, next to the usual ones
-				float w = Stake(a.pos, progress) * (place ? 1f : 0.3f) * (forWin ? 3f : 1f) * (1f + 2f * AiAnger.Rage(a.num, o.num));      // rather on somebody he cannot stand
+				float w = Stake(a.num, a.pos, progress) * (place ? 1f : 0.3f) * (forWin ? 3f : 1f) * (1f + 2f * AiAnger.Rage(a.num, o.num)) * Ties.Target(a.num, o.num);      // rather on somebody he cannot stand
 				if (s_rnd.NextDouble() < (o.ai == IntPtr.Zero ? 0.9f * AiAnger.Friend(a.num) : 0f)) continue;      // a friend of yours mostly leaves you alone
 				sum += w;
 				if (s_rnd.NextDouble() * sum < w) { from = i; to = best; dist = near; lean = beside; win = forWin; }
@@ -240,16 +247,16 @@ namespace H5PitRoad
 			if (from < 0) return;
 			s_none = 0; s_lean = lean;
 			if (s_wait > 0f) s_extra++; else s_wait = -1f;
-			Begin(b, all[from], all[to], s_lean, dist, 2.5f + (1.5f + 2.5f * (float)s_rnd.NextDouble()) * Stake(all[from].pos, progress) * (0.4f + 0.6f * progress), progress, win ? ", for the win" : "");      // 6-8 mph early, 9-15 mph for the win at the end
+			Begin(b, all[from], all[to], s_lean, dist, 2.5f + (1.5f + 2.5f * (float)s_rnd.NextDouble()) * Stake(all[from].num, all[from].pos, progress) * (0.4f + 0.6f * progress), progress, win ? ", for the win" : "");      // 6-8 mph early, 9-15 mph for the win at the end
 		}
 
 		// a may start a move on o now: o is just ahead, or beside, at about the same speed, and both are settled
 		internal static bool InReach(Racer a, Racer o, out bool beside, out float near)
 		{
 			beside = false; near = 0f;
-			float v = PitRoad.F(a.car, 0x1420), ov = PitRoad.F(o.car, 0x1420), ahead, lat;
+			float v = PitRoad.F(a.car, Eng.V), ov = PitRoad.F(o.car, Eng.V), ahead, lat;
 			if (!(v >= 22f && v < 150f && ov >= 20f) || !(Math.Abs(v - ov) < (o.ai == IntPtr.Zero && AiAnger.After(a.num) ? 7f : 4f)) || AiMistakes.Acting(a.car) || AiMistakes.Acting(o.car)) return false;
-			if (!(Math.Abs(AiMistakes.Slip(a.car)) < 0.12f) || !(Math.Abs(AiMistakes.Slip(o.car)) < 0.12f) || !(Math.Abs(PitRoad.F(a.car, 0xb0) - PitRoad.F(o.car, 0xb0)) < 2.2f)) return false;
+			if (!(Math.Abs(AiMistakes.Slip(a.car)) < 0.12f) || !(Math.Abs(AiMistakes.Slip(o.car)) < 0.12f) || !(Math.Abs(PitRoad.F(a.car, Eng.Y) - PitRoad.F(o.car, Eng.Y)) < 2.2f)) return false;
 			if (!AiMistakes.Offset(a.car, o.car, out ahead, out lat)) return false;
 			lat = Math.Abs(lat);
 			if (ahead > STRIKE && v - ov < -1f) return false;                                 // you pull away: not from that far
@@ -263,17 +270,17 @@ namespace H5PitRoad
 		internal static bool Payback(int driver, int on) { return s_ai != IntPtr.Zero && s_paid && s_num == driver && s_target == on; }
 
 		// want = how much faster it may close in on the car ahead, m/s
-		internal static void Begin(IntPtr b, Racer m, Racer t, bool lean, float dist, float want, float progress, string why, float rage = 0f)
+		internal static void Begin(IntPtr b, Racer m, Racer t, bool lean, float dist, float want, float progress, string why, float rage = 0f, float dump = 0f)
 		{
 			AiDefend.Drop(b, m.num, null); AiFriends.Drop(b, m.num);
 			s_ai = m.ai; s_car = m.car; s_num = m.num; s_pos = m.pos; s_other = t.car; s_target = t.num; s_hisPos = t.pos; s_me = t.ai == IntPtr.Zero;
 			s_lean = lean; s_want = want; s_paid = why == " to pay it back";
-			float speed = PitRoad.F(s_car, 0x1420);
+			float speed = PitRoad.F(s_car, Eng.V);
 			if (s_lean) s_want = 0.8f + 1.2f * (s_want - 2.5f) / 4f;                                       // sideways: 2-4 mph
 			if (speed > 75f) s_want = Math.Min(s_want, s_lean ? 1.2f : 3f);                                             // at the fast tracks a tap is enough
 			// 2026-12-26 tester: he comes in faster, stays on it after the first
 			// contact (s_plow seconds) and does not give up so soon. Only when it is you he goes after; the faster the track, the less of it
-			s_plow = s_shove = 0f; s_power = 0.13f;
+			s_plow = s_shove = 0f; s_power = 0.13f; s_dump = dump > 0f;
 			if (s_paid && s_me)
 			{
 				float miles = AiMistakes.Miles(), hard = AiAnger.Hard(s_num) * Fury[Math.Max(0, Math.Min(3, H5Horsepower.Horsepower.Retaliation))]; bool small = miles > 0f && miles <= 1.1f && speed < 75f;
@@ -281,8 +288,14 @@ namespace H5PitRoad
 				s_power = small ? 0.25f : speed < 75f ? 0.2f : 0.13f;                      // m/s more each step: 15 / 12 / 8 m/s in a second; with 8 the hit was hardly harder than before (simulated)
 				s_want = s_lean ? Math.Min(speed > 75f ? 1.6f : 4f, (small ? 2.4f + 1.6f * rage : 1.8f + 1.2f * rage) * hard) : speed > 75f ? Math.Min(4.5f, 4f * hard) : Math.Min(small ? 11f : 9f, (small ? 6.5f + 4f * rage : 5f + 3f * rage) * hard);
 			}
+			else if (dump > 0f)                                                                // Desperation: on anybody, shorter than a payback on you
+			{
+				float miles = AiMistakes.Miles(); bool small = miles > 0f && miles <= 1.1f && speed < 75f;
+				s_plow = small ? 1.4f : speed < 75f ? 1f : 0.4f; s_power = small ? 0.2f : speed < 75f ? 0.17f : 0.13f;
+				s_want = s_lean ? (speed > 75f ? 1.5f : 2f + dump) : speed > 75f ? 4f : (small ? 5f : 4.5f) + 2f * dump;
+			}
 			s_old = Marshal.ReadInt32(s_ai, HATED); Marshal.WriteInt32(s_ai, HATED, s_target);
-			s_on = true; s_t = s_end = s_hisSlip = s_mySlip = 0f; s_touch = -1f; s_hit = 0f; s_why = ""; s_gap = dist; s_closing = s_lean ? 0f : speed - PitRoad.F(s_other, 0x1420); s_hisV0 = s_hisMin = PitRoad.F(s_other, 0x1420);
+			s_on = true; s_t = s_end = s_hisSlip = s_mySlip = 0f; s_touch = -1f; s_hit = 0f; s_why = ""; s_gap = dist; s_closing = s_lean ? 0f : speed - PitRoad.F(s_other, Eng.V); s_hisV0 = s_hisMin = PitRoad.F(s_other, Eng.V);
 			s_count++;
 			Say("#" + s_count + " (" + (progress * 100f).ToString("0") + "% of the race): car " + s_num + " in P" + s_pos + (s_lean ? " leans on " : " does not lift for ") + Who() + " in P" + s_hisPos + why + ", at "
 				+ (speed * 2.25f).ToString("0") + " mph, " + (s_want * 2.25f).ToString("0") + (s_lean ? " mph sideways at most" : " mph faster at most"));
@@ -290,8 +303,9 @@ namespace H5PitRoad
 
 		private static readonly float[] Fury = { 0f, 0.75f, 1f, 1.2f };                      // by AI Retaliation: Low, Medium, High
 		private static float s_endAhead, s_endLat;
+		private static bool s_dump;
 		private static float s_plow, s_shove, s_power = 0.13f;      // s_shove: s in contact while he pushes
-		private static bool Turns() { return Math.Abs(PitRoad.F(s_car, 0xdc)) * PitRoad.F(s_car, 0x1420) > 4f; }
+		private static bool Turns() { return Math.Abs(PitRoad.F(s_car, Eng.Spin)) * PitRoad.F(s_car, Eng.V) > 4f; }
 		 private static bool s_hitSide;                                                        // s he keeps pushing after the contact, 0 = lets go (every other move)
 		private static string Who() { return s_me ? "you" : "car " + s_target; }
 
@@ -299,6 +313,7 @@ namespace H5PitRoad
 		{
 			if (s_on && Marshal.ReadInt32(s_ai, HATED) == s_target) Marshal.WriteInt32(s_ai, HATED, s_old);
 			if (s_on && s_paid) AiAnger.Settled(s_num, s_target, s_touch >= 0f && (!s_me || s_hit >= (s_power < 0.15f ? 1f : 2f) || s_hisSlip > 0.12f || s_shove >= 1.2f), s_touch >= 0f);      // a brush is no payback
+			if (s_on && s_dump && s_touch >= 0f) Desperation.Dumped(s_num);
 			s_on = false; s_end = s_t;
 		}
 
@@ -308,10 +323,10 @@ namespace H5PitRoad
 			if (!Mine(b)) { s_ai = s_car = s_other = IntPtr.Zero; s_on = false; return; }
 			bool there = s_me ? Marshal.ReadIntPtr(h, 0x48) == s_other && Marshal.ReadByte(h, 0x58) == 0 : AiMistakes.Runs(b, s_target, s_other);
 			s_t += STEP;
-			float ahead = 99f, lat = 0f, v = PitRoad.F(s_car, 0x1420);
+			float ahead = 99f, lat = 0f, v = PitRoad.F(s_car, Eng.V);
 			if (there && AiMistakes.Offset(s_car, s_other, out ahead, out lat))
 			{
-				float ov = PitRoad.F(s_other, 0x1420), slip = Math.Abs(AiMistakes.Slip(s_other));
+				float ov = PitRoad.F(s_other, Eng.V), slip = Math.Abs(AiMistakes.Slip(s_other));
 				s_hisSlip = Math.Max(s_hisSlip, slip); s_hisMin = Math.Min(s_hisMin, ov);
 				s_mySlip = Math.Max(s_mySlip, Math.Abs(AiMistakes.Slip(s_car)));
 				if (s_on && s_lean) { if (Math.Abs(ahead) <= LENGTH) s_gap = Math.Min(s_gap, Math.Abs(lat)); }
@@ -351,24 +366,24 @@ namespace H5PitRoad
 			// slower the closer he gets, and once his nose is beside you he leans on you
 			bool lane = Math.Abs(lat) < (s_plow > 0f && lead > 7f && Turns() ? 2.2f + 0.2f * lead : 2.2f), next = !lane && s_plow > 0f && lead > 0f;
 			float add = lane || next ? Math.Max(0f, Math.Min(s_power, (next ? Math.Min(s_want, 1f + 0.3f * lead) : s_want) - closing)) : 0f;
-			float fx = PitRoad.F(s_car, 0xa0), fz = PitRoad.F(s_car, 0xa8), l = (float)Math.Sqrt(fx * fx + fz * fz);
+			float fx = PitRoad.F(s_car, Eng.FX), fz = PitRoad.F(s_car, Eng.FZ), l = (float)Math.Sqrt(fx * fx + fz * fz);
 			if (!(l > 0.5f)) return;
 			float side = Math.Sign(lat), nx = side * fz / l, nz = -side * fx / l;
-			float drift = (PitRoad.F(s_car, 0xcc) - PitRoad.F(s_other, 0xcc)) * nx + (PitRoad.F(s_car, 0xd4) - PitRoad.F(s_other, 0xd4)) * nz;
+			float drift = (PitRoad.F(s_car, Eng.VX) - PitRoad.F(s_other, Eng.VX)) * nx + (PitRoad.F(s_car, Eng.VZ) - PitRoad.F(s_other, Eng.VZ)) * nz;
 			float over = Math.Abs(lat) > 0.6f ? Math.Max(0f, Math.Min(0.05f, Math.Min(1.6f, Math.Abs(lat) - 0.5f) - drift)) : 0f;
 			if (!(add > 0f)) add = 0f;
-			if (s_plow > 0f && Math.Abs(PitRoad.F(s_car, 0xdc)) * PitRoad.F(s_car, 0x1420) > 9f) add *= 0.6f;      // in a corner: hard, but not straight into the wall
+			if (s_plow > 0f && Math.Abs(PitRoad.F(s_car, Eng.Spin)) * PitRoad.F(s_car, Eng.V) > 9f) add *= 0.6f;      // in a corner: hard, but not straight into the wall
 			if (!(over > 0f)) over = 0f;
 			if (add + over <= 0f) return;
-			for (int i = 0; i < 3; i++) AiMistakes.Put(s_car, 0xcc + i * 4, PitRoad.F(s_car, 0xcc + i * 4) + PitRoad.F(s_car, 0xa0 + i * 4) * add + (i == 0 ? nx * over : i == 2 ? nz * over : 0f));
+			for (int i = 0; i < 3; i++) AiMistakes.Put(s_car, Eng.VX + i * 4, PitRoad.F(s_car, Eng.VX + i * 4) + PitRoad.F(s_car, Eng.FX + i * 4) * add + (i == 0 ? nx * over : i == 2 ? nz * over : 0f));
 			Marshal.WriteInt32(s_car, AiMistakes.DIRTY, Marshal.ReadInt32(s_car, AiMistakes.DIRTY) | AiMistakes.DIRTY_VEL);
 		}
 
 		// how fast it moves sideways towards the other car, m/s
 		private static float Sideways(float lat)
 		{
-			float fx = PitRoad.F(s_car, 0xa0), fz = PitRoad.F(s_car, 0xa8), l = (float)Math.Sqrt(fx * fx + fz * fz);
-			return l > 0.5f ? Math.Sign(lat) * ((PitRoad.F(s_car, 0xcc) - PitRoad.F(s_other, 0xcc)) * fz - (PitRoad.F(s_car, 0xd4) - PitRoad.F(s_other, 0xd4)) * fx) / l : 0f;
+			float fx = PitRoad.F(s_car, Eng.FX), fz = PitRoad.F(s_car, Eng.FZ), l = (float)Math.Sqrt(fx * fx + fz * fz);
+			return l > 0.5f ? Math.Sign(lat) * ((PitRoad.F(s_car, Eng.VX) - PitRoad.F(s_other, Eng.VX)) * fz - (PitRoad.F(s_car, Eng.VZ) - PitRoad.F(s_other, Eng.VZ)) * fx) / l : 0f;
 		}
 
 		// test65: two leans were over after half a second because one of them drove clear of the other: he stays beside you, up to 6 m/s faster or slower in a second
@@ -376,21 +391,21 @@ namespace H5PitRoad
 		{
 			float most = 0.4f * s_power, add = Math.Max(-most, Math.Min(most, Math.Max(-3f, Math.Min(3f, 0.8f * ahead)) - closing));
 			if (float.IsNaN(add) || (add < 0f && his < 20f)) return;                          // you brake hard or crash: he does not stop in traffic for that
-			for (int i = 0; i < 3; i++) AiMistakes.Put(s_car, 0xcc + i * 4, PitRoad.F(s_car, 0xcc + i * 4) + PitRoad.F(s_car, 0xa0 + i * 4) * add);
+			for (int i = 0; i < 3; i++) AiMistakes.Put(s_car, Eng.VX + i * 4, PitRoad.F(s_car, Eng.VX + i * 4) + PitRoad.F(s_car, Eng.FX + i * 4) * add);
 			Marshal.WriteInt32(s_car, AiMistakes.DIRTY, Marshal.ReadInt32(s_car, AiMistakes.DIRTY) | AiMistakes.DIRTY_VEL);
 		}
 
 		// door to door: moves over until they touch
 		private static void Lean(float lat)
 		{
-			float fx = PitRoad.F(s_car, 0xa0), fz = PitRoad.F(s_car, 0xa8), l = (float)Math.Sqrt(fx * fx + fz * fz), side = Math.Sign(lat);
+			float fx = PitRoad.F(s_car, Eng.FX), fz = PitRoad.F(s_car, Eng.FZ), l = (float)Math.Sqrt(fx * fx + fz * fz), side = Math.Sign(lat);
 			// a payback on you: harder on the short tracks (test63 at 71 mph: 4 mph at the contact, 2.8 s of push, and the tester only lost 8 mph)
 			float most = s_plow <= 0f ? 0.12f : s_power > 0.22f ? 0.26f : s_power > 0.15f ? 0.2f : 0.12f, soon = s_plow > 0f ? 0.25f : 0.5f;
 			if (s_plow > 0f && Math.Abs(lat) < 1.2f) return;                                    // not door to door any more
-			if (s_plow > 0f && Math.Abs(PitRoad.F(s_car, 0xdc)) * PitRoad.F(s_car, 0x1420) > 9f) most *= s_power > 0.22f ? 1.15f : 0.85f;      // in a corner: slow on a short track, and the tires work against it (test64 with 0.13: 2 and 0 mph sideways, nothing came of it)
+			if (s_plow > 0f && Math.Abs(PitRoad.F(s_car, Eng.Spin)) * PitRoad.F(s_car, Eng.V) > 9f) most *= s_power > 0.22f ? 1.15f : 0.85f;      // in a corner: slow on a short track, and the tires work against it (test64 with 0.13: 2 and 0 mph sideways, nothing came of it)
 			float push = Math.Min(most, s_want * Math.Min(1f, s_t / soon) - Sideways(lat));
 			if (!(l > 0.5f) || !(push > 0f)) return;
-			AiMistakes.Put(s_car, 0xcc, PitRoad.F(s_car, 0xcc) + side * fz / l * push); AiMistakes.Put(s_car, 0xd4, PitRoad.F(s_car, 0xd4) - side * fx / l * push);
+			AiMistakes.Put(s_car, Eng.VX, PitRoad.F(s_car, Eng.VX) + side * fz / l * push); AiMistakes.Put(s_car, Eng.VZ, PitRoad.F(s_car, Eng.VZ) - side * fx / l * push);
 			Marshal.WriteInt32(s_car, AiMistakes.DIRTY, Marshal.ReadInt32(s_car, AiMistakes.DIRTY) | AiMistakes.DIRTY_VEL);
 		}
 

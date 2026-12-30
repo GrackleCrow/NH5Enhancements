@@ -12,9 +12,8 @@ namespace H5PitRoad
 {
 	internal static class DamagePits
 	{
-		private const int N = 64, STATE = 0x1d80, FLAG_STAGE = 1, FLAG_CAUTION = 2, FLAG_GREEN = 4;
-		private const int RVA_REPORTER_VT = 0x86b80, RVA_INTENT = 0x61350, MENU = 0xc0c, MENU_SIZE = 0x28;
-		private const int REPORTER = 0xf10, DECIDED = 0xed0, OUT = 0xf5f, STAGE = 0xc34, CAR = 0xf20, WHEEL = 0x378, WSIZE = 0x350, W_BENT = 0xc0;
+		private const int N = 64, FLAG_STAGE = 1, FLAG_CAUTION = 2, FLAG_GREEN = 4;
+		private const int MENU_SIZE = 0x28;
 		private const float HURT = 0.12f, MORE = 0.08f;      // part of a zone that is broken: light scrapes are 3 to 10% / so much more than at his last stop, else he would come in at every caution
 		private static readonly int[] Zones = { 0, 1, 6, 7, 8, 9 };
 		private static readonly string[] ZoneNames = { "radiator", "engine", "front", "rear", "left side", "right side" };
@@ -38,7 +37,7 @@ namespace H5PitRoad
 		{
 			IntPtr rc = Marshal.ReadIntPtr(b, AiMistakes.RVA_RACE_CONTROL);
 			if (!CautionDrive.Known(b, rc)) return;                                             // also while the game builds the race again after a caution: nothing is forgotten
-			int tick = PitRoad.Tick(), flag = Marshal.ReadInt32(rc, STATE + 0x18), cautions = CautionDrive.Cautions(b, rc);
+			int tick = PitRoad.Tick(), flag = CautionDrive.Flag(rc), cautions = CautionDrive.Cautions(b, rc);
 			if (tick == s_tick) return;                                                         // paused
 			if (tick < s_tick) { s_next = 0; s_greenAt = -1; }
 			s_tick = tick;
@@ -49,7 +48,7 @@ namespace H5PitRoad
 			if (!yellow && s_yellow) s_check = s_count > 0;
 			s_yellow = yellow;
 			if (flag != FLAG_GREEN) s_greenAt = -1; else if (s_greenAt < 0) s_greenAt = tick;
-			if (s_check && s_greenAt >= 0 && tick > s_greenAt + 60) { s_check = false; After(b, h); return; }
+			if (s_check && s_greenAt >= 0 && tick > s_greenAt + 180) { s_check = false; After(b, h); return; }
 			if (!yellow || tick < s_next) return;
 			s_next = tick + 30;                                                                 // twice a second: a wreck goes on after the yellow is out
 			if (s_base != b && !Find(b)) return;
@@ -70,10 +69,10 @@ namespace H5PitRoad
 			}
 			for (int i = 0; i < AiMistakes.MAX_AI; i++)
 			{
-				IntPtr ai = Marshal.ReadIntPtr(b, AiMistakes.RVA_AI + i * 8);
+				IntPtr ai = Marshal.ReadIntPtr(b, Eng.Table + i * 8);
 				if (ai == IntPtr.Zero || ai == mine || !AiMistakes.IsAi(b, ai)) continue;
-				IntPtr car = Marshal.ReadIntPtr(ai, CAR);
-				if (car == IntPtr.Zero || car == myCar || Marshal.ReadInt32(ai, DECIDED) != 1) continue;      // he has not made up his mind yet: his own answer would come after this one
+				IntPtr car = Marshal.ReadIntPtr(ai, Eng.Car);
+				if (car == IntPtr.Zero || car == myCar || Marshal.ReadInt32(ai, Eng.Decided) != 1) continue;      // he has not made up his mind yet: his own answer would come after this one
 				known = true;
 				int num = TireFailures.Number(car);
 				if (num < 0 || s_asked[num] || AiDnf.IsOut(num)) continue;
@@ -81,7 +80,7 @@ namespace H5PitRoad
 				if (hurt >= 0.05f && !s_listed) { seen++; list += (list == "" ? "" : ", ") + "car " + num + " " + what; }
 				if (hurt >= HURT && hurt < Enough()) { if (!s_stays[num]) Say("car " + num + " in P" + AiRacing.Position(ai) + " (" + what + ") stays out: with " + AiMistakes.LapsLeft() + " laps left only from " + (Enough() * 100f).ToString("0") + "%"); s_stays[num] = true; continue; }
 				if (hurt < HURT || (s_had[num] > 0f && hurt < s_had[num] + MORE)) continue;
-				if (Marshal.ReadByte(ai, OUT) != 0 || (uint)Marshal.ReadInt32(ai, STAGE) >= 2) continue;       // out of the race / in the pits
+				if (Marshal.ReadByte(ai, Eng.Out) != 0 || (uint)Marshal.ReadInt32(ai, Eng.Stage) >= 2) continue;       // out of the race / in the pits
 				s_asked[num] = true;
 				if (Pits(l, num)) { s_had[num] = hurt; s_count++; Say("car " + num + " (" + what + ") pits anyway"); continue; }
 				if (!Ask(b, ai, car, tick)) continue;
@@ -99,20 +98,30 @@ namespace H5PitRoad
 			return laps <= 0 ? HURT : HURT + 0.25f * Math.Max(0f, Math.Min(1f, 1f - 2f * left / laps));
 		}
 
-		private static bool Pits(PhysType.YFLeaderboard l, int num)
+		internal static bool Pits(PhysType.YFLeaderboard l, int num)
 		{
 			if (l.e != null) for (int i = 0; i < l.cnt && i < l.e.Length; i++) if (l.e[i].car == num) return l.e[i].intends_to_pit;
 			return false;
 		}
 
-		private static bool Ask(IntPtr b, IntPtr ai, IntPtr car, int tick)
+		// the engine is told to work out drag and lift again; SRX's does at every step
+		internal static void NewBody(IntPtr car) { if (Eng.AeroNew >= 0) Marshal.WriteByte(car, Eng.AeroNew, 1); }
+		// another physics engine (Late Models)
+		internal static void Switch() { s_base = IntPtr.Zero; s_off = s_yellow = s_check = false; s_tick = s_greenAt = -1; s_next = s_cautions = s_count = 0; Array.Clear(s_asked, 0, N); Array.Clear(s_stays, 0, N); Array.Clear(s_had, 0, N); }
+		internal static void Keeps(int num, float hurt) { if (num >= 0 && num < N) s_had[num] = Math.Max(0.01f, hurt); }      // patched up: this much stays broken, no reason to come in for it
+		internal static bool Asked(int num) { return num >= 0 && num < N && s_asked[num]; }
+		private static bool Ask(IntPtr b, IntPtr ai, IntPtr car, int tick) { return Ask(b, ai, car, tick, 0, 0, 0); }
+		// also for PitStrategy: a second answer to race control, with this menu
+		internal static bool Ask(IntPtr b, IntPtr ai, IntPtr car, int tick, int fuel, int tires, int damage)
 		{
-			IntPtr r = Marshal.ReadIntPtr(ai, REPORTER);
-			if (r == IntPtr.Zero || Marshal.ReadIntPtr(r) != At(b, RVA_REPORTER_VT)) { Say("no race control for this car: he stays out"); return false; }
-			Marshal.WriteInt32(ai, MENU, 0); Marshal.WriteInt32(ai, MENU + 4, 0); Marshal.WriteInt32(ai, MENU + 8, 0);      // PitTasks: fill it up, four tires, repair; the rest (wedge, pressures, tape) stays his
-			for (int i = 0; i < MENU_SIZE; i += 4) Marshal.WriteInt32(s_menu, i, Marshal.ReadInt32(ai, MENU + i));
+			if (s_off || (s_base != b && !Find(b))) return false;
+			IntPtr r = Marshal.ReadIntPtr(ai, Eng.Report);
+			if (r == IntPtr.Zero || Marshal.ReadIntPtr(r) != At(b, Eng.ReportVt)) { Say("no race control for this car: he stays out"); return false; }
+			if (EngineFile.Other && Marshal.ReadInt32(ai, Eng.Side) == 0) return false;            // no way into the pits here
+			Marshal.WriteInt32(ai, Eng.Menu, fuel); Marshal.WriteInt32(ai, Eng.Menu + 4, tires); Marshal.WriteInt32(ai, Eng.Menu + 8, damage);      // PitTasks: fill it up, four tires, repair; the rest (wedge, pressures, tape) stays his
+			for (int i = 0; i < MENU_SIZE; i += 4) Marshal.WriteInt32(s_menu, i, Marshal.ReadInt32(ai, Eng.Menu + i));
 			TireFailures.Plan(b, ai, car);                                                      // the engine does this too for a driver who decides to pit: he heads for pit road
-			Marshal.WriteByte(car, 0x10dd, 0);
+			Marshal.WriteByte(car, Eng.Refused, 0);
 			s_intent(r, tick, 1, s_menu);
 			return true;
 		}
@@ -124,7 +133,7 @@ namespace H5PitRoad
 			PhysDLL.LMPhysicsGetCarComponentStatus(out st, num);
 			if (st.damage_amount != null && st.damage_amount.Length >= 10)
 				for (int k = 0; k < Zones.Length; k++) { float d = st.damage_amount[Zones[k]]; if (d > most) { most = Math.Min(1f, d); what = ZoneNames[k] + " " + (most * 100f).ToString("0") + "%"; } }
-			for (int k = 0; k < 4; k++) if (Marshal.ReadByte(car, WHEEL + k * WSIZE + W_BENT) != 0) { most = Math.Max(most, 0.5f); what += (what == "" ? "" : " + ") + "bent wheel"; break; }
+			for (int k = 0; k < 4 && Eng.Bent >= 0; k++) if (Marshal.ReadByte(car, Eng.Wheel + k * Eng.WheelSize + Eng.Bent) != 0) { most = Math.Max(most, 0.5f); what += (what == "" ? "" : " + ") + "bent wheel"; break; }
 			return most;
 		}
 
@@ -135,22 +144,22 @@ namespace H5PitRoad
 			IntPtr mine = Marshal.ReadIntPtr(h, 0x18); string list = "";
 			for (int i = 0; i < AiMistakes.MAX_AI; i++)
 			{
-				IntPtr ai = Marshal.ReadIntPtr(b, AiMistakes.RVA_AI + i * 8);
+				IntPtr ai = Marshal.ReadIntPtr(b, Eng.Table + i * 8);
 				if (ai == IntPtr.Zero || ai == mine || !AiMistakes.IsAi(b, ai)) continue;
-				IntPtr car = Marshal.ReadIntPtr(ai, CAR); int num = car == IntPtr.Zero ? -1 : TireFailures.Number(car);
+				IntPtr car = Marshal.ReadIntPtr(ai, Eng.Car); int num = car == IntPtr.Zero ? -1 : TireFailures.Number(car);
 				if (num < 0 || !s_asked[num]) continue;
 				string what; float left = Hurt(car, num, out what);
 				if (left < HURT) s_had[num] = 0f;                                               // repaired: new damage counts from the start
-				list += (list == "" ? "" : ", ") + "car " + num + " P" + AiRacing.Position(ai) + ", " + (what == "" ? "repaired" : "left: " + what);
+				list += (list == "" ? "" : ", ") + "car " + num + " P" + AiRacing.Position(ai) + ", " + (what == "" ? "repaired" : "still broken: " + what);
 			}
 			if (list != "") Say("green again: " + list);
 		}
 
 		private static bool Find(IntPtr b)
 		{
-			if (Marshal.ReadIntPtr(At(b, RVA_REPORTER_VT), 0x40) != At(b, RVA_INTENT) || !TireFailures.Is(b, RVA_INTENT, "48895c2418555657"))
+			if (Marshal.ReadIntPtr(At(b, Eng.ReportVt), 0x40) != At(b, Eng.PitFn) || !(EngineFile.Other ? Eng.Stops : TireFailures.Is(b, Eng.PitFn, "48895c2418555657")))
 			{ s_off = true; Say("this physimpl.dll is not the one this part knows: off"); return false; }
-			s_intent = (IntentFn)Marshal.GetDelegateForFunctionPointer(At(b, RVA_INTENT), typeof(IntentFn));
+			s_intent = (IntentFn)Marshal.GetDelegateForFunctionPointer(At(b, Eng.PitFn), typeof(IntentFn));
 			if (s_menu == IntPtr.Zero) s_menu = Marshal.AllocHGlobal(MENU_SIZE + 24);
 			s_base = b;
 			return true;

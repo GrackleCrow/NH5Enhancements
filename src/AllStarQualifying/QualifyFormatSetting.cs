@@ -100,7 +100,7 @@ namespace H5AllStarQualifying
 				{
 					return;
 				}
-				string f = AllStarQualifying.Read().format;
+				string f = AllStarQualifying.Read(false).format;
 				if (f == "allstar" || f == "allstar_nolimit")
 				{
 					__result = Id(__0, f);

@@ -37,8 +37,6 @@ namespace H5AllStarQualifying
 {
 	public static class AllStarQualifying
 	{
-		[DllImport("kernel32", CharSet = CharSet.Unicode)]
-		private static extern IntPtr GetModuleHandleW(string name);
 		[DllImport("kernel32")]
 		private static extern bool VirtualProtect(IntPtr addr, UIntPtr size, uint newProtect, out uint oldProtect);
 		// test 5 (2026-12-07): on pit entry the engine's PitInfoClearCachedData sets the cache to -1 (mov [cache], 0xbf800000 at RVA 0x1820e),
@@ -64,7 +62,9 @@ namespace H5AllStarQualifying
 			public bool NoLimit { get { return format == "allstar_nolimit"; } }
 		}
 
-		public static Cfg Read()
+		public static Cfg Read() { return Read(true); }
+		// events = also what the race itself asks for; false = the player's setting alone, for the settings screen, which saves what it shows
+		public static Cfg Read(bool events)
 		{
 			Cfg c = new Cfg();
 			try
@@ -101,6 +101,8 @@ namespace H5AllStarQualifying
 			catch (Exception)
 			{
 			}
+			try { H5AllTracks.SpecialEvents.Format r = H5AllTracks.SpecialEvents.Rules(); if (events && r != null && r.stop && !c.AllStar) { c.format = "allstar"; c.laps = 3; } }      // the 2015 All-Star Race: three laps with a four-tire stop
+			catch (Exception) { }
 			if (c.AllStar && c.laps <= 0)
 			{
 				c.laps = 3;
@@ -511,9 +513,9 @@ namespace H5AllStarQualifying
 		private static int s_reapplied;
 		private static bool s_screenLogged;
 
-		private static IntPtr Qm()
+		internal static IntPtr Qm()
 		{
-			IntPtr mod = GetModuleHandleW("physimpl.dll");
+			IntPtr mod = EngineFile.Find();
 			return mod == IntPtr.Zero ? IntPtr.Zero : Marshal.ReadIntPtr(new IntPtr(mod.ToInt64() + RVA_QM));
 		}
 
@@ -952,7 +954,7 @@ namespace H5AllStarQualifying
 
 		private static IntPtr Standing(int car)
 		{
-			IntPtr mod = GetModuleHandleW("physimpl.dll");
+			IntPtr mod = EngineFile.Find();
 			if (mod == IntPtr.Zero)
 			{
 				return IntPtr.Zero;
@@ -1108,7 +1110,7 @@ namespace H5AllStarQualifying
 
 		private static void NoPitLimit()
 		{
-			IntPtr mod = GetModuleHandleW("physimpl.dll");
+			IntPtr mod = EngineFile.Find();
 			if (mod == IntPtr.Zero)
 			{
 				return;
@@ -1258,7 +1260,7 @@ namespace H5AllStarQualifying
 		{
 			try
 			{
-				IntPtr mod = GetModuleHandleW("physimpl.dll");
+				IntPtr mod = EngineFile.Find();
 				if (mod == IntPtr.Zero)
 				{
 					return "";
@@ -1311,7 +1313,7 @@ namespace H5AllStarQualifying
 				return;
 			}
 			s_pitOverridden = false;
-			IntPtr mod = GetModuleHandleW("physimpl.dll");
+			IntPtr mod = EngineFile.Find();
 			if (mod != IntPtr.Zero)
 			{
 				SetClearValue(mod, PIT_CLEAR_ORIG);

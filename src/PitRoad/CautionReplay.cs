@@ -24,10 +24,12 @@ namespace H5PitRoad
 		internal static int Setting { get { return s_set; } }
 		internal static void Set(int v) { if (v < 0 || v >= Keys.Length) return; s_set = v; PitRoad.Save(); }
 		internal static void Read(string val) { s_set = Math.Max(0, Array.IndexOf(Keys, val)); }
-		internal static void Reset() { s_set = 0; s_length = 1; s_wreck = 0; }
+		internal static void Reset() { s_set = 0; s_length = 1; s_wreck = 0; s_board = 0; }
 		// tester 2026-12-27 is the main replay only, "normal" adds the slow motion and the on-board clip, "long" makes those two 10 seconds each, as seen on the screen
 		public static readonly string[] LengthLabels = { "Short", "Normal", "Long" }, LengthKeys = { "short", "normal", "long" };
 		private static int s_length = 1; private const float LONG = 10f;
+		// there is a wreck to show at all: cautions, or the last lap's after the finish
+		internal static bool ShowsWrecks { get { return s_set != 0 && (H5Horsepower.DrivingRow.Yellows || (s_set == 1 && s_wreck == 0)); } }
 		internal static int Length { get { return s_length; } }
 		internal static void SetLength(int v) { if (v < 0 || v >= LengthKeys.Length) return; s_length = v; PitRoad.Save(); }
 		internal static void ReadLength(string val) { int i = Array.IndexOf(LengthKeys, val); s_length = i < 0 ? 1 : i; }
@@ -38,7 +40,7 @@ namespace H5PitRoad
 		private static readonly MGIGeom.Quat[] s_wq = new MGIGeom.Quat[CAP * MAX * 4]; private static readonly byte[] s_ws = new byte[CAP * MAX]; private static readonly float[] s_turn = new float[CAP * MAX], s_gas = new float[CAP * MAX];      // the four wheels: direction, and which of them smoke
 		private struct Hit { internal int k, i, j; internal float f; }                              // step, car, the other car or -1 = wall, N s
 		private static readonly List<Hit> s_hits = new List<Hit>(); private const float TOUCH = 500f, FULL = 14000f;      // FULL = the loudest for the game's own crash sound of an AI car
-		private struct Shot { internal float from, to, speed; internal bool tv, high, ride, looked, board; internal int who, part; internal Vector3 eye, beside; }
+		private struct Shot { internal float from, to, speed; internal bool tv, high, ride, looked, board; internal int who, part, view; internal Vector3 eye, beside; }
 		private static readonly List<Shot> s_shots = new List<Shot>(); private static int s_shot, s_other, s_smoked; private static float s_hitAt, s_shotBegan, s_zoom, s_heard; private static Vector3 s_eye, s_look; private static bool s_high;
 		private static FieldInfo f_smoke, f_inter; private static bool s_noExtras;
 		private static readonly int[] s_blown = new int[MAX]; private static int s_cause = -1, s_causeAt; private static bool s_tire, s_ride; private static Vector3 s_beside;      // step + 1 in which a tire of the car went (0 = none); whose tire the caution is for
@@ -69,6 +71,8 @@ namespace H5PitRoad
 			if (next == null || tick == null || place == null || f_rco == null || f_pc == null || f_current == null) { Entrypoint.Log("caution replay: the game's code is not as expected, off"); return; }
 			try { CrewSounds.Install(h); } catch (Exception ex) { Entrypoint.Log("sounds of the pit stop not hooked: " + ex); }
 			try { InstallFinish(h); } catch (Exception ex) { Entrypoint.Log("finish replay not hooked: " + ex); }
+			try { InstallLooks(h); } catch (Exception ex) { s_noLooks = true; Entrypoint.Log("damage in the replay not hooked: " + ex); }
+			try { InstallDash(h); } catch (Exception ex) { Entrypoint.Log("gauges in the replay not hooked: " + ex); }
 			f_smoke = AccessTools.Field(typeof(MGIPhysXProvider), "m_tiresmoke"); f_inter = AccessTools.Field(typeof(MGIPhysXProvider), "m_carPacketInterpolators");
 			MethodInfo hit = AccessTools.Method(typeof(CarCollisionNotifier), "OnCollisionEnter");
 			if (hit != null) h.Patch(hit, null, new HarmonyMethod(typeof(CautionReplay), "AfterContact"));
@@ -98,7 +102,7 @@ namespace H5PitRoad
 		{
 			if (s_set == 0 || s_errors > 2 || s_phase != Phase.None || (s_early && Time.unscaledTime - s_earlyAt < 6f)) return;
 			EndEarly();                                                                              // left over from a race that was quit
-			try { if (!Possible() || !Choose()) return; Early(); }
+			try { if (!Possible() || !(Choose() || Only())) return; Early(); }
 			catch (Exception ex) { Fail("starting the card", ex); }
 		}
 		private static void Early() { ReplayCard.Remove(); s_early = true; s_earlyAt = Time.unscaledTime; ReplayCard.Wait = true; ReplayCard.Show(0.25f); }
@@ -127,7 +131,7 @@ namespace H5PitRoad
 		internal static void Blown(int car) { if (car >= 0 && car < MAX && s_n > 0 && s_phase == Phase.None) s_blown[car] = s_n + 1; }
 		internal static void Cause(int car) { s_cause = car; s_causeAt = s_n; s_stuckAt = -1; }
 		internal static void Stuck(int ago) { s_stuckAt = Math.Max(0, s_n - ago); } private static int s_stuckAt = -1;      // after Cause: it is for a car that stands, steps since what stopped it
-		private static void Forget() { s_hits.Clear(); Array.Clear(s_blown, 0, MAX); s_cause = s_stuckAt = -1; }
+		private static void Forget() { ForgetMarks(); s_hits.Clear(); Array.Clear(s_blown, 0, MAX); s_cause = s_stuckAt = -1; }
 
 		// 2026-12-27 tester's clip: not a sound in the whole replay. The black fade it runs behind turns the effects down with the picture
 		private static void BeforeEffects(ref float v) { s_effects = v; if (v > 0.05f && !s_early && (s_phase == Phase.None || s_phase == Phase.End || s_phase == Phase.Done)) ReplayCard.Hide(0.4f); if (s_phase == Phase.Play || s_phase == Phase.Pit) v = 1f; }
@@ -160,12 +164,17 @@ namespace H5PitRoad
 				int flag = (int)gm.GetRaceFlag();
 				if (flag != s_flag)
 				{
-					if (flag == (int)RaceFlag.RF_GREEN) { s_n = 0; s_mark = -1; Forget(); NewRace(); }
+					if (flag == (int)RaceFlag.RF_GREEN) { s_n = 0; s_mark = -1; s_stage = false; Forget(); NewRace(); }
 					else if ((flag == (int)RaceFlag.RF_YELLOW_MAYHEM || flag == (int)RaceFlag.RF_YELLOW_END_OF_RACE) && s_finish < 0 && s_flag == (int)RaceFlag.RF_GREEN)
 					{
-						s_mark = s_n; DeityYellowFlagMayhemReport r = new DeityYellowFlagMayhemReport(); PhysDLL.DeityGetYellowFlagMayhemReport(r);
+						s_mark = s_n; s_stage = false; DeityYellowFlagMayhemReport r = new DeityYellowFlagMayhemReport(); PhysDLL.DeityGetYellowFlagMayhemReport(r);
 						s_sub0 = r.subject_car0; s_sub1 = r.subject_car1;
 						Entrypoint.Log("caution replay: yellow, the engine says " + r.t + ", cars " + s_sub0 + " and " + s_sub1 + ", " + (Math.Min(s_n, CAP) / HZ) + " s recorded");
+					}
+					// 2026-12-29 tester: the engine names nobody here, Choose looks for a wreck itself
+					else if (flag == (int)RaceFlag.RF_YELLOW_STAGE && s_finish < 0 && s_flag == (int)RaceFlag.RF_GREEN)
+					{
+						s_mark = s_n; s_stage = true; s_sub0 = s_sub1 = -1; Entrypoint.Log("caution replay: end of a stage, " + (Math.Min(s_n, CAP) / HZ) + " s recorded");
 					}
 					s_flag = flag;
 				}
@@ -174,10 +183,10 @@ namespace H5PitRoad
 				if (n != s_cars) { if (s_mark >= 0 || s_finish >= 0) return; s_cars = n; s_n = 0; at = 0; Forget(); }
 				for (int i = 0; i < n; i++) { LCarPacket p = __instance.GetCarPacket(i); s_p[at + i] = p.rigidbody_f.pos.Convert(); s_q[at + i] = p.rigidbody_f.q.Convert(); int w = (at + i) * 4;
 					s_wq[w] = p.wheel_lf.f.q; s_wq[w + 1] = p.wheel_rf.f.q; s_wq[w + 2] = p.wheel_lr.f.q; s_wq[w + 3] = p.wheel_rr.f.q;
-					s_turn[at + i] = p.rpm; s_gas[at + i] = p.throttle;
+					s_turn[at + i] = p.rpm; s_gas[at + i] = p.throttle; s_rpm[at + i] = p.ui_damage_redline_adjusted_rpm; s_gear[at + i] = (sbyte)Mathf.Clamp(p.gear, -1, 9); NoteMarks(i, ref p, s_p[at + i], s_q[at + i]);
 					s_ws[at + i] = (byte)(Smokes(ref p.wheel_lf, 1) | Smokes(ref p.wheel_rf, 2) | Smokes(ref p.wheel_lr, 4) | Smokes(ref p.wheel_rr, 8) | ((int)p.wheel_lr.surface == 6 ? 16 : 0));
 				}
-				s_n++; if (s_finish < 0 && flag == (int)RaceFlag.RF_GREEN) Line(gm);
+				NoteLooks(__instance, n); s_n++; if (s_finish < 0 && flag == (int)RaceFlag.RF_GREEN) Line(gm);
 			}
 			catch (Exception ex) { Fail("recording", ex); }
 		}
@@ -199,7 +208,7 @@ namespace H5PitRoad
 		// first step in the 10 s before the yellow in which the car slides sideways or loses speed at once, -1 = none; size = for how long it was sideways
 		private static int Trouble(int car, out int size, out string what)
 		{
-			size = 0; what = ""; int found = -1, from = Math.Max(Math.Max(0, s_n - CAP) + 12, s_mark - 10 * HZ), to = Math.Min(s_n, s_mark + HZ);
+			size = 0; what = ""; int found = -1, from = Math.Max(Math.Max(0, s_n - CAP) + 12, s_mark - 10 * HZ), to = Math.Min(s_n, s_mark + (s_stage ? 8 : 1) * HZ);      // the end of a stage: also a wreck that goes on, or begins, just after it
 			for (int k = from; k < to; k++)
 			{
 				Vector3 now = P(car, k) - P(car, k - 6), old = P(car, k - 6) - P(car, k - 12); now.y = old.y = 0f;
@@ -226,9 +235,17 @@ namespace H5PitRoad
 			return hit;
 		}
 
+		private static bool s_stage, s_only; private const int WRECK = HZ / 2;                       // the yellow is the end of a stage; there is only your pit stop to show; so many steps sideways or hit = a wreck and not a wiggle
+		// nothing brought the yellow out, but you pit: the stop alone
+		private static bool Only()
+		{
+			PhysType.YFLeaderboard l; if (!Pits(out l)) return false;
+			s_only = true; s_shots.Clear(); Entrypoint.Log("caution replay: no wreck to show, only your pit stop"); return true;
+		}
+
 		private static bool Choose()
 		{
-			s_fin = false; s_in.Clear(); s_parts.Clear(); s_part = 0;
+			s_only = s_fin = false; s_in.Clear(); s_parts.Clear(); s_part = 0;
 			int size, best = 0, at = -1; string what, how = "the engine's car"; s_car = -1;
 			s_tire = false; int oldest = Math.Max(0, s_n - CAP) + HZ / 2;
 			if (s_cause >= 0 && s_cause < s_cars && s_mark >= s_causeAt && s_mark - s_causeAt < 8 * HZ && s_blown[s_cause] > oldest) { s_tire = true; s_car = s_cause; at = s_blown[s_cause] - 1; how = "debris from a tire"; }
@@ -236,7 +253,7 @@ namespace H5PitRoad
 			foreach (int c in new int[] { s_sub0, s_sub1 })
 				if (at < 0 && c >= 0 && c < s_cars) { at = Trouble(c, out size, out what); if (at >= 0) { s_car = c; how += ", " + what; } }
 			if (at < 0)
-				for (int i = 0; i < s_cars; i++) { int k = Trouble(i, out size, out what); if (k >= 0 && size > best) { best = size; at = k; s_car = i; how = "found in the recording, " + what; } }
+				for (int i = 0; i < s_cars; i++) { int k = Trouble(i, out size, out what); if (k >= 0 && size > best && (!s_stage || size >= WRECK)) { best = size; at = k; s_car = i; how = "found in the recording, " + what; } }
 			if (at < 0 && s_sub0 >= 0 && s_sub0 < s_cars) { s_car = s_sub0; at = Math.Max(Math.Max(0, s_n - CAP), s_mark - 3 * HZ); how = "the engine's car, nothing seen"; }
 			if (at < 0) { Entrypoint.Log("caution replay: nothing to show"); return false; }
 			float first = Math.Max(0, s_n - CAP) / (float)HZ + 0.6f, last = (s_n - 1) / (float)HZ;
@@ -246,7 +263,7 @@ namespace H5PitRoad
 			s_from = Math.Max(first, s_hitAt - BEFORE); s_to = last;      // tester 2026-12-27
 			if (how == "cannot move any more") s_to = Math.Min(last, s_hitAt + 20f);              // it may have happened a minute ago
 			s_still = float.MaxValue; for (float t = Math.Max(at / (float)HZ, s_hitAt) + 1.5f; t < s_to - 0.6f; t += 0.1f) if ((At(s_car, t + 0.25f) - At(s_car, t - 0.25f)).magnitude < 1f) { s_still = t + 1f; break; }      // it stands: nothing more to see there
-			Involved(at, s_mark);
+			Involved(at, s_stage ? Math.Min(s_n - 1, Math.Max(s_mark, at + 3 * HZ)) : s_mark);
 			if (s_to - s_from < 2f) { Entrypoint.Log("caution replay: only " + (s_to - s_from).ToString("0.0") + " s recorded, not shown"); return false; }
 			Entrypoint.Log("caution replay: car " + s_car + " " + RivalTags.NameOf(s_car) + " (" + how + "), " + ((s_mark - at) / (float)HZ).ToString("0.0") + " s before the yellow; " + (s_tire ? "tire failure" : hit < 0 ? "no contact" : s_other < 0 ? "contact with the wall" : "contact with car " + s_other + " " + RivalTags.NameOf(s_other)) + "; showing " + (s_to - s_from).ToString("0.0") + " s");
 			Shots(first, last);
@@ -355,7 +372,7 @@ namespace H5PitRoad
 		// ------------------------------------------------------------------ the skip to the restart: held back while the replay runs
 		private static bool BeforeSkip(object __instance, ref bool __result)
 		{
-			if (!Held(__instance)) return true;
+			if ((ChooseCone.Holds(__instance) || !Held(__instance)) && !ChooseCone.Step(__instance, __instance is FinishStep ? -1 : (int)f_pc.GetValue(__instance))) return true;      // after the replay the choose screen
 			f_current.SetValue(__instance, null); __result = true; return false;
 		}
 		// true = the game's step waits, the replay runs (or the race until the first card covers it)
@@ -394,10 +411,10 @@ namespace H5PitRoad
 
 		private static bool Begin()
 		{
-			if (!Possible() || (!s_early && !Choose())) return false;
+			if (!Possible() || (!s_early && !Choose() && !Only())) return false;
 			RaceCameras.RaceCameraPackage cams = RaceCameras.RaceCameraPackage.Instance; ReplayCard.Wait = true;
 			s_began = Time.unscaledTime; s_paused = s_moved = s_held = s_override = s_noExtras = s_skipCard = false; s_skipAt = -1f; s_pitAsked = false; s_phase = Phase.Warm;
-			s_cam = new GameObject("H5ReplayCamera").transform; s_dir = Vector3.zero; Begin(0); Aim(0f); ReplayCard.Show(0.25f);
+			s_cam = new GameObject("H5ReplayCamera").transform; s_dir = Vector3.zero; if (!s_only) { Begin(0); Aim(0f); } else { Transform eye = cams.GetCamera(0).transform; s_cam.SetPositionAndRotation(eye.position, eye.rotation); } ReplayCard.Show(0.25f);
 			s_fov = cams.GetCamera(0).fieldOfView;
 			s_override = true; cams.BeginOverrideParentTransform(0, s_cam);                       // the race runs on for a moment: the change of camera needs the engine
 			return true;
@@ -412,7 +429,7 @@ namespace H5PitRoad
 			Shot x = s_shots[shot]; bool on = shot > 0 && !other && Math.Abs(s_time - x.from) < 0.05f, same = on && x.tv && !x.high && !x.ride && s_shots[shot - 1].tv && !rode && !high && s_shots[shot - 1].who == x.who && (x.eye - s_eye).sqrMagnitude < 1f;
 			s_shot = shot; s_shotBegan = Time.unscaledTime; s_eye = x.eye; s_high = x.high; s_ride = x.ride; s_beside = x.beside; s_who = x.who;
 			if (same) return;                                                                          // that camera simply keeps on it
-			s_dir = Vector3.zero; s_zoom = 0f;
+			s_dir = Vector3.zero; s_zoom = 0f; if (!on) s_time = x.from; if (x.board && s_phase == Phase.Play) Mount(x.who, x.view); else Unmount();
 			if (on) ReplayEngines.Cut(); else { ReplayEngines.Stop(); s_time = x.from; s_smoked = s_n; s_heard = s_time; }
 			if (s_slow != null) { s_slow.enabled = x.speed < 1f || x.board; s_slow.text = x.board ? "ON BOARD  " + RivalTags.NameOf(x.who) : "SLOW MOTION"; }
 			if (s_phase != Phase.Play) return;
@@ -430,7 +447,12 @@ namespace H5PitRoad
 				if (s_paused && pause.IsPaused() && now - s_began > 1.1f && Pressed()) Close("skipped before it began");
 				else if (s_paused && pause.IsPaused() && now - s_began > (s_early ? WARM + 0.4f : 1.1f) && (ReplayCard.Full(true) || now - s_began > 10f))
 				{
-					Hold(); HideScreens(); Sign(); Sounds(); s_phase = Phase.Play; EndEarly(); try { Effects(1f); } catch (Exception ex) { Entrypoint.Log("caution replay: volume: " + ex.Message); } s_playBegan = now; Begin(0);
+					if (s_only)
+					{
+						Hold(); HideScreens(); s_phase = Phase.Play; EndEarly(); s_playBegan = now; try { Effects(1f); } catch (Exception ex) { Entrypoint.Log("caution replay: volume: " + ex.Message); }
+						if (!ToPits()) Close("no pit stop to show"); return;
+					}
+					Hold(); HideScreens(); Sign(); Sounds(); try { LayMarks(); } catch (Exception ex) { Entrypoint.Log("caution replay: tire marks: " + ex); LiftMarks(); } s_phase = Phase.Play; EndEarly(); try { Effects(1f); } catch (Exception ex) { Entrypoint.Log("caution replay: volume: " + ex.Message); } s_playBegan = now; Begin(0);
 				}
 				else if (now - s_began > 3f && !(s_paused && pause.IsPaused())) Close("the race did not pause");
 			}
@@ -493,6 +515,7 @@ namespace H5PitRoad
 			{
 				if (!ReferenceEquals(s_px, __instance)) { Close("another session"); s_phase = Phase.None; return; }
 				if (Time.frameCount - s_beat > 20) { Close("the caution screens are gone"); s_phase = Phase.None; return; }
+				if (s_phase == Phase.Pit) { Traffic(__instance); return; }
 				if (s_phase != Phase.Play) return;
 				float dt = Math.Min(0.1f, Time.unscaledDeltaTime); Scroll(dt);
 				if (s_skipAt <= 0f && s_time >= s_shots[s_shot].to && s_shot + 1 < s_shots.Count && (!Break(s_shot + 1) || ReplayCard.Full(true))) Begin(s_shot + 1);
@@ -503,7 +526,8 @@ namespace H5PitRoad
 				else if (begun && (s_shot + 1 == s_shots.Count || Break(s_shot + 1)) && s_time >= shot.to - ReplayCard.Lead * shot.speed) ReplayCard.Show(0.2f); else if (since > 0.15f) ReplayCard.Hide(0.25f);      // the card: over the start, the end and between two clips, not over the cuts
 				s_moved = true;
 				for (int i = 0; i < s_cars; i++) if (s_xf[i] != null) s_xf[i].SetPositionAndRotation(At(i, s_time), Turn(i, s_time));
-				Aim(dt);
+				if (!s_noLooks) try { ShowLooks(); } catch (Exception ex) { s_noLooks = true; Entrypoint.Log("caution replay: damage not shown: " + ex); }
+				Aim(dt); try { DrawMarks(); } catch (Exception ex) { Entrypoint.Log("caution replay: tire marks not drawn: " + ex); LiftMarks(); }
 				if (!s_noExtras) try { Wheels(__instance); Smoke(__instance, step); Crashes(shot.speed); Engines(shot.speed, dt, s_time - was); } catch (Exception ex) { s_noExtras = true; Entrypoint.Log("caution replay: wheels, smoke and sounds off: " + ex); }
 				RaceCameras.RaceCameraPackage cams = RaceCameras.RaceCameraPackage.Instance; Camera c = cams == null ? null : cams.GetCamera(0);
 				if (c != null) c.fieldOfView = s_zoom > 0f ? s_zoom : 50f;
@@ -572,6 +596,7 @@ namespace H5PitRoad
 		{
 			if (s_shots[s_shot].board)
 			{
+				if (Ride(dt)) return;
 				Quaternion t = Turn(s_who, s_time);
 				if ((t * Vector3.up).y > 0.45f)                                                      // on its wheels; when it goes over: from behind
 				{
@@ -636,7 +661,9 @@ namespace H5PitRoad
 			if (s_phase == Phase.None || s_phase == Phase.Done || s_phase == Phase.End) return;
 			EndEarly(); string bad = ""; try { ReplayEngines.Stop(); } catch (Exception ex) { bad += " engines: " + ex.Message; } bool played = s_phase == Phase.Play || s_phase == Phase.Pit;
 			s_phase = Phase.End; s_endBegan = Time.unscaledTime;
+			try { Unmount(); } catch (Exception ex) { bad += " on board: " + ex.Message; }
 			try { PutBack(); } catch (Exception ex) { bad += " cars: " + ex.Message; }
+			try { RealLooks(); } catch (Exception ex) { bad += " damage: " + ex.Message; }
 			s_held = false;
 			try { if (s_paused) MGIPauseController.TryGlobal().Unpause(); } catch (Exception ex) { bad += " pause: " + ex.Message; }
 			s_paused = false; s_mark = -1;

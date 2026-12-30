@@ -2,7 +2,7 @@
 
 Extras for NASCAR Heat 5 in one H5 Core plugin:
 
-- **Race lengths:** 30, 35, 40 ... 95 % on top of Heat 5's own lengths, in every race length menu.
+- **Race lengths:** 30, 35, 40 ... 95 % and 125 to 200 % on top of Heat 5's own lengths, in every race length menu.
 - **Tire / fuel wear:** 5x up to 12x Normal.
 - **All-Star qualifying:** three timed laps with a four-tire pit stop, ranked by total time (with or without a pit road speed limit).
 - **Pit road speed:** Default, 35 to 150 mph, or No Limit (Options > Driving). **Start/restart speed** has its own row in Options > Gameplay.
@@ -15,6 +15,9 @@ Extras for NASCAR Heat 5 in one H5 Core plugin:
 - **Wrecks and starts** (Options > Gameplay > RACE SETTINGS): big wrecks, a crash limiter, cars that drop out, tire failures, 1 to 4 wide starts, no caution on the last lap.
 - **Caution and restart driving** (Options > Driving > PIT ROAD AND CAUTIONS).
 - **Replays** of cautions, the finish and a last lap wreck (Options > Display > REPLAYS).
+- **Special events:** the Busch Clash and the 2015 and 2020 All-Star Races with their real formats.
+- **Pit strategy and damage rules:** AI cars gamble on fuel and tires, and wrecked cars can come back out laps down.
+- **Late Models:** most of it also works in races of the separate Late Model mod.
 - **Displays** (Options > Display > LOOKS): TV style tickers, lap counters, position counters, speedometers and name tags.
 - **Dirt, debris and brake dust** on the cars (Options > Display > LOOKS).
 - **All tracks for all series** in single race and in championships you build.
@@ -22,6 +25,28 @@ Extras for NASCAR Heat 5 in one H5 Core plugin:
 - **Field size** (Options > Gameplay): Default or 10 to 38 cars, you included, offline.
 
 Every row this plugin adds to Options > Driving and Options > Gameplay has an "About" help text, like the game's own settings.
+
+## What's new in 1.7
+
+- **Special events** (single race, Cup): the **Busch Clash** at Daytona, the **2015 All-Star Race** at Charlotte and the **2020 All-Star Race** at Bristol, with their real formats. With qualifying on, the best 19 make the All-Star Races and a fan vote picks the last car.
+- **AI Pit Strategy:** early or late last stops, two tires or none for track position. Drivers fighting for the playoffs or the title gamble more.
+- **Damage Policy:** wrecked AI cars can come back out laps down, by the rules before 2017, of 2017-2024 or of 2025. **Repair After Garage** goes with it. **AI DNFs** on A Lot now goes down to you and three AI cars.
+- **Player Repairs:** how much of your own damage the crew can fix (100% down to Body Only).
+- **Choose Rule:** pick your lane before a restart. **Start Formation 2000s:** a double-file start, then restarts as NASCAR had them until 2009: the lead lap single file on the outside, lapped cars on the inside. **Stage Cautions:** a caution in the last 10 laps of a stage can end it.
+- **Duplicate Cars:** leave out cars with the same number or driver.
+- **Displays:** eight more tickers (FOX 2001, NBC 2001, NBC 2005, ESPN 2011, FOX 2018, NASCAR 2025, The CW 2025, FOX 2026), some with playoff marks, **Heat 2, Heat 3 and NASCAR 21 speedometers**, and Lap Counter Off.
+- **Replays:** choose the on-board camera (in car, helmet, hood, bumper). Damage and tire marks appear when they happen, and wrecks that end a stage get a replay too.
+- **Race lengths** of 125, 150, 175 and 200 %.
+- **Late Models:** with the separate Late Model mod, pit road, caution and restart driving, AI mistakes, rivals, tire failures and DNFs now work in its races (not Pit Road Speed, Stage Cautions, Last Lap Cautions or Grille Debris), and its tracks are open to every series.
+- **Start calls:** a tool takes "Boogity, boogity, boogity" and the tire sounds out of **your own** copy of NASCAR '15 (`tools/Nascar15Sounds`). No sounds are included.
+- **AI drivers** may panic near a wreck, get desperate late in a title race, and like their teammates better.
+- **Fixed:** a driver who got loose and hit you was angry at you for it. A speeding penalty after sliding onto pit road. A pit stop that didn't happen when you came in too far beside your stall. **Wrong values written into the physics engine in Late Model races** (1.6.1 and older).
+
+Offline races only, except the race lengths. **AI Pit Strategy is on from the start** and changes when AI cars stop; the other new settings start as in stock Heat 5. Your settings are kept.
+
+**If a championship uses added tracks:** until it is finished, don't turn All Tracks off, remove this mod or uninstall one of its tracks. Heat 5 can't find the race any more then.
+
+**Tested in races:** the 2020 All-Star Race from qualifying to the finish, AI pit strategy, cars coming back from the garage, Player Repairs, Choose Rule, 2000s restarts, Stage Cautions, Duplicate Cars, and several Late Model races. **Not tried in a race yet:** the Busch Clash, a green-white-checkered finish in the All-Star Race, races over 100 %, the last 10 laps with 2000s restarts, most of the new tickers, the Heat 2 and Heat 3 speedometers, and AI DNFs and damaged cars pitting in Late Model races. If something goes wrong, please send `H5TrackLoader/pit_road.log`.
 
 ## What's new in 1.6.1
 
@@ -128,7 +153,7 @@ You need NASCAR Heat 5 on PC and **H5 Core**, the mod loader that starts the plu
 the GitHub download: get it from the [NASCAR Heat Modding Discord](https://discord.gg/nascar-heat-5-modding-1543811899009794070).
 
 1. Close the game.
-2. Download `NH5Enhancements_Heat5_V1.6.1_without_H5Core.zip` from the [releases page](https://github.com/GrackleCrow/NH5Enhancements/releases)
+2. Download `NH5Enhancements_Heat5_V1.7_without_H5Core.zip` from the [releases page](https://github.com/GrackleCrow/NH5Enhancements/releases)
    and unpack it.
 3. Run `install.bat`. It finds the game through Steam and puts the mod in `<game>\Mods\NH5Enhancements_Heat5`. H5 Core puts it in
    place the next time the game starts. You can also use NH5 Mod Manager > Mods Folder... > Add zip..., or copy the folder into
@@ -156,6 +181,7 @@ the game's `Assembly-CSharp.dll`, point `ACS=` at an unmodified copy.
 |---|---|
 | `src/` | the plugin, one folder per part |
 | `tools/Heat5DriverRatings/` | the driver ratings editor (Windows Forms; on Linux it runs with Mono) |
+| `tools/Nascar15Sounds/` | takes start calls and tire sounds out of your own copy of NASCAR '15 (no sounds included) |
 | `package/` | the installer scripts and the README that come in the download |
 
 ## Licence

@@ -9,6 +9,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using HarmonyLib;
+using MGI;
 using MGI.CarManager;
 using UnityEngine;
 
@@ -18,9 +19,19 @@ namespace H5PitRoad
 	{
 		public static readonly string[] Labels = { "Off", "Some", "A Lot" };
 		public static readonly string[] Keys = { "off", "some", "lot" };
-		private const int N = AiMistakes.MAX_AI, TIME = 0xed8, CRASHED = 0xb14, DIRTY_SPIN = 4, SPIN = 0xdc, V = 0x1420;
+		private const int N = AiMistakes.MAX_AI, DIRTY_SPIN = 4;
+		private static int TIME { get { return Eng.Time; } } private static int CRASHED { get { return Eng.Crashed; } } private static int SPIN { get { return Eng.Spin; } } private static int V { get { return Eng.V; } }
 		private static readonly float[] Least = { 0f, 3500f, 2500f }, Friction = { 0f, 0.2f, 0.35f }; private static readonly int[] Most = { 0, 8, 20 };      // N s / between cars / cars out of hand at a time
 		private const float STEP = 1f / 60f, STRAIGHT = 7000f, TURNED = 0.12f, AFTER = 5f;      // a hit that turns the car less than TURNED (rad/s) has to be this hard / seconds it goes on under the yellow
+
+		// 2026-12-29, the tester's Lime Rock race: 23 of 27 yellows began with a light touch (half of them under 5.5 kN s, 57-104 mph) in the braking zone after a restart. On a road course cars lean on each
+		// other in every slow corner: only a real hit counts there, and it turns a car around half as often; less extra friction between the cars too (agy).
+		private const float ROAD = 6000f;
+		private static bool Road()
+		{
+			MGIOptionsHub g = MGIOptionsHub.GetGlobal(); IEventInfo e = g == null ? null : g.GetEventInfo();
+			return e != null && e.track != null && ((int)e.track.trackType & 3) == 3;
+		}
 
 		private sealed class Out { public IntPtr ai, car; public float t, stun, slide, share, rate, target, dir, slip, v0, vMin; public bool spin, turning; }
 		private struct Hit { public IntPtr car; public int by; public float f, w0, turn, wait; }
@@ -40,13 +51,13 @@ namespace H5PitRoad
 			try
 			{
 				int level = H5Horsepower.Horsepower.BigWrecks; if (level <= 0 || MGIOptionsHub.IsMultiplayer()) return;
-				float was = frict; frict = Math.Max(frict, Friction[level]); Say("friction between cars " + was.ToString("0.00") + " -> " + frict.ToString("0.00"));
+				float was = frict; frict = Math.Max(frict, Road() ? Math.Min(0.15f, Friction[level]) : Friction[level]); Say("friction between cars " + was.ToString("0.00") + " -> " + frict.ToString("0.00"));
 			}
 			catch (Exception ex) { Say("friction: " + ex.Message); }
 		}
 
 		// a new race, or the game builds the field again after a caution
-		internal static void Clear() { if (!s_on) return; s_on = false; s_chain = s_spun = s_said = 0; s_yellow = s_last = 0f; Array.Clear(s_in, 0, N); Array.Clear(s_turned, 0, N); for (int i = 0; i < N; i++) { s_out[i] = null; s_hit[i] = new Hit(); s_w[i] = float.NaN; s_rest[i] = 0f; } }      // NaN = not seen in the step before: such a hit has no turn
+		internal static void Clear() { if (!s_on) return; s_on = false; AiPanic.Clear(); s_chain = s_spun = s_said = 0; s_yellow = s_last = 0f; Array.Clear(s_in, 0, N); Array.Clear(s_turned, 0, N); for (int i = 0; i < N; i++) { s_out[i] = null; s_hit[i] = new Hit(); s_w[i] = float.NaN; s_rest[i] = 0f; } }      // NaN = not seen in the step before: such a hit has no turn
 		internal static bool Wrecking(IntPtr car) { if (s_on) for (int i = 0; i < N; i++) if ((s_out[i] != null && s_out[i].car == car) || (s_hit[i].f > 0f && s_hit[i].car == car)) return true; return false; }
 
 		// before every physics step of an offline race
@@ -60,7 +71,7 @@ namespace H5PitRoad
 				if (settled) { if (s_yellow > 0f) Clear(); s_on = true; s_yellow = 0f; }
 				if (!s_on) return;
 				if (!green && (s_yellow += STEP) > AFTER) { Total("caution"); Clear(); return; }      // what has begun goes on for a moment under the yellow
-				Run(b, h, level);
+				Run(b, h, level); AiPanic.Step(b, h, level);
 			}
 			catch (Exception ex) { s_errors++; Clear(); Say("step failed" + (s_errors > 3 ? " (part is off now)" : "") + ": " + ex); }
 		}
@@ -73,9 +84,9 @@ namespace H5PitRoad
 			for (int i = 0; i < N; i++)
 			{
 				IntPtr ai = Marshal.ReadIntPtr(b, AiMistakes.RVA_AI + i * 8);
-				if (ai == IntPtr.Zero || ai == mine || !AiMistakes.IsAi(b, ai) || Marshal.ReadInt32(ai, 0xf18) != i) { s_out[i] = null; s_hit[i].f = 0f; s_w[i] = float.NaN; continue; }
-				IntPtr car = Marshal.ReadIntPtr(ai, 0xf20);
-				if (car == IntPtr.Zero || car == myCar || (uint)Marshal.ReadInt32(ai, 0xc34) >= 2) { s_out[i] = null; s_hit[i].f = 0f; s_w[i] = float.NaN; continue; }
+				if (ai == IntPtr.Zero || ai == mine || !AiMistakes.IsAi(b, ai) || Marshal.ReadInt32(ai, Eng.Num) != i) { s_out[i] = null; s_hit[i].f = 0f; s_w[i] = float.NaN; continue; }
+				IntPtr car = Marshal.ReadIntPtr(ai, Eng.Car);
+				if (car == IntPtr.Zero || car == myCar || (uint)Marshal.ReadInt32(ai, Eng.Stage) >= 2) { s_out[i] = null; s_hit[i].f = 0f; s_w[i] = float.NaN; continue; }
 				s_hit[i].car = car; float w = PitRoad.F(car, SPIN); s_rest[i] = Math.Max(0f, s_rest[i] - STEP);
 				if (s_hit[i].f > 0f)      // the turn rate shows what the hit did, a few steps later
 				{
@@ -95,8 +106,9 @@ namespace H5PitRoad
 			float late = AiMistakes.Pace(), longer = 0.667f + late / 3f; int most = (int)Math.Round(Most[level] * late);
 			float v = PitRoad.F(car, V), turn = Math.Abs(q.turn); Out old = s_out[i];
 			if (!(v > 25f) || (turn < TURNED && q.f < STRAIGHT) || (old != null && old.spin) || (old == null && (busy >= most || s_rest[i] > 0f))) return false;
+			bool road = Road();
 			float hard = Math.Min(3f, q.f / 8000f + turn / 0.6f), luck = level == 1 ? (hard - 0.8f) * 0.4f : (hard - 0.6f) * 0.6f;      // 2026-12-27, first race at Talladega: nearly every touch of 2.6 to 3.7 kN s turned a car around
-			bool spin = turn >= TURNED && s_rnd.NextDouble() < luck * late;
+			bool spin = turn >= TURNED && s_rnd.NextDouble() < luck * late * (road ? 0.5f : 1f);
 			if (old != null && !spin) return false;                                                 // unsettled already: only a spin is more
 			Out o = new Out { ai = ai, car = car, spin = spin, turning = spin, dir = Math.Sign(q.turn), v0 = v, vMin = v };
 			o.slide = (spin ? 1.5f + 0.5f * hard : 0.5f + 0.4f * hard) * longer; o.stun = Math.Min(3f, (spin ? 1f + 0.7f * hard : 0.3f + 0.4f * hard) * longer); o.share = spin ? 0.35f : 0.6f;
@@ -138,7 +150,7 @@ namespace H5PitRoad
 			if (!s_on || s_bad > 3) return;
 			try
 			{
-				float f = __0.impulse.magnitude; int level = H5Horsepower.Horsepower.BigWrecks; if (level <= 0 || !(f >= Least[level])) return;
+				float f = __0.impulse.magnitude; int level = H5Horsepower.Horsepower.BigWrecks; if (level <= 0 || !(f >= Least[level]) || (f < ROAD && Road())) return;
 				int i = __instance.GetCarIndex(); if (i < 0 || i >= N || s_hit[i].f >= f) return;
 				GameObject go = __0.gameObject; CarCollisionNotifier o = go == null ? null : go.GetComponent<CarCollisionNotifier>();
 				if (o == null) { ContactPoint[] p = __0.contacts; if (p == null || p.Length == 0 || Math.Abs(p[0].normal.y) > 0.7f || f < STRAIGHT) return; }      // the ground, or a scrape along the wall

@@ -2,7 +2,8 @@
 //
 // The game has no such sound: "TIRE_BLOWN" is only the spotter. So it is put together from recordings the game has in its FMOD banks: two bangs of the failing engine (slowed down), two hard
 // suspension hits for the thump, and gravel for the pieces of rubber. They are read from the player's own bank files, nothing of the game is copied into this plugin.
-// Instead of that a file of the player's own is used when there is one: H5TrackLoader/sounds/tire_blow.wav. tire_flap.wav there = a loop while you drive on a flat.
+// Instead of that a file of the player's own is used when there is one: H5TrackLoader/sounds/tire_blow.wav (.mp3, .ogg). tire_flap there = a loop while you drive on a flat.
+// tools/Nascar15Sounds gets both out of the player's own NASCAR '15.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -35,19 +36,20 @@ namespace H5PitRoad
 			try
 			{
 				string dir = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(typeof(UnityEngine.Object).Assembly.Location)), "StreamingAssets/PC/FMOD");
-				string mine = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(typeof(UnityEngine.Object).Assembly.Location))), "H5TrackLoader/sounds"), own = Path.Combine(mine, "tire_blow.wav"), flap = Path.Combine(mine, "tire_flap.wav");
-				if (File.Exists(flap))
+				string mine = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(typeof(UnityEngine.Object).Assembly.Location))), "H5TrackLoader/sounds"), own = Own(mine, "tire_blow"), flap = Own(mine, "tire_flap");
+				if (flap != null)
 				{
 					FMOD.RESULT r = FMODUnity.RuntimeManager.LowlevelSystem.createSound(flap, FMOD.MODE.CREATESAMPLE | FMOD.MODE._2D | FMOD.MODE.LOOP_NORMAL, out s_flap);
 					FMOD.SPEAKERMODE sm; int raw;
 					s_hasFlap = r == FMOD.RESULT.OK && FMODUnity.RuntimeManager.LowlevelSystem.getSoftwareFormat(out s_rate, out sm, out raw) == FMOD.RESULT.OK && s_rate > 0;
-					Say(s_hasFlap ? "using sounds/tire_flap.wav while you drive on a flat" : "sounds/tire_flap.wav: " + r);
+					if (s_hasFlap && !flap.EndsWith(".wav", StringComparison.OrdinalIgnoreCase)) Blend(s_flap);
+					Say("sounds/" + Path.GetFileName(flap) + (s_hasFlap ? ": used while you drive on a flat" : ": " + r));
 				}
-				if (File.Exists(own))
+				if (own != null)
 				{
 					FMOD.RESULT r = FMODUnity.RuntimeManager.LowlevelSystem.createSound(own, FMOD.MODE.CREATESAMPLE | FMOD.MODE._2D | FMOD.MODE.LOOP_OFF, out s_file);
 					s_own = s_ready = r == FMOD.RESULT.OK;
-					Say(s_own ? "using sounds/tire_blow.wav" : "sounds/tire_blow.wav: " + r + ", the game's sounds instead");
+					Say("sounds/" + Path.GetFileName(own) + (s_own ? ": used" : ": " + r + ", the game's sounds instead"));
 					if (s_own) return;
 				}
 				int have = 0;
@@ -56,6 +58,30 @@ namespace H5PitRoad
 				Say(have + " of " + s_parts.Length + " parts found in the game's sound banks" + (s_ready ? "" : ": no sound"));
 			}
 			catch (Exception ex) { Say("not available: " + ex); }
+		}
+
+		// the player's own recording of that name, null = none
+		internal static string Own(string dir, string name)
+		{
+			foreach (string e in new[] { "", ".wav", ".mp3", ".ogg" }) if ((e != "" || Path.HasExtension(name)) && File.Exists(Path.Combine(dir, name + e))) return Path.Combine(dir, name + e);
+			return null;
+		}
+		// a recording that was not made as a loop: its last 60 ms fade into what comes before the loop's start, so it goes round without a click
+		private static void Blend(FMOD.Sound s)
+		{
+			FMOD.SOUND_TYPE t; FMOD.SOUND_FORMAT f; int ch, bits; uint len; float rate; int prio;
+			if (s.getFormat(out t, out f, out ch, out bits) != FMOD.RESULT.OK || f != FMOD.SOUND_FORMAT.PCM16 || ch < 1 || s.getLength(out len, FMOD.TIMEUNIT.PCM) != FMOD.RESULT.OK || s.getDefaults(out rate, out prio) != FMOD.RESULT.OK) return;
+			int n = (int)(rate * 0.06f), all = (int)len; if (n < 1 || all < n * 6) return;
+			IntPtr p, q; uint a, b; if (s.@lock(0, len * 2 * (uint)ch, out p, out q, out a, out b) != FMOD.RESULT.OK) return;
+			try
+			{
+				if (a < len * 2 * (uint)ch) return;
+				short[] x = new short[all * ch]; Marshal.Copy(p, x, 0, x.Length);
+				for (int i = 0; i < n; i++) for (int c = 0; c < ch; c++) { int e = (all - n + i) * ch + c; float k = (i + 1f) / n; x[e] = (short)(x[e] * (1f - k) + x[i * ch + c] * k); }
+				Marshal.Copy(x, 0, p, x.Length);
+			}
+			finally { s.unlock(p, q, a, b); }
+			s.setLoopPoints((uint)n, FMOD.TIMEUNIT.PCM, len - 1, FMOD.TIMEUNIT.PCM);
 		}
 
 		// a bank file is a small header and then an FSB5 block: 60 bytes, sample headers, names, data
@@ -104,7 +130,7 @@ namespace H5PitRoad
 		}
 
 		// into the game's effects, so the Effects Volume setting and the pause menu count
-		private static FMOD.ChannelGroup Group()
+		internal static FMOD.ChannelGroup Group()
 		{
 			FMOD.ChannelGroup g;
 			if (!s_busOk)

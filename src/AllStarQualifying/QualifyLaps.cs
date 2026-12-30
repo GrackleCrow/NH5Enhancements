@@ -20,12 +20,6 @@ namespace H5AllStarQualifying
 {
 	public static class QualifyLaps
 	{
-		[DllImport("kernel32", CharSet = CharSet.Unicode)]
-		private static extern IntPtr GetModuleHandleW(string name);
-
-		[DllImport("kernel32", CharSet = CharSet.Unicode)]
-		private static extern IntPtr LoadLibraryW(string path);
-
 		[DllImport("kernel32")]
 		private static extern bool VirtualProtect(IntPtr addr, UIntPtr size, uint newProtect, out uint oldProtect);
 
@@ -60,10 +54,8 @@ namespace H5AllStarQualifying
 			{
 				string dll = Path.Combine(Path.Combine(Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Entrypoint.LogPath())),
 					"NASCARHeat5_Data"), "Plugins"), "physimpl.dll");
-				if (GetModuleHandleW("physimpl.dll") == IntPtr.Zero && File.Exists(dll))
-				{
-					Entrypoint.Log("qualify laps: physimpl.dll loaded early: " + (LoadLibraryW(dll) != IntPtr.Zero ? "ok" : "FAILED"));
-				}
+				EngineFile.LoadEarly(dll);
+				EngineFile.Install(h);
 				Before();
 			}
 			catch (Exception ex)
@@ -208,13 +200,17 @@ namespace H5AllStarQualifying
 			}
 		}
 
+		// our copy of the engine is let go / was loaded again: the change is not in it any more
+		internal static void Forget() { s_applied = -1; }
+		internal static void Again() { s_applied = -1; Before(); }
+
 		private static void Apply(int n)
 		{
 			if (n == s_applied || (n == 0 && s_applied == -1))
 			{
 				return;
 			}
-			IntPtr mod = GetModuleHandleW("physimpl.dll");
+			IntPtr mod = EngineFile.Find();
 			if (mod == IntPtr.Zero)
 			{
 				if (!s_warnedNotLoaded)

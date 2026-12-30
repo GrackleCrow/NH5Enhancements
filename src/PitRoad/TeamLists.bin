@@ -1,0 +1,1311 @@
+# Teams of the added series, for the teammate bonus of AI Retaliation (Ties.cs). Written by tools/team_lists; plain text in a .bin so that every build embeds it.
+# driver|team, and for a car of another team of his: +car|team. Drivers without a line have no team.
+# cot12
+cot12_brad_keselowski|Penske Racing
+cot12_clint_bowyer|Michael Waltrip Racing
+cot12_jimmie_johnson|Hendrick Motorsports
+cot12_kasey_kahne|Hendrick Motorsports
+cot12_greg_biffle|Roush Fenway Racing
+cot12_denny_hamlin|Joe Gibbs Racing
+cot12_matt_kenseth|Roush Fenway Racing
+cot12_kevin_harvick|Richard Childress Racing
+cot12_tony_stewart|Stewart-Haas Racing
+cot12_jeff_gordon|Hendrick Motorsports
+cot12_martin_truex_jr|Michael Waltrip Racing
+cot12_dale_earnhardt_jr|Hendrick Motorsports
+cot12_kyle_busch|Joe Gibbs Racing
+cot12_ryan_newman|Stewart-Haas Racing
+cot12_carl_edwards|Roush Fenway Racing
+cot12_paul_menard|Richard Childress Racing
+cot12_joey_logano|Joe Gibbs Racing
+cot12_marcos_ambrose|Richard Petty Motorsports
+cot12_jeff_burton|Richard Childress Racing
+cot12_juan_pablo_montoya|Earnhardt Ganassi Racing
+cot12_jamie_mcmurray|Earnhardt Ganassi Racing
+cot12_aric_almirola|Richard Petty Motorsports
+cot12_regan_smith|Furniture Row Racing
+cot12_kurt_busch|Phoenix Racing
+cot12_mark_martin|Michael Waltrip Racing
+cot12_david_ragan|Front Row Motorsports
+cot12_bobby_labonte|JTG Daugherty Racing
+cot12_aj_allmendinger|Penske Racing
+cot12_landon_cassill|BK Racing
+cot12_casey_mears|Germain Racing
+cot12_david_gilliland|Front Row Motorsports
+cot12_dave_blaney|Tommy Baldwin Racing
+cot12_travis_kvapil|BK Racing
+cot12_trevor_bayne|Wood Brothers Racing
+cot12_joe_nemechek|NEMCO Motorsports
+cot12_michael_mcdowell|Phil Parsons Racing
+cot12_david_stremme|Inception Motorsports
+cot12_josh_wise|Front Row Motorsports
+cot12_scott_speed|Leavine Family Racing
+cot12_danica_patrick|Stewart-Haas Racing
+cot12_ricky_stenhouse_jr|Roush Fenway Racing
+cot12_robby_gordon|Robby Gordon Motorsports
+# cup13
+cup13_kevin_harvick|Stewart-Haas Racing
+cup13_denny_hamlin|Joe Gibbs Racing
+cup13_ryan_newman|Richard Childress Racing
+cup13_joey_logano|Team Penske
+cup13_brad_keselowski|Team Penske
+cup13_jeff_gordon|Hendrick Motorsports
+cup13_matt_kenseth|Joe Gibbs Racing
+cup13_dale_earnhardt_jr|Hendrick Motorsports
+cup13_carl_edwards|Roush Fenway Racing
+cup13_kasey_kahne|Hendrick Motorsports
+cup13_jimmie_johnson|Hendrick Motorsports
+cup13_kyle_busch|Joe Gibbs Racing
+cup13_greg_biffle|Roush Fenway Racing
+cup13_kurt_busch|Stewart-Haas Racing
+cup13_aj_allmendinger|JTG Daugherty Racing
+cup13_aric_almirola|Richard Petty Motorsports
+cup13_kyle_larson|Chip Ganassi Racing
+cup13_clint_bowyer|Michael Waltrip Racing
+cup13_jamie_mcmurray|Chip Ganassi Racing
+cup13_paul_menard|Richard Childress Racing
+cup13_martin_truex_jr|Furniture Row Racing
+cup13_brian_vickers|Michael Waltrip Racing
+cup13_tony_stewart|Stewart-Haas Racing
+cup13_ricky_stenhouse_jr|Roush Fenway Racing
+cup13_austin_dillon|Richard Childress Racing
+cup13_marcos_ambrose|Richard Petty Motorsports
+cup13_casey_mears|Germain Racing
+cup13_danica_patrick|Stewart-Haas Racing
+cup13_trevor_bayne|Wood Brothers Racing
+cup13_david_ragan|Front Row Motorsports
+cup13_david_gilliland|Front Row Motorsports
+cup13_michael_annett|Tommy Baldwin Racing
+cup13_landon_cassill|Hillman-Circle Sport LLC
+cup13_cole_whitt|BK Racing
+cup13_alex_bowman|BK Racing
+cup13_parker_kligerman|Swan Racing
+cup13_jj_yeley|Team XTREME Racing
+cup13_josh_wise|Phil Parsons Racing
+cup13_michael_mcdowell|Leavine Family Racing
+cup13_ryan_truex|BK Racing
+cup13_travis_kvapil|BK Racing
+cup13_david_reutimann|Front Row Motorsports
+cup13_chase_elliott|Hendrick Motorsports
+cup13_joe_nemechek|Identity Ventures Racing
+cup13_michael_waltrip|Identity Ventures Racing
+cup13_ryan_reed|Roush Fenway Racing
+# cup16
+cup16_joey_logano|Team Penske
+cup16_kyle_busch|Joe Gibbs Racing
+cup16_carl_edwards|Joe Gibbs Racing
+cup16_dale_earnhardt_jr|Hendrick Motorsports
+cup16_jimmie_johnson|Hendrick Motorsports
+cup16_kevin_harvick|Stewart-Haas Racing
+cup16_kurt_busch|Stewart-Haas Racing
+cup16_brad_keselowski|Team Penske
+cup16_denny_hamlin|Joe Gibbs Racing
+cup16_matt_kenseth|Joe Gibbs Racing
+cup16_martin_truex_jr|Furniture Row Racing
+cup16_ryan_newman|Richard Childress Racing
+cup16_jamie_mcmurray|Chip Ganassi Racing
+cup16_clint_bowyer|HScott Motorsports
++default_cup16_ford_14_clint_bowyer_2017_primary2017|Stewart-Haas Racing
+cup16_kyle_larson|Chip Ganassi Racing
+cup16_kasey_kahne|Hendrick Motorsports
+cup16_aric_almirola|Richard Petty Motorsports
+cup16_chase_elliot|Hendrick Motorsports
+cup16_aj_allmendinger|JTG Daugherty Racing
+cup16_tony_stewart|Stewart-Haas Racing
+cup16_austin_dillon|Richard Childress Racing
+cup16_greg_biffle|Roush Fenway Racing
+cup16_paul_menard|Richard Childress Racing
+cup16_ricky_stenhouse_jr|Roush Fenway Racing
+cup16_ryan_blaney|Wood Brothers Racing
+cup16_casey_mears|Germain Racing
+cup16_trevor_bayne|Roush Fenway Racing
+cup16_danica_patrick|Stewart-Haas Racing
+cup16_david_ragan|BK Racing
++default_cup16_ford_38_david_ragan_2017_primary2017|Front Row Motorsports
+cup16_landon_cassill|Front Row Motorsports
+cup16_regan_smith|Tommy Baldwin Racing
+cup16_michael_mcdowell|Leavine Family Racing
+cup16_brian_scott|Richard Petty Motorsports
+cup16_matt_dibenedetto|BK Racing
++default_cup16_ford_32_matt_dibenedetto_2017_primary2017|Go FAS Racing
+cup16_michael_annett|HScott Motorsports
+cup16_chris_buescher|Front Row Motorsports
++default_cup16_chevy_37_chris_buescher_2017_primary2017|JTG Daugherty Racing
+cup16_bobby_labonte|Go FAS Racing
+cup16_ryan_ellis|BK Racing
+cup16_erik_jones|Furniture Row Racing
+cup16_ty_dillon|Germain Racing
+cup16_joey_gase|BK Racing
+cup16_daniel_suarez|Joe Gibbs Racing
+cup16_bubba_wallace|Richard Petty Motorsports
+# cup17
+cup17_kyle_busch|Joe Gibbs Racing
+cup17_kevin_harvick|Stewart-Haas Racing
+cup17_martin_truex_jr|Furniture Row Racing
+cup17_joey_logano|Team Penske
+cup17_brad_keselowski|Team Penske
+cup17_jimmie_johnson|Hendrick Motorsports
+cup17_denny_hamlin|Joe Gibbs Racing
+cup17_kurt_busch|Stewart-Haas Racing
+cup17_matt_kenseth|Joe Gibbs Racing
+cup17_kyle_larson|Chip Ganassi Racing
+cup17_ryan_newman|Richard Childress Racing
+cup17_dale_earnhardt_jr|Hendrick Motorsports
+cup17_daniel_suarez|Joe Gibbs Racing
+cup17_chase_elliott|Hendrick Motorsports
+cup17_clint_bowyer|Stewart-Haas Racing
+cup17_jamie_mcmurray|Chip Ganassi Racing
+cup17_kasey_kahne|Hendrick Motorsports
+cup17_erik_jones|Furniture Row Racing
+cup17_ryan_blaney|Wood Brothers Racing
+cup17_aj_allmendinger|JTG Daugherty Racing
+cup17_paul_menard|Richard Childress Racing
+cup17_aric_almirola|Richard Petty Motorsports
+cup17_austin_dillon|Richard Childress Racing
+cup17_ricky_stenhouse_jr|Roush Fenway Racing
+cup17_danica_patrick|Stewart-Haas Racing
+cup17_trevor_bayne|Roush Fenway Racing
+cup17_david_ragan|Front Row Motorsports
+cup17_matt_dibenedetto|Go FAS Racing
+cup17_michael_mcdowell|Leavine Family Racing
+cup17_landon_cassill|Front Row Motorsports
+cup17_chris_buescher|JTG Daugherty Racing
+cup17_ty_dillon|Germain Racing
+cup17_joey_gase|BK Racing
+cup17_corey_lajoie|BK Racing
+cup17_elliott_sadler|Tommy Baldwin Racing
+cup17_cole_whitt|TriStar Motorsports
+cup17_jeffrey_earnhardt|Circle Sport
+cup17_dj_kennington|Gaunt Brothers Racing
+cup17_cody_ware|Rick Ware Racing
+cup17_timmy_hill|MBM Motorsports
+cup17_derrike_cope|Premium Motorsports
+cup17_gray_gaulding|BK Racing
+cup17_reed_sorenson|Premium Motorsports
+# xf17
+xf17_william_byron|JR Motorsports
+xf17_justin_allgaier|JR Motorsports
+xf17_elliott_sadler|JR Motorsports
+xf17_ryan_reed|Roush Fenway Racing
+xf17_erik_jones|Joe Gibbs Racing
+xf17_ty_dillon|Richard Childress Racing
+xf17_brendan_gaughan|Richard Childress Racing
+xf17_daniel_hemric|Richard Childress Racing
+xf17_cole_custer|Stewart-Haas Racing
+xf17_brennan_poole|Chip Ganassi Racing
+xf17_kevin_harvick|Stewart-Haas Racing
+xf17_daniel_suarez|Joe Gibbs Racing
+xf17_blake_koch|Kaulig Racing
+xf17_jeremy_clements|Jeremy Clements Racing
+xf17_brandon_jones|Richard Childress Racing
+xf17_brad_keselowski|Team Penske
+xf17_matt_tifft|Joe Gibbs Racing
+xf17_aric_almirola|Biagi-DenBeste Racing
+xf17_kasey_kahne|JR Motorsports
+xf17_darrell_wallace_jr|Roush Fenway Racing
+xf17_joey_logano|Team Penske
+xf17_ross_chastain|JD Motorsports
+xf17_tyler_reddick|Chip Ganassi Racing
+xf17_joey_gase|Jimmy Means Racing
+xf17_brandon_brown|Brandonbilt Motorsports
+xf17_dakoda_armstrong|JGL Racing
+xf17_ryan_sieg|RSS Racing
+xf17_jj_yeley|TriStar Motorsports
+xf17_david_starr|B. J. McLeod Motorsports
+xf17_stephen_leicht|Obaika Racing
+xf17_dylan_lupton|JGL Racing
+xf17_ty_majeski|Roush Fenway Racing
+xf17_morgan_shepherd|Shepherd Racing Ventures
+xf17_timmy_hill|MBM Motorsports
+xf17_austin_dillon|Richard Childress Racing
+xf17_michael_annett|JR Motorsports
+xf17_ray_black_jr|SS-Green Light Racing
+xf17_kyle_busch|Joe Gibbs Racing
+xf17_jeff_green|B. J. McLeod Motorsports
+xf17_mike_harmon|Mike Harmon Racing
+xf17_ben_kennedy|Richard Childress Racing
+xf17_carl_long|MBM Motorsports
+xf17_bj_mcleod|B. J. McLeod Motorsports
+xf17_harrison_rhodes|JD Motorsports
+xf17_garrett_smithley|JD Motorsports
+# tr17
+tr17_christopher_bell|Kyle Busch Motorsports
+tr17_matt_crafton|ThorSport Racing
+tr17_john_hunter_nemechek|NEMCO Motorsports
+tr17_chase_briscoe|Brad Keselowski Racing
+tr17_grant_enfinger|ThorSport Racing
+tr17_ben_rhodes|ThorSport Racing
+tr17_noah_gragson|Kyle Busch Motorsports
+tr17_ryan_truex|Hattori Racing Enterprises
+tr17_austin_cindric|Brad Keselowski Racing
+tr17_regan_smith|RBR Enterprises
+tr17_jj_yeley|AM Racing
+tr17_stewart_friesen|Halmar Friesen Racing
+tr17_cody_coughlin|ThorSport Racing
+tr17_austin_wayne_self|AM Racing
+tr17_todd_gilliland|Kyle Busch Motorsports
+tr17_austin_hill|Austin Hill Racing
+tr17_tyler_young|Young's Motorsports
+tr17_travis_kvapil|Beaver Motorsports
+tr17_joe_nemechek|NEMCO Motorsports
+tr17_tommy_joe_martins|Martins Motorsports
+tr17_myatt_snider|Kyle Busch Motorsports
+tr17_tj_bell|Niece Motorsports
+tr17_ross_chastain|Bolen Motorsports
+tr17_jennifer_jo_cobb|Jennifer Jo Cobb Racing
+tr17_korbin_forrister|Wauters Motorsports
+tr17_todd_peck|Copp Motorsports
+tr17_matt_mills|Martins Motorsports
+tr17_brandon_brown|Brandonbilt Motorsports
+tr17_spencer_boyd|Rick Ware Racing
+tr17_bryan_dauzat|FDNY Racing
+tr17_justin_haley|GMS Racing
+tr17_next_harrison_burton|Kyle Busch Motorsports
+tr17_next_chase_cabre|Kyle Busch Motorsports
+tr17_wendell_chavous|Premium Motorsports
+tr17_clay_greenfield|Clay Greenfield Motorsports
+tr17_next_riley_herbst|Kyle Busch Motorsports
+tr17_next_chase_purdy|Red Horse Racing
+# cup18
+cup18_kyle_busch|Joe Gibbs Racing
+cup18_kevin_harvick|Stewart-Haas Racing
+cup18_martin_truex_jr|Furniture Row Racing
+cup18_joey_logano|Team Penske
+cup18_brad_keselowski|Team Penske
+cup18_denny_hamlin|Joe Gibbs Racing
+cup18_jimmie_johnson|Hendrick Motorsports
+cup18_kurt_busch|Stewart-Haas Racing
+cup18_kyle_larson|Chip Ganassi Racing
+cup18_chase_elliott|Hendrick Motorsports
+cup18_ryan_newman|Richard Childress Racing
+cup18_daniel_suarez|Joe Gibbs Racing
+cup18_clint_bowyer|Stewart-Haas Racing
+cup18_jamie_mcmurray|Chip Ganassi Racing
+cup18_darrell_wallace_jr|Richard Petty Motorsports
+cup18_alex_bowman|Hendrick Motorsports
+cup18_ryan_blaney|Team Penske
+cup18_aj_allmendinger|JTG Daugherty Racing
+cup18_erik_jones|Joe Gibbs Racing
+cup18_paul_menard|Wood Brothers Racing
+cup18_aric_almirola|Stewart-Haas Racing
+cup18_william_byron|Hendrick Motorsports
+cup18_kasey_kahne|Leavine Family Racing
+cup18_austin_dillon|Richard Childress Racing
+cup18_ricky_stenhouse_jr|Roush Fenway Racing
+cup18_trevor_bayne|Roush Fenway Racing
+cup18_david_ragan|Front Row Motorsports
+cup18_brendan_gaughan|Beard Motorsports
+cup18_ty_dillon|Germain Racing
+cup18_matt_dibenedetto|Go FAS Racing
+cup18_michael_mcdowell|Front Row Motorsports
+cup18_chris_buescher|JTG Daugherty Racing
+cup18_cole_whitt|TriStar Motorsports
+cup18_dj_kennington|Gaunt Brothers Racing
+cup18_carl_long|MBM Motorsports
+cup18_ray_black_jr|Rick Ware Racing
+cup18_corey_lajoie|TriStar Motorsports
+cup18_david_starr|MBM Motorsports
+# h3cup
+h3cup_kyle_busch|Joe Gibbs Racing
+h3cup_kevin_harvick|Stewart-Haas Racing
+h3cup_brad_keselowski|Team Penske
+h3cup_kurt_busch|Stewart-Haas Racing
+h3cup_martin_truex_jr|Furniture Row Racing
+h3cup_joey_logano|Team Penske
+h3cup_denny_hamlin|Joe Gibbs Racing
+h3cup_clint_bowyer|Stewart-Haas Racing
+h3cup_kyle_larson|Chip Ganassi Racing
+h3cup_chase_elliott|Hendrick Motorsports
+h3cup_ryan_blaney|Team Penske
+h3cup_jimmie_johnson|Hendrick Motorsports
+h3cup_darrell_wallace_jr|Richard Petty Motorsports
+h3cup_ricky_stenhouse_jr|Roush Fenway Racing
+h3cup_paul_menard|Wood Brothers Racing
+h3cup_aric_almirola|Stewart-Haas Racing
+h3cup_ryan_newman|Richard Childress Racing
+h3cup_daniel_suarez|Joe Gibbs Racing
+h3cup_jamie_mcmurray|Chip Ganassi Racing
+h3cup_austin_dillon|Richard Childress Racing
+h3cup_erik_jones|Joe Gibbs Racing
+h3cup_aj_allmendinger|JTG Daugherty Racing
+h3cup_kasey_kahne|Leavine Family Racing
+h3cup_trevor_bayne|Roush Fenway Racing
+h3cup_michael_mcdowell|Front Row Motorsports
+h3cup_david_ragan|Front Row Motorsports
+h3cup_chris_buescher|JTG Daugherty Racing
+h3cup_matt_dibenedetto|Go FAS Racing
+h3cup_alex_bowman|Hendrick Motorsports
+h3cup_william_byron|Hendrick Motorsports
+h3cup_brendan_gaughan|Beard Motorsports
+h3cup_ty_dillon|Germain Racing
+h3cup_corey_lajoie|TriStar Motorsports
+h3cup_daniel_hemric|Richard Childress Racing
+h3cup_reed_sorenson|Premium Motorsports
+h3cup_dj_kennington|Gaunt Brothers Racing
+h3cup_gray_gaulding|BK Racing
+h3cup_harrison_rhodes|Rick Ware Racing
+h3cup_ross_chastain|Premium Motorsports
+h3cup_landon_cassill|Front Row Motorsports
+h3cup_derrike_cope|Premium Motorsports
+h3cup_jeffrey_earnhardt|StarCom Racing
+h3cup_david_gilliland|RBR Enterprises
+h3cup_timmy_hill|MBM Motorsports
+h3cup_carl_long|MBM Motorsports
+h3cup_danica_patrick|Premium Motorsports
+h3cup_cody_ware|Rick Ware Racing
+h3cup_cole_whitt|TriStar Motorsports
+# h3xf
+h3xf_justin_allgaier|JR Motorsports
+h3xf_elliott_sadler|JR Motorsports
+h3xf_christopher_bell|Joe Gibbs Racing
+h3xf_cole_custer|Stewart-Haas Racing
+h3xf_daniel_hemric|Richard Childress Racing
+h3xf_tyler_reddick|JR Motorsports
+h3xf_brandon_jones|Joe Gibbs Racing
+h3xf_ross_chastain|JD Motorsports
+h3xf_matt_tifft|Richard Childress Racing
+h3xf_john_hunter_nemechek|Chip Ganassi Racing
+h3xf_ryan_truex|Kaulig Racing
+h3xf_kevin_harvick|Stewart-Haas Racing
+h3xf_ryan_reed|Roush Fenway Racing
+h3xf_michael_annett|JR Motorsports
+h3xf_ryan_preece|Joe Gibbs Racing
+h3xf_austin_cindric|Team Penske
+h3xf_ty_dillon|Richard Childress Racing
+h3xf_alex_labbe|DGM Racing
+h3xf_ryan_sieg|RSS Racing
+h3xf_jeremy_clements|Jeremy Clements Racing
+h3xf_jj_yeley|RSS Racing
+h3xf_spencer_boyd|SS-Green Light Racing
+h3xf_joe_nemechek|JD Motorsports
+h3xf_dylan_lupton|JGL Racing
+h3xf_josh_williams|DGM Racing
+h3xf_chad_finchum|MBM Motorsports
+h3xf_jeff_green|RSS Racing
+h3xf_ty_majeski|Roush Fenway Racing
+h3xf_brandon_brown|Brandonbilt Motorsports
+h3xf_stephen_leicht|JP Motorsports
+h3xf_josh_bilicki|JP Motorsports
+h3xf_carl_long|MBM Motorsports
+h3xf_morgan_shepherd|Shepherd Racing Ventures
+h3xf_dale_earnhardt_jr|JR Motorsports
+h3xf_joey_gase|Go Green Racing
+h3xf_aric_almirola|Stewart-Haas Racing
+h3xf_dakoda_armstrong|JGL Racing
+h3xf_ray_black_jr|SS-Green Light Racing
+h3xf_william_byron|JR Motorsports
+h3xf_austin_dillon|Richard Childress Racing
+h3xf_spencer_gallagher|GMS Racing
+h3xf_brendan_gaughan|Richard Childress Racing
+h3xf_kaz_grala|Fury Race Cars
+h3xf_mike_harmon|Mike Harmon Racing
+h3xf_timmy_hill|MBM Motorsports
+h3xf_erik_jones|Joe Gibbs Racing
+h3xf_ben_kennedy|Richard Childress Racing
+h3xf_brad_keselowski|Team Penske
+h3xf_blake_koch|Kaulig Racing
+h3xf_joey_logano|Team Penske
+h3xf_tommy_joe_martins|B. J. McLeod Motorsports
+h3xf_bj_mcleod|B. J. McLeod Motorsports
+h3xf_vinnie_miller|JD Motorsports
+h3xf_harrison_rhodes|JD Motorsports
+h3xf_garrett_smithley|JD Motorsports
+h3xf_david_starr|B. J. McLeod Motorsports
+h3xf_daniel_suarez|Joe Gibbs Racing
+h3xf_darrell_wallace_jr|Roush Fenway Racing
+# h3tr
+h3tr_brett_moffitt|Hattori Racing Enterprises
+h3tr_johnny_sauter|GMS Racing
+h3tr_john_hunter_nemechek|NEMCO Motorsports
+h3tr_matt_crafton|ThorSport Racing
+h3tr_grant_enfinger|ThorSport Racing
+h3tr_ben_rhodes|ThorSport Racing
+h3tr_noah_gragson|Kyle Busch Motorsports
+h3tr_justin_haley|GMS Racing
+h3tr_stewart_friesen|Halmar Friesen Racing
+h3tr_austin_wayne_self|AM Racing
+h3tr_jordan_anderson|Jordan Anderson Racing
+h3tr_justin_fontaine|Niece Motorsports
+h3tr_todd_gilliland|Kyle Busch Motorsports
+h3tr_parker_kligerman|Henderson Motorsports
+h3tr_cody_coughlin|GMS Racing
+h3tr_bayley_currey|Copp Motorsports
+h3tr_austin_hill|Young's Motorsports
+h3tr_joe_nemechek|NEMCO Motorsports
+h3tr_josh_reaume|Reaume Bros Racing
+h3tr_travis_kvapil|Beaver Motorsports
+h3tr_timothy_peters|RBR Enterprises
+h3tr_wendell_chavous|Premium Motorsports
+h3tr_korbin_forrister|All Out Motorsports
+h3tr_jennifer_jo_cobb|Jennifer Jo Cobb Racing
+h3tr_jamie_mosley|TJL Motorsports
+h3tr_dalton_sargeant|GMS Racing
+h3tr_mike_harmon|Mike Harmon Racing
+h3tr_bo_lemastus|DGR-Crosley
+h3tr_clay_greenfield|Clay Greenfield Motorsports
+h3tr_harrison_burton|Kyle Busch Motorsports
+h3tr_chris_fontaine|Glenden Enterprises
+h3tr_christopher_bell|Kyle Busch Motorsports
+h3tr_tj_bell|Niece Motorsports
+h3tr_spencer_boyd|Young's Motorsports
+h3tr_next_harrison_burton|Kyle Busch Motorsports
+h3tr_next_chase_cabre|Kyle Busch Motorsports
+h3tr_bryan_dauzat|FDNY Racing
+h3tr_next_riley_herbst|DGR-Crosley
+h3tr_next_derek_kraus|Bill McAnally Racing
+h3tr_robby_lyons|Premium Motorsports
+h3tr_max_mclaughlin|Niece Motorsports
+h3tr_todd_peck|Copp Motorsports
+h3tr_next_chase_purdy|MDM Motorsports
+h3tr_regan_smith|RBR Enterprises
+h3tr_next_zane_smith|DGR-Crosley
+h3tr_myatt_snider|ThorSport Racing
+h3tr_tanner_thorson|Young's Motorsports
+h3tr_ryan_truex|Hattori Racing Enterprises
+h3tr_tyler_young|Young's Motorsports
+# h4cup
+h4cup_kyle_busch|Joe Gibbs Racing
+h4cup_joey_logano|Team Penske
+h4cup_denny_hamlin|Joe Gibbs Racing
+h4cup_alex_bowman|Hendrick Motorsports
+h4cup_chase_elliott|Hendrick Motorsports
+h4cup_kurt_busch|Chip Ganassi Racing
+h4cup_brad_keselowski|Team Penske
+h4cup_erik_jones|Joe Gibbs Racing
+h4cup_martin_truex_jr|Joe Gibbs Racing
+h4cup_ryan_newman|Roush Fenway Racing
+h4cup_jimmie_johnson|Hendrick Motorsports
+h4cup_kyle_larson|Chip Ganassi Racing
+h4cup_william_byron|Hendrick Motorsports
+h4cup_aric_almirola|Stewart-Haas Racing
+h4cup_kevin_harvick|Stewart-Haas Racing
+h4cup_ryan_blaney|Team Penske
+h4cup_daniel_suarez|Stewart-Haas Racing
+h4cup_clint_bowyer|Stewart-Haas Racing
+h4cup_ty_dillon|Germain Racing
+h4cup_ryan_preece|JTG Daugherty Racing
+h4cup_matt_dibenedetto|Leavine Family Racing
+h4cup_austin_dillon|Richard Childress Racing
+h4cup_daniel_hemric|Richard Childress Racing
+h4cup_paul_menard|Wood Brothers Racing
+h4cup_corey_lajoie|Go FAS Racing
+h4cup_ricky_stenhouse_jr|Roush Fenway Racing
+h4cup_michael_mcdowell|Front Row Motorsports
+h4cup_chris_buescher|JTG Daugherty Racing
+h4cup_landon_cassill|StarCom Racing
+h4cup_darrell_wallace_jr|Richard Petty Motorsports
+h4cup_matt_tifft|Front Row Motorsports
+h4cup_david_ragan|Front Row Motorsports
+h4cup_brendan_gaughan|Beard Motorsports
+h4cup_bj_mcleod|Rick Ware Racing
+h4cup_parker_kligerman|Gaunt Brothers Racing
+h4cup_jamie_mcmurray|Spire Motorsports
+h4cup_joey_gase|MBM Motorsports
+h4cup_cody_ware|Rick Ware Racing
+h4cup_ryan_truex|Tommy Baldwin Racing
+h4cup_jeff_gordon|Hendrick Motorsports
+h4cup_tyler_reddick|Richard Childress Racing
+# h4xf
+h4xf_christopher_bell|Joe Gibbs Racing
+h4xf_tyler_reddick|Richard Childress Racing
+h4xf_justin_allgaier|JR Motorsports
+h4xf_chase_briscoe|Stewart-Haas Racing
+h4xf_austin_cindric|Team Penske
+h4xf_john_hunter_nemechek|GMS Racing
+h4xf_michael_annett|JR Motorsports
+h4xf_justin_haley|Kaulig Racing
+h4xf_cole_custer|Stewart-Haas Racing
+h4xf_noah_gragson|JR Motorsports
+h4xf_brandon_jones|Joe Gibbs Racing
+h4xf_ryan_sieg|RSS Racing
+h4xf_ross_chastain|JD Motorsports
+h4xf_gray_gaulding|SS-Green Light Racing
+h4xf_brandon_brown|Brandonbilt Motorsports
+h4xf_jeremy_clements|Jeremy Clements Racing
+h4xf_josh_williams|DGM Racing
+h4xf_jeffrey_earnhardt|Joe Gibbs Racing
+h4xf_matt_mills|B. J. McLeod Motorsports
+h4xf_kaz_grala|Richard Childress Racing
+h4xf_bj_mcleod|JD Motorsports
+h4xf_jeff_green|RSS Racing
+h4xf_timmy_hill|MBM Motorsports
+h4xf_chad_finchum|MBM Motorsports
+h4xf_joey_gase|MBM Motorsports
+h4xf_elliott_sadler|Kaulig Racing
+h4xf_tommy_joe_martins|B. J. McLeod Motorsports
+h4xf_mike_harmon|Mike Harmon Racing
+h4xf_josh_bilicki|RSS Racing
+h4xf_john_jackson|MBM Motorsports
+h4xf_caesar_bacarella|DGM Racing
+h4xf_morgan_shepherd|Shepherd Racing Ventures
+h4xf_austin_hill|Hattori Racing Enterprises
+h4xf_ray_black_jr|SS-Green Light Racing
+h4xf_mario_gosselin|DGM Racing
+h4xf_joe_graf_jr|Richard Childress Racing
+h4xf_stephen_leicht|JD Motorsports
+h4xf_vinnie_miller|B. J. McLeod Motorsports
+h4xf_zane_smith|JR Motorsports
+h4xf_garrett_smithley|JD Motorsports
+# h4tr
+h4tr_ross_chastain|Niece Motorsports
+h4tr_grant_enfinger|ThorSport Racing
+h4tr_stewart_friesen|Halmar Friesen Racing
+h4tr_matt_crafton|ThorSport Racing
+h4tr_austin_hill|Hattori Racing Enterprises
+h4tr_brett_moffitt|GMS Racing
+h4tr_harrison_burton|Kyle Busch Motorsports
+h4tr_ben_rhodes|ThorSport Racing
+h4tr_johnny_sauter|ThorSport Racing
+h4tr_todd_gilliland|Kyle Busch Motorsports
+h4tr_sheldon_creed|GMS Racing
+h4tr_austin_wayne_self|AM Racing
+h4tr_spencer_boyd|Young's Motorsports
+h4tr_christian_eckes|Kyle Busch Motorsports
+h4tr_gus_dean|Young's Motorsports
+h4tr_tyler_ankrum|DGR-Crosley
+h4tr_clay_greenfield|Clay Greenfield Motorsports
+h4tr_josh_reaume|Reaume Bros Racing
+h4tr_jordan_anderson|Jordan Anderson Racing
+h4tr_natalie_decker|DGR-Crosley
+h4tr_kyle_benjamin|Niece Motorsports
+h4tr_dylan_lupton|DGR-Crosley
+h4tr_korbin_forrister|All Out Motorsports
+h4tr_mason_massey|Reaume Bros Racing
+h4tr_parker_kligerman|Henderson Motorsports
+h4tr_raphael_lessard|Kyle Busch Motorsports
+h4tr_jennifer_jo_cobb|Jennifer Jo Cobb Racing
+h4tr_josh_bilicki|Reaume Bros Racing
+h4tr_travis_kvapil|Beaver Motorsports
+h4tr_anthony_alfredo|DGR-Crosley
+h4tr_next_hailie_deegan|Bill McAnally Racing
+h4tr_tyler_dippel|Young's Motorsports
+h4tr_joe_nemechek|NEMCO Motorsports
+h4tr_myatt_snider|ThorSport Racing
+# cup21
+cup21_kyle_larson|Hendrick Motorsports
+cup21_kyle_busch|Joe Gibbs Racing
+cup21_chase_elliott|Hendrick Motorsports
+cup21_denny_hamlin|Joe Gibbs Racing
+cup21_martin_truex_jr|Joe Gibbs Racing
+cup21_william_byron|Hendrick Motorsports
+cup21_brad_keselowski|Team Penske
+cup21_joey_logano|Team Penske
+cup21_ryan_newman|Roush Fenway Racing
+cup21_ryan_blaney|Team Penske
+cup21_alex_bowman|Hendrick Motorsports
+cup21_ross_chastain|Chip Ganassi Racing
+cup21_kurt_busch|Chip Ganassi Racing
+cup21_tyler_reddick|Richard Childress Racing
+cup21_ricky_stenhouse_jr|JTG Daugherty Racing
+cup21_aric_almirola|Stewart-Haas Racing
+cup21_erik_jones|Richard Petty Motorsports
+cup21_christopher_bell|Joe Gibbs Racing
+cup21_chris_buescher|Roush Fenway Racing
+cup21_austin_dillon|Richard Childress Racing
+cup21_austin_cindric|Team Penske
+cup21_daniel_suarez|Trackhouse Racing
+cup21_cole_custer|Stewart-Haas Racing
+cup21_bubba_wallace|23XI Racing
+cup21_chase_briscoe|Stewart-Haas Racing
+cup21_kevin_harvick|Stewart-Haas Racing
+cup21_michael_mcdowell|Front Row Motorsports
+cup21_corey_lajoie|Spire Motorsports
+cup21_matt_dibenedetto|Wood Brothers Racing
+cup21_justin_haley|Spire Motorsports
+cup21_ty_dillon|Gaunt Brothers Racing
+cup21_ryan_preece|JTG Daugherty Racing
+cup21_joey_gase|Rick Ware Racing
+cup21_brendan_gaughan|Beard Motorsports
+cup21_david_ragan|Front Row Motorsports
+cup21_cody_ware|Rick Ware Racing
+cup21_quin_houff|StarCom Racing
+cup21_kaz_grala|Kaulig Racing
+cup21_bj_mcleod|Live Fast Motorsports
+cup21_josh_bilicki|Rick Ware Racing
+cup21_timmy_hill|MBM Motorsports
+cup21_anthony_alfredo|Front Row Motorsports
+cup21_james_davison|Rick Ware Racing
+cup21_matt_kenseth|Roush Fenway Racing
+cup21_aj_allmendinger|Kaulig Racing
+cup21_noah_gragson|Beard Motorsports
+cup21_bobby_labonte|Joe Gibbs Racing
+cup21_matt_mills|B. J. McLeod Motorsports
+# cup22
+cup22_kyle_larson|Hendrick Motorsports
+cup22_kyle_busch|Joe Gibbs Racing
+cup22_chase_elliott|Hendrick Motorsports
+cup22_denny_hamlin|Joe Gibbs Racing
+cup22_martin_truex_jr|Joe Gibbs Racing
+cup22_william_byron|Hendrick Motorsports
+cup22_brad_keselowski|RFK Racing
+cup22_joey_logano|Team Penske
+cup22_ryan_blaney|Team Penske
+cup22_alex_bowman|Hendrick Motorsports
+cup22_ross_chastain|Trackhouse Racing
+cup22_kurt_busch|23XI Racing
+cup22_tyler_reddick|Richard Childress Racing
+cup22_ricky_stenhouse_jr|JTG Daugherty Racing
+cup22_aric_almirola|Stewart-Haas Racing
+cup22_erik_jones|Petty GMS Motorsports
+cup22_christopher_bell|Joe Gibbs Racing
+cup22_chris_buescher|RFK Racing
+cup22_austin_dillon|Richard Childress Racing
+cup22_austin_cindric|Team Penske
+cup22_daniel_suarez|Trackhouse Racing
+cup22_cole_custer|Stewart-Haas Racing
+cup22_bubba_wallace|23XI Racing
+cup22_chase_briscoe|Stewart-Haas Racing
+cup22_kevin_harvick|Stewart-Haas Racing
+cup22_michael_mcdowell|Front Row Motorsports
+cup22_aj_allmendinger|Kaulig Racing
+cup22_corey_lajoie|Spire Motorsports
+cup22_justin_haley|Kaulig Racing
+cup22_noah_gragson|Kaulig Racing
++default_cup22_chevy_62_noah_gragson_primary2022|Beard Motorsports
+cup22_harrison_burton|Wood Brothers Racing
+cup22_ty_dillon|Petty GMS Motorsports
+cup22_ryan_preece|Rick Ware Racing
+cup22_todd_gilliland|Front Row Motorsports
+cup22_cody_ware|Rick Ware Racing
+cup22_greg_biffle|NY Racing Team
+cup22_kaz_grala|The Money Team Racing
+cup22_bj_mcleod|Live Fast Motorsports
+cup22_josh_bilicki|Spire Motorsports
+cup22_jj_yeley|MBM Motorsports
++default_cup22_ford_15_jj_yeley_ollies_throwback|Rick Ware Racing
+cup22_loris_hezemans|Team Hezeberg
+cup22_timmy_hill|MBM Motorsports
+cup22_matt_kenseth|RFK Racing
+cup22_daniel_hemric|Kaulig Racing
+cup22_landon_cassill|Spire Motorsports
+cup22_david_ragan|Rick Ware Racing
+cup22_garrett_smithley|Rick Ware Racing
+cup22_bobby_labonte|Joe Gibbs Racing
+cup22_jacques_villeneuve|Team Hezeberg
+# cup26
+cup26_kyle_larson|Hendrick Motorsports
+cup26_denny_hamlin|Joe Gibbs Racing
+cup26_chase_briscoe|Joe Gibbs Racing
+cup26_william_byron|Hendrick Motorsports
+cup26_christopher_bell|Joe Gibbs Racing
+cup26_ryan_blaney|Team Penske
+cup26_chase_elliott|Hendrick Motorsports
+cup26_joey_logano|Team Penske
+cup26_bubba_wallace|23XI Racing
+cup26_tyler_reddick|23XI Racing
+cup26_ross_chastain|Trackhouse Racing
+cup26_alex_bowman|Hendrick Motorsports
+cup26_austin_cindric|Team Penske
+cup26_chris_buescher|RFK Racing
+cup26_ryan_preece|RFK Racing
+cup26_ty_gibbs|Joe Gibbs Racing
+cup26_josh_berry|Wood Brothers Racing
+cup26_brad_keselowski|RFK Racing
+cup26_shane_van_gisbergen|Trackhouse Racing
+cup26_daniel_suarez|Spire Motorsports
+cup26_carson_hocevar|Spire Motorsports
+cup26_kyle_busch|Richard Childress Racing
+cup26_connor_zilisch|Trackhouse Racing
+cup26_michael_mcdowell|Spire Motorsports
+cup26_todd_gilliland|Front Row Motorsports
+cup26_zane_smith|Front Row Motorsports
+cup26_john_hunter_nemechek|Legacy Motor Club
+cup26_erik_jones|Legacy Motor Club
+cup26_ricky_stenhouse_jr|Hyak Motorsports
+cup26_aj_allmendinger|Kaulig Racing
+cup26_noah_gragson|Front Row Motorsports
+cup26_cole_custer|Haas Factory Team
+cup26_austin_dillon|Richard Childress Racing
+cup26_ty_dillon|Kaulig Racing
+cup26_riley_herbst|23XI Racing
+cup26_cody_ware|Rick Ware Racing
+cup26_anthony_alfredo|Beard Motorsports
+cup26_casey_mears|Garage 66
+cup26_chandler_smith|Front Row Motorsports
+cup26_corey_heim|23XI Racing
+cup26_jj_yeley|NY Racing Team
+cup26_jimmie_johnson|Legacy Motor Club
+cup26_justin_allgaier|JR Motorsports
+# xf26
+xf26_justin_allgaier|JR Motorsports
+xf26_sam_mayer|Haas Factory Team
+xf26_jesse_love|Richard Childress Racing
+xf26_carson_kvapil|JR Motorsports
+xf26_austin_hill|Richard Childress Racing
+xf26_sheldon_creed|Haas Factory Team
+xf26_brandon_jones|Joe Gibbs Racing
+xf26_taylor_gray|Joe Gibbs Racing
+xf26_sammy_smith|JR Motorsports
+xf26_nick_sanchez|AM Racing
+xf26_harrison_burton|Sam Hunt Racing
+xf26_ryan_sieg|RSS Racing
+xf26_brent_crews|Joe Gibbs Racing
+xf26_william_sawalich|Joe Gibbs Racing
+xf26_daniel_dye|AM Racing
+xf26_parker_retzlaff|Viking Motorsports
+xf26_corey_day|Hendrick Motorsports
+xf26_connor_zilisch|JR Motorsports
+xf26_dean_thompson|Sam Hunt Racing
+xf26_jeb_burton|Jordan Anderson Racing
+xf26_anthony_alfredo|Viking Motorsports
++default_xf26_chevy_4_anthony_alfredo_dudewipes|Alpha Prime Racing
+xf26_kyle_sieg|RSS Racing
+xf26_jeremy_clements|Jeremy Clements Racing
+xf26_blaine_perkins|Jordan Anderson Racing
+xf26_ryan_ellis|Young's Motorsports
+xf26_gio_ruggiero|Joe Gibbs Racing
+xf26_carson_ware|Barrett-Cope Racing
++default_xf26_chevy_47_carson_ware_yss|Team Stange Racing
+xf26_josh_williams|DGM Racing
+xf26_austin_green|Peterson Racing
+xf26_lavar_scott|Alpha Prime Racing
+xf26_brennan_poole|Alpha Prime Racing
+xf26_matt_wilson|Joey Gase Motorsports
+xf26_ross_chastain|JR Motorsports
++default_xf26_chevy_32_ross_chastain_protectyourmelon|Jordan Anderson Racing
++default_xf26_chevy_32_ross_chastain_tmt|Jordan Anderson Racing
++default_xf26_chevy_91_ross_chastain_whosyourdriver|DGM Racing
+xf26_rajah_caruth|Jordan Anderson Racing
++default_xf26_chevy_88_rajah_caruth_hendrickcars_com|JR Motorsports
++default_xf26_chevy_88_rajah_caruth_hendrickcars_com_throwback|JR Motorsports
++default_xf26_chevy_88_rajah_caruth_hendrickcars_com_v3|JR Motorsports
+xf26_josh_bilicki|SS-Green Light Racing
+xf26_chad_finchum|Joey Gase Motorsports
+xf26_dawson_cram|Joey Gase Motorsports
++default_xf26_chevy_74_dawson_cram_drownedvalley|Mike Harmon Racing
++default_xf26_chevy_47_dawson_cram_mikeharmonracing|Team Stange Racing
+xf26_joey_gase|Joey Gase Motorsports
+xf26_blake_lothian|Joey Gase Motorsports
+xf26_shane_van_gisbergen|JR Motorsports
+xf26_alex_labbe|SS-Green Light Racing
++default_xf26_chevy_91_alex_labbe_era|DGM Racing
+xf26_brad_perez|Young's Motorsports
+xf26_chase_briscoe|Joe Gibbs Racing
+xf26_cleetus_mcfarland|Richard Childress Racing
+xf26_cole_custer|SS-Green Light Racing
+xf26_dexter_bean|DGM Racing
+xf26_garrett_smithley|SS-Green Light Racing
+xf26_logan_bearden|Young's Motorsports
++default_xf26_ford_38_logan_bearden_unsponsored|RSS Racing
+xf26_luke_fenhaus|Hettinger Racing
+xf26_patrick_emerling|RSS Racing
+xf26_andrew_patterson|Jordan Anderson Racing
+xf26_andy_jankowiak|RSS Racing
+xf26_austin_j_hill|Barrett-Cope Racing
+xf26_bj_mcleod|DGM Racing
+xf26_baltazar_leguizam_n|Barrett-Cope Racing
+xf26_caesar_bacarella|Alpha Prime Racing
+xf26_carson_brown|Jordan Anderson Racing
+xf26_carson_hocevar|Young's Motorsports
+xf26_chase_elliott|JR Motorsports
+xf26_cody_ware|Barrett-Cope Racing
+xf26_david_starr|Joey Gase Motorsports
+xf26_derek_white|Joey Gase Motorsports
+xf26_glen_reen|Joey Gase Motorsports
+xf26_gray_gaulding|Mike Harmon Racing
+xf26_jj_yeley|RSS Racing
+xf26_jesse_iwuji|DGM Racing
+xf26_jordan_anderson|Jordan Anderson Racing
+xf26_kyle_larson|JR Motorsports
+xf26_lee_pulliam|JR Motorsports
+xf26_leland_honeyman_jr|DGM Racing
+xf26_mason_maggio|DGM Racing
+xf26_myatt_snider|DGM Racing
+xf26_natalie_decker|Joey Gase Motorsports
+xf26_nathan_byrd|Young's Motorsports
+xf26_patrick_staropoli|Big Machine Racing
+xf26_preston_pardus|Pardus Racing Inc.
+xf26_tyler_ankrum|Jordan Anderson Racing
+xf26_william_byron|JR Motorsports
+# tr26
+tr26_corey_heim|Tricon Garage
+tr26_layne_riggs|Front Row Motorsports
+tr26_chandler_smith|Front Row Motorsports
+tr26_tyler_ankrum|McAnally-Hilgemann Racing
+tr26_grant_enfinger|CR7 Motorsports
+tr26_kaden_honeycutt|Tricon Garage
+tr26_daniel_hemric|McAnally-Hilgemann Racing
+tr26_ty_majeski|ThorSport Racing
+tr26_rajah_caruth|Spire Motorsports
+tr26_jake_garcia|ThorSport Racing
+tr26_ben_rhodes|ThorSport Racing
+tr26_stewart_friesen|Halmar Friesen Racing
+tr26_tanner_gray|Tricon Garage
+tr26_connor_mosack|Spire Motorsports
+tr26_gio_ruggiero|Tricon Garage
+tr26_brenden_queen|Kaulig Racing
+tr26_justin_haley|Kaulig Racing
+tr26_christian_eckes|McAnally-Hilgemann Racing
+tr26_frankie_muniz|Team Reaume
+tr26_luke_baldwin|Team Reaume
+tr26_dawson_sutton|Rackley W.A.R.
+tr26_mason_massey|McAnally-Hilgemann Racing
+tr26_timmy_hill|Hill Motorsports
+tr26_kris_wright|McAnally-Hilgemann Racing
+tr26_toni_breidinger|Rackley W.A.R.
++default_tr26_chevy_20_toni_breidinger_celsius|McAnally-Hilgemann Racing
+tr26_andr_s_p_rez_de_lara|Niece Motorsports
+tr26_carson_hocevar|Spire Motorsports
+tr26_christopher_bell|Halmar Friesen Racing
+tr26_corey_lajoie|Kaulig Racing
+tr26_daniel_dye|Kaulig Racing
++default_tr26_chevy_20_daniel_dye_championcontainer|McAnally-Hilgemann Racing
+tr26_dystany_spurlock|MBM Motorsports
++default_tr26_ford_2_dystany_spurlock_foxxtecca|Team Reaume
+tr26_mini_tyrell|Kaulig Racing
+tr26_carson_ferguson|Kaulig Racing
+tr26_clayton_green|Team Reaume
+tr26_cleetus_mcfarland|Niece Motorsports
+tr26_connor_zilisch|Spire Motorsports
+tr26_jackson_macenko|Team Reaume
+tr26_jonathan_shafer|MBM Motorsports
+tr26_kyle_busch|Spire Motorsports
+tr26_nathan_nicholson|Freedom Racing Enterprises
+tr26_nick_leitz|Tricon Garage
+tr26_ross_chastain|Niece Motorsports
+tr26_travis_pastrana|Niece Motorsports
++default_tr26_dodge_25_travis_pastrana_rumblebee|Kaulig Racing
+tr26_adam_andretti|Tricon Garage
+tr26_ben_maier|Niece Motorsports
+tr26_brandon_jones|Tricon Garage
+tr26_brendan_gaughan|McAnally-Hilgemann Racing
+tr26_brent_crews|Tricon Garage
+tr26_bryan_dauzat|FDNY Racing
+tr26_caleb_costner|Costner Motorsports
+tr26_carter_fartuch|Team Reaume
+tr26_chase_briscoe|Tricon Garage
+tr26_chase_elliott|Spire Motorsports
+tr26_clay_greenfield|GK Racing
+tr26_cole_butcher|ThorSport Racing
+tr26_conner_jones|Niece Motorsports
+tr26_connor_hall|Niece Motorsports
+tr26_conor_daly|Kaulig Racing
+tr26_corey_day|Spire Motorsports
+tr26_cory_roper|Halmar Friesen Racing
+tr26_daniel_su_rez|Spire Motorsports
+tr26_dario_franchitti|Tricon Garage
+tr26_donovan_strauss|Niece Motorsports
+tr26_gavan_boschele|Tricon Garage
+tr26_graham_doyle|Tricon Garage
+tr26_jackson_lee|Team Reaume
+tr26_james_hinchcliffe|Spire Motorsports
+tr26_jamie_mcmurray|Kaulig Racing
+tr26_jesse_love|Spire Motorsports
+tr26_jimmie_johnson|Tricon Garage
+tr26_john_hunter_nemechek|Halmar Friesen Racing
+tr26_josh_reaume|Team Reaume
+tr26_justin_marks|Spire Motorsports
+tr26_landen_lewis|Niece Motorsports
+tr26_michael_mcdowell|Spire Motorsports
+tr26_norm_benning|Norm Benning Racing
+tr26_parker_eatmon|Niece Motorsports
+tr26_parker_kligerman|Kaulig Racing
+tr26_ricky_stenhouse_jr|Niece Motorsports
+tr26_sammy_smith|Spire Motorsports
+tr26_shane_van_gisbergen|Spire Motorsports
+tr26_spencer_boyd|Freedom Racing Enterprises
+tr26_spencer_davis|Tricon Garage
+tr26_stefan_parsons|Niece Motorsports
+tr26_stephen_mallozzi|Team Reaume
+tr26_taylor_gray|Tricon Garage
+tr26_thomas_annunziata|Tricon Garage
+tr26_tony_stewart|Kaulig Racing
+tr26_tyler_reif|Niece Motorsports
+tr26_wesley_slimp|Halmar Friesen Racing
+tr26_william_sawalich|Tricon Garage
+# ar26
+ar26_brenden_queen|Pinnacle Racing Group
+ar26_lavar_scott|Rev Racing
+ar26_isabella_robusto|Venturini Motorsports
+ar26_thomas_annunziata|Venturini Motorsports
++default_ar26_toyota_70_thomas_annunziata_toyotagazoo|Nitro Motorsports
+ar26_brent_crews|Joe Gibbs Racing
++default_ar26_toyota_70_brent_crews_nitromotorsports|Nitro Motorsports
+ar26_gio_ruggiero|Joe Gibbs Racing
+ar26_max_reaves|Joe Gibbs Racing
+ar26_jake_bollman|Bill McAnally Racing
+ar26_michael_maples|Maples Motorsports
+ar26_tanner_reif|Central Coast Racing
+ar26_jason_kitzmiller|CR7 Motorsports
+ar26_andy_jankowiak|KLAS Motorsports
+ar26_corey_day|Spire Motorsports
+ar26_taylor_reimer|Nitro Motorsports
+ar26_amber_balcaen|Nitro Motorsports
+ar26_lawless_alan|Venturini Motorsports
+ar26_jack_wood|Kelly Kovski Racing
+ar26_kole_raz|AM Racing
+ar26_brayton_laster|Fast Track Racing
++default_ar26_chevy_0_brayton_laster_cleartechpools|Wayne Peterson Racing
+ar26_cody_dennison|Fast Track Racing
+ar26_austin_vaughn|VWV Racing
++default_ar26_chevy_67_austin_vaughn_maplesmotorsports|Maples Motorsports
++default_ar26_ford_67_austin_vaughn_teammsc|Maples Motorsports
++default_ar26_toyota_00_austin_vaughn_vaughnsinsulation|Maples Motorsports
+ar26_tony_cosentino|Fast Track Racing
+ar26_alex_clubb|Clubb Racing Inc.
++default_ar26_ford_86_alex_clubb_inmemoryofdonaldclubb|City Garage Motorsports
+ar26_matt_kemp|Fast Track Racing
++default_ar26_toyota_01_matt_kemp_unsponsored_v2|Brad Smith Motorsports
+ar26_mike_basham|Fast Track Racing
++default_ar26_toyota_01_mike_basham_unsponsored|Brad Smith Motorsports
+ar26_nate_moeller|Wayne Peterson Racing
++default_ar26_ford_9_nate_moeller_boostyourwebsite|Fast Track Racing
++default_ar26_toyota_9_nate_moeller_unsponsored_v6|Fast Track Racing
+ar26_trevor_ward|Fast Track Racing
++default_ar26_toyota_01_trevor_ward_unsponsored_v3|Brad Smith Motorsports
+ar26_andrew_patterson|Andrew Patterson Racing
++default_ar26_toyota_70_andrew_patterson_winsupply|Nitro Motorsports
+ar26_becca_monopoli|City Garage Motorsports
+ar26_ed_pompa|Fast Track Racing
+ar26_jonathan_reaume|Strike Mamba Racing
+ar26_presley_sorah|Fast Track Racing
++default_ar26_chevy_67_presley_sorah_healthmarkets|Maples Motorsports
+ar26_quinn_davis|Rise Motorsports
+ar26_tim_goulet|Rise Motorsports
+ar26_timothy_monroe|Fast Track Racing
+ar26_zachary_tinkle|Fast Track Racing
+ar26_bryce_haugeberg|Fast Track Racing
+ar26_caleb_shrader|Rev Racing
+ar26_chase_howard|Rise Motorsports
+ar26_hunter_wright|MAN Motorsports
+ar26_jeff_scofield|Scofield Motorsports
+ar26_patrick_staropoli|Venturini Motorsports
++default_ar26_toyota_17_patrick_staropoli_syfovre|Cook Racing Technologies
+ar26_robbie_kennealy|Jan's Towing Racing
+ar26_ryan_vargas|Maples Motorsports
+ar26_thad_moffitt|Nitro Motorsports
+ar26_tim_richmond|Richmond Motorsports
+ar26_tyler_reif|Sigma Performance Services
+ar26_will_kimmel|Kimmel Racing
+ar26_aj_moyer|Moyer-Petroniro Racing
+ar26_alex_malycke|City Garage Motorsports
+ar26_andrew_chapman|Venturini Motorsports
+ar26_brad_smith|Scofield Motorsports
+ar26_brian_clubb|City Garage Motorsports
+ar26_bryan_dauzat|Brother-In-Law Racing
+ar26_caleb_costner|CW Motorsports
+ar26_dale_quarterley|1/4 Ley Racing
+ar26_dale_shearer|Shearer Speed Racing
+ar26_ej_tamayo|Brad Smith Motorsports
+ar26_eric_johnson_jr|Jerry Pitts Racing
+ar26_greg_biffle|Sigma Performance Services
+ar26_hunter_deshautelle|Brother-In-Law Racing
+ar26_jeff_maconi|Clubb Racing Inc.
++default_ar26_ford_86_jeff_maconi_maconisetupshop|City Garage Motorsports
+ar26_kyle_keller|Jan's Towing Racing
+ar26_leland_honeyman_jr|Venturini Motorsports
+ar26_sam_corry|Venturini Motorsports
++default_ar26_toyota_70_sam_corry_bruce|Nitro Motorsports
+ar26_shane_backes|Maples Motorsports
+ar26_spencer_gallagher|Sigma Performance Services
+ar26_steve_lewis_jr|Steve Lewis Racing
+ar26_takuma_koga|Fast Track Racing
+ar26_timmy_hill|Hill Motorsports
+ar26_tristan_mckee|Spire Motorsports
++default_ar26_chevy_82_tristan_mckee_gainbridge|Pinnacle Racing Group
+ar26_ben_peterson|Wayne Peterson Racing
+ar26_blaine_donahue|Fast Track Racing
+ar26_blake_lothian|Strike Mamba Racing
+ar26_bob_martin|Martin Racing
+ar26_brad_perez|Fast Track Racing
+ar26_carson_ware|Rick Ware Racing
+ar26_casey_budd|Maples Motorsports
+ar26_casey_carden|City Garage Motorsports
+ar26_chase_pinsonneault|Venturini Motorsports
+ar26_christopher_werth|CK Motorsports
+ar26_chuck_buchanan|Charles Buchanan Racing
+ar26_cleetus_mcfarland|Rette Jones Racing
+ar26_colby_evans|City Garage Motorsports
+ar26_con_nicolopoulos|Wayne Peterson Racing
+ar26_corey_aiken|VWV Racing
+ar26_craig_bracken|Young's Motorsports
+ar26_daniel_hemric|Bill McAnally Racing
+ar26_david_smith|Shockwave Motorsports
+ar26_eloy_falcon|Rev Racing
+ar26_gavin_ray|CCM Racing
+ar26_glen_reen|KLAS Motorsports
+ar26_h_lio_castroneves|Pinnacle Racing Group
+ar26_isaac_kitzmiller|ACR Motorsports
+ar26_jackson_mclerran|MAN Motorsports
+ar26_jade_avedisian|Central Coast Racing
+ar26_jake_finch|Venturini Motorsports
+ar26_jason_white|Fast Track Racing
+ar26_jeff_smith|Brad Smith Motorsports
+ar26_jeffrey_maczink|MacZink Racing
+ar26_joe_cooksey|City Garage Motorsports
+ar26_josh_white|Clubb Racing Inc.
+ar26_kadence_davenport|CCM Racing
+ar26_katherine_legge|Sigma Performance Services
+ar26_kevin_hinckle|Wayne Peterson Racing
+ar26_kris_wright|Venturini Motorsports
+ar26_kyle_steckly|Rette Jones Racing
+ar26_lanie_buice|Rev Racing
+ar26_logan_misuraca|Fast Track Racing
+ar26_mandy_chick|Maples Motorsports
+ar26_mason_mitchell|Venturini Motorsports
+ar26_matt_wilson|Fast Track Racing
+ar26_michael_clayton|City Garage Motorsports
+ar26_nick_white|Drew White Motorsports
+ar26_nolan_wilson|Kimmel Racing
+ar26_rita_goulet|Rise Motorsports
+ar26_ryan_gemmell|NEMCO Motorsports
+ar26_ryan_huff|Ryan Huff Motorsports
+ar26_ryan_roulette|Maples Motorsports
+ar26_scott_melton|Kimmel Racing
+ar26_sean_corr|Empire Racing
+ar26_tim_viens|Rise Motorsports
+ar26_tony_musolino|Fast Track Racing
+ar26_trent_curtis|Fast Track Racing
+ar26_trevor_huddleston|High Point Racing
+ar26_treyten_lapcevich|Venturini Motorsports
+ar26_ty_fredrickson|Venturini Motorsports
+ar26_william_sawalich|Joe Gibbs Racing
+ar26_willie_mullins|Mullins Racing
+# indycar
+indycar_alex_palou|Chip Ganassi Racing
++default_indycar_2020_55_alex_palou_valpak|Dale Coyne Racing
+indycar_alexander_rossi|Andretti Global
++default_indycar_2026_20_alexander_rossi_java_house|Ed Carpenter Racing
++default_indycar_2026_20_alexander_rossi_liquid_science|Ed Carpenter Racing
++default_indycar_2025_20_alexander_rossi_java_house|Ed Carpenter Racing
++default_indycar_2024_7_alexander_rossi_velo|Arrow McLaren
++default_indycar_2023_7_alexander_rossi_ntt_data|Arrow McLaren
++default_indycar_2023_7_alexander_rossi_velo|Arrow McLaren
++default_indycar_2023_7_alexander_rossi_velo_alt|Arrow McLaren
+indycar_conor_daly|Ed Carpenter Racing
++default_indycar_2026_23_conor_daly_kingspan|Dreyer & Reinbold Racing
++default_indycar_2025_76_conor_daly_all_american_rejects|Juncos Hollinger Racing
++default_indycar_2025_76_conor_daly_ampm|Juncos Hollinger Racing
++default_indycar_2025_76_conor_daly_cyclum|Juncos Hollinger Racing
++default_indycar_2025_76_conor_daly_mannkind|Juncos Hollinger Racing
++default_indycar_2024_18_conor_daly_invst|Dale Coyne Racing
++default_indycar_2024_78_conor_daly_jhr|Juncos Hollinger Racing
++default_indycar_2024_24_conor_daly_polkadot|Dreyer & Reinbold Racing
++default_indycar_2023_30_conor_daly_mi_jack|Rahal Letterman Lanigan Racing
++default_indycar_2023_60_conor_daly_sirius_xm|Meyer Shank Racing
++default_indycar_2021_59_conor_daly_match_fit_pass|Carlin
++default_indycar_2020_59_conor_daly_gallagher|Carlin
+indycar_ed_carpenter|Ed Carpenter Racing
+indycar_felix_rosenqvist|Meyer Shank Racing
++default_indycar_2023_6_felix_rosenqvist_indianapolis_500|Arrow McLaren
++default_indycar_2023_6_felix_rosenqvist_ntt|Arrow McLaren
++default_indycar_2023_6_felix_rosenqvist_onsemi|Arrow McLaren
++default_indycar_2023_6_felix_rosenqvist_smart_stop|Arrow McLaren
++default_indycar_2022_7_felix_rosenqvist_indianapolis_500|Arrow McLaren
++default_indycar_2022_7_felix_rosenqvist_velo|Arrow McLaren
++default_indycar_2021_7_felix_rosenqvist_indianapolis_500|Arrow McLaren
++default_indycar_2021_7_felix_rosenqvist_vuse|Arrow McLaren
++default_indycar_2020_10_felix_rosenqvist_ntt|Chip Ganassi Racing
+indycar_graham_rahal|Rahal Letterman Lanigan Racing
+indycar_helio_castroneves|Meyer Shank Racing
++default_indycar_2020_7_helio_castroneves_arrow|Arrow McLaren
++default_indycar_2020_3_helio_castroneves_pennzoil|Team Penske
+indycar_jack_harvey|Rahal Letterman Lanigan Racing
++default_indycar_2026_24_jack_harvey_invst|Dreyer & Reinbold Racing
++default_indycar_2025_24_jack_harvey_invst|Dreyer & Reinbold Racing
++default_indycar_2024_18_jack_harvey_invst|Dale Coyne Racing
++default_indycar_2021_60_jack_harvey_sirius_xm|Meyer Shank Racing
++default_indycar_2020_60_jack_harvey_sirius_xm|Meyer Shank Racing
+indycar_josef_newgarden|Team Penske
+indycar_marcus_ericsson|Andretti Global
++default_indycar_2023_8_marcus_ericsson_huski|Chip Ganassi Racing
++default_indycar_2022_8_marcus_ericsson_marcus_ericcson_bryant|Chip Ganassi Racing
++default_indycar_2022_8_marcus_ericsson_marcus_ericcson_huski|Chip Ganassi Racing
++default_indycar_2022_8_marcus_ericsson_pnc_bank|Chip Ganassi Racing
++default_indycar_2022_8_marcus_ericsson_ridgeline|Chip Ganassi Racing
++default_indycar_2021_8_marcus_ericsson_bryant|Chip Ganassi Racing
++default_indycar_2021_8_marcus_ericsson_huski|Chip Ganassi Racing
++default_indycar_2020_8_marcus_ericsson_huski|Chip Ganassi Racing
+indycar_pato_oward|Arrow McLaren
+indycar_rinus_veekay|Ed Carpenter Racing
++default_indycar_2026_76_rinus_veekay_arco|Juncos Hollinger Racing
++default_indycar_2026_76_rinus_veekay_jhr|Juncos Hollinger Racing
++default_indycar_2026_76_rinus_veekay_orion|Juncos Hollinger Racing
++default_indycar_2026_76_rinus_veekay_silo|Juncos Hollinger Racing
++default_indycar_2026_76_rinus_veekay_wedbush|Juncos Hollinger Racing
++default_indycar_2025_18_rinus_veekay_askroi|Dale Coyne Racing
+indycar_santino_ferrucci|A. J. Foyt Enterprises
++default_indycar_2022_77_santino_ferrucci_jhr|Juncos Hollinger Racing
++default_indycar_2022_23_santino_ferrucci_screamin_sicilian|Dreyer & Reinbold Racing
++default_indycar_2021_45_santino_ferrucci_cheetos|Rahal Letterman Lanigan Racing
++default_indycar_2021_45_santino_ferrucci_mtn_dew|Rahal Letterman Lanigan Racing
++default_indycar_2020_18_santino_ferrucci_sealmaster|Dale Coyne Racing
+indycar_scott_dixon|Chip Ganassi Racing
+indycar_scott_mclaughlin|Team Penske
+indycar_takuma_sato|Rahal Letterman Lanigan Racing
++default_indycar_2023_11_takuma_sato_deloitte|Chip Ganassi Racing
++default_indycar_2023_11_takuma_sato_niterra|Chip Ganassi Racing
++default_indycar_2022_51_takuma_sato_deloitte|Dale Coyne Racing
++default_indycar_2022_51_takuma_sato_nurtec|Dale Coyne Racing
+indycar_will_power|Team Penske
++default_indycar_2026_26_will_power_twg|Andretti Global
+indycar_christian_lundgaard|Rahal Letterman Lanigan Racing
++default_indycar_2026_7_christian_lundgaard_indianapolis_500|Arrow McLaren
++default_indycar_2026_7_christian_lundgaard_velo|Arrow McLaren
++default_indycar_2026_7_christian_lundgaard_velo_alt|Arrow McLaren
++default_indycar_2025_7_christian_lundgaard_indianapolis_500|Arrow McLaren
++default_indycar_2025_7_christian_lundgaard_smartstop|Arrow McLaren
++default_indycar_2025_7_christian_lundgaard_velo|Arrow McLaren
++default_indycar_2025_7_christian_lundgaard_velo_alt|Arrow McLaren
+indycar_ryan_hunter_reay|Dreyer & Reinbold Racing
++default_indycar_2026_31_ryan_hunter_reay_indianapolis_500|Arrow McLaren
++default_indycar_2023_20_ryan_hunter_reay_bitnile|Ed Carpenter Racing
++default_indycar_2021_28_ryan_hunter_reay_dhl|Andretti Global
++default_indycar_2021_28_ryan_hunter_reay_dhl_pride|Andretti Global
++default_indycar_2020_28_ryan_hunter_reay_dhl|Andretti Global
+indycar_david_malukas|A. J. Foyt Enterprises
++default_indycar_2026_12_david_malukas_verizon|Team Penske
++default_indycar_2026_12_david_malukas_verizon_alt|Team Penske
++default_indycar_2024_66_david_malukas_siriusxm|Meyer Shank Racing
++default_indycar_2024_66_david_malukas_the_tragically_hip|Meyer Shank Racing
++default_indycar_2023_18_david_malukas_hmd|Dale Coyne Racing
++default_indycar_2022_18_david_malukas_hmd|Dale Coyne Racing
+indycar_kyle_kirkwood|Andretti Global
++default_indycar_2022_14_kyle_kirkwood_rokit|A. J. Foyt Enterprises
+indycar_romain_grosjean|Andretti Global
++default_indycar_2026_18_romain_grosjean_bmax|Dale Coyne Racing
++default_indycar_2024_77_romain_grosjean_dns_filter|Juncos Hollinger Racing
++default_indycar_2024_77_romain_grosjean_jhr|Juncos Hollinger Racing
++default_indycar_2021_51_romain_grosjean_nurtec|Dale Coyne Racing
+indycar_marcus_armstrong|Meyer Shank Racing
++default_indycar_2024_11_marcus_armstrong_be_the_one|Chip Ganassi Racing
++default_indycar_2024_11_marcus_armstrong_iu|Chip Ganassi Racing
++default_indycar_2024_11_marcus_armstrong_on_the_run|Chip Ganassi Racing
++default_indycar_2024_11_marcus_armstrong_ridgeline|Chip Ganassi Racing
++default_indycar_2024_11_marcus_armstrong_root|Chip Ganassi Racing
++default_indycar_2023_11_marcus_armstrong_american_legion|Chip Ganassi Racing
++default_indycar_2023_11_marcus_armstrong_iu|Chip Ganassi Racing
++default_indycar_2023_11_marcus_armstrong_ridgeline|Chip Ganassi Racing
+indycar_sting_ray_robb|Juncos Hollinger Racing
++default_indycar_2024_41_sting_ray_robb_goodheart|A. J. Foyt Enterprises
++default_indycar_2024_41_sting_ray_robb_pray_com|A. J. Foyt Enterprises
++default_indycar_2023_51_sting_ray_robb_biohaven|Dale Coyne Racing
++default_indycar_2023_51_sting_ray_robb_biohaven_alt|Dale Coyne Racing
++default_indycar_2023_51_sting_ray_robb_goodheart|Dale Coyne Racing
+indycar_christian_rasmussen|Ed Carpenter Racing
+indycar_katherine_legge|A. J. Foyt Enterprises
++default_indycar_2024_51_katherine_legge_elf|Dale Coyne Racing
++default_indycar_2023_44_katherine_legge_hendrickson|Rahal Letterman Lanigan Racing
+indycar_kyffin_simpson|Chip Ganassi Racing
+indycar_nolan_siegel|Arrow McLaren
++default_indycar_2024_78_nolan_siegel_jhr|Juncos Hollinger Racing
++default_indycar_2024_51_nolan_siegel_king_taco|Dale Coyne Racing
++default_indycar_2024_18_nolan_siegel_valpak|Dale Coyne Racing
+indycar_jacob_abel|Dale Coyne Racing
++default_indycar_2026_51_jacob_abel_construction|Abel Motorsports
+indycar_louis_foster|Rahal Letterman Lanigan Racing
+indycar_caio_collet|A. J. Foyt Enterprises
+indycar_dennis_hauger|Dale Coyne Racing
+indycar_mick_schumacher|Rahal Letterman Lanigan Racing
+indycar_colton_herta|Andretti Global
+indycar_marco_andretti|Andretti Global
+indycar_callum_ilott|Juncos Hollinger Racing
++default_indycar_2025_90_callum_ilott_dns_filter|PREMA Racing
++default_indycar_2024_6_callum_ilott_ntt|Arrow McLaren
+indycar_devlin_defrancesco|Andretti Global
++default_indycar_2025_30_devlin_defrancesco_dogecoin|Rahal Letterman Lanigan Racing
++default_indycar_2025_30_devlin_defrancesco_evtec|Rahal Letterman Lanigan Racing
++default_indycar_2025_30_devlin_defrancesco_hub|Rahal Letterman Lanigan Racing
++default_indycar_2025_30_devlin_defrancesco_luther|Rahal Letterman Lanigan Racing
++default_indycar_2025_30_devlin_defrancesco_mi_jack|Rahal Letterman Lanigan Racing
+indycar_kyle_larson|Arrow McLaren
+indycar_robert_shwartzman|PREMA Racing
+indycar_juri_vips|Rahal Letterman Lanigan Racing
+indycar_linus_lundqvist|Chip Ganassi Racing
++default_indycar_2023_60_linus_lundqvist_carries_country|Meyer Shank Racing
+indycar_pietro_fittipaldi|Rahal Letterman Lanigan Racing
++default_indycar_2021_51_pietro_fittipaldi_valpak|Dale Coyne Racing
+indycar_tom_blomqvist|Meyer Shank Racing
+indycar_agustin_canapino|Juncos Hollinger Racing
+indycar_colin_braun|Dale Coyne Racing
+indycar_hunter_mcelrea|Dale Coyne Racing
+indycar_luca_ghiotto|Dale Coyne Racing
+indycar_theo_pourchaire|Arrow McLaren
+indycar_toby_sowery|Dale Coyne Racing
+indycar_tristan_vautier|Dale Coyne Racing
+indycar_simon_pagenaud|Team Penske
++default_indycar_2023_60_simon_pagenaud_sirius_xm|Meyer Shank Racing
++default_indycar_2022_60_simon_pagenaud_sirius_xm|Meyer Shank Racing
+indycar_tony_kanaan|Chip Ganassi Racing
++default_indycar_2023_66_tony_kanaan_smart_stop|Arrow McLaren
++default_indycar_2020_14_tony_kanaan_7_eleven|A. J. Foyt Enterprises
++default_indycar_2020_14_tony_kanaan_abc|A. J. Foyt Enterprises
+indycar_stefan_wilson|Dreyer & Reinbold Racing
++default_indycar_2022_25_stefan_wilson_gnarly|DragonSpeed / Cusick Motorsports
++default_indycar_2021_25_stefan_wilson_lohla|Andretti Global
+indycar_r_c_enerson|Abel Motorsports
++default_indycar_2021_75_r_c_enerson_top_gun_racing|Top Gun Racing
+indycar_agust_n_canapino|Juncos Hollinger Racing
+indycar_benjamin_pedersen|A. J. Foyt Enterprises
+indycar_dalton_kellett|A. J. Foyt Enterprises
+indycar_j_r_hildebrand|A. J. Foyt Enterprises
++default_indycar_2020_67_j_r_hildebrand_salesforce|Dreyer & Reinbold Racing
+indycar_sage_karam|Dreyer & Reinbold Racing
+indycar_jimmie_johnson|Chip Ganassi Racing
+indycar_juan_pablo_montoya|Arrow McLaren
+indycar_simona_de_silvestro|Paretta Autosport
+indycar_tatiana_calderon|A. J. Foyt Enterprises
+indycar_charlie_kimball|A. J. Foyt Enterprises
+indycar_james_hinchcliffe|Andretti Global
+indycar_max_chilton|Carlin
+indycar_oliver_askew|Arrow McLaren
++default_indycar_2021_21_oliver_askew_bitcoin|Ed Carpenter Racing
++default_indycar_2021_45_oliver_askew_hyvee|Rahal Letterman Lanigan Racing
+indycar_sebastien_bourdais|A. J. Foyt Enterprises
+indycar_cody_ware|Dale Coyne Racing
+indycar_ed_jones|Dale Coyne Racing
+indycar_kevin_magnussen|Arrow McLaren
+indycar_ben_hanley|DragonSpeed USA
+indycar_fernando_alonso|Arrow McLaren
+indycar_james_davison|Dale Coyne Racing
+indycar_spencer_pigot|Rahal Letterman Lanigan Racing
+indycar_zach_veach|Andretti Global
+# xdirt
+xdirt_tony_stewart|Smoke Racing
+xdirt_bobby_carter|Play Fast Motorsports
+xdirt_leslie_gomez|Falcone Racing
+xdirt_mark_hunter|Northfield Motorsports
+xdirt_caleb_stevenson|Play Fast Motorsports
+xdirt_hugh_ackerman|Champions Motorsports
+xdirt_roy_wood|Champions Motorsports
+xdirt_anthony_difazio|Queen City Racing
+xdirt_justin_jones|Northfield Motorsports
+xdirt_randy_davis|Northfield Motorsports
+xdirt_blake_davidson|Innovation Racing
+xdirt_eric_wright|Northfield Motorsports
+xdirt_sean_wilson|Champions Motorsports
+xdirt_alan_anderson|NH4 Motorsports
+xdirt_lula_cobb|Queen City Racing
+xdirt_dan_goodman|Queen City Racing
+xdirt_ryan_foster|Champions Motorsports
+xdirt_daniel_britton|BGH Racing
+xdirt_ralph_higgins|NH4 Motorsports
+xdirt_kelly_kates|BGH Racing
+xdirt_nick_rend|Innovation Racing
+xdirt_michelle_baker_dillon|Falcone Racing
+xdirt_cj_boswell|Northfield Motorsports
+xdirt_cody_brock|Innovation Racing
+xdirt_kasey_brooks|Play Fast Motorsports
+xdirt_evan_brown|Champions Motorsports
+xdirt_matthew_day|Queen City Racing
+xdirt_everett_dennis|Play Fast Motorsports
+xdirt_ryan_glovka|Champions Motorsports
+xdirt_kishore_goli|NH3 Motorsports
+xdirt_scott_haag|NH3 Motorsports
+xdirt_elliott_henderson|Play Fast Motorsports
+xdirt_danny_hoffman|BGH Racing
+xdirt_todd_legare|Northfield Motorsports
+xdirt_matt_lewis|Play Fast Motorsports
+xdirt_eli_libson|BGH Racing
+xdirt_ed_martin|Falcone Racing
+xdirt_brian_mccabe|NH3 Motorsports
+xdirt_anthony_norton|Queen City Racing
+xdirt_evan_rattner|Northfield Motorsports
+xdirt_terrence_russell|Innovation Racing
+xdirt_david_ryan|Falcone Racing
+xdirt_john_schneider|Northfield Motorsports
+xdirt_aubrey_scott|BGH Racing
+xdirt_everett_scott|Play Fast Motorsports
+xdirt_lauren_sheridan|Queen City Racing
+xdirt_bobby_williams|NH4 Motorsports
+xdirt_greg_willis|Champions Motorsports

@@ -43,7 +43,7 @@ namespace H5PitRoad
 		{
 			if (___m_viewport_idx != 0) { s_split = Time.unscaledTime; return; }
 			Panel p = s_p != null && s_p.owner == __instance ? s_p : null;
-			int style = H5Horsepower.Horsepower.LapCounter;
+			int style = H5Horsepower.Horsepower.LapCounter; if (style == OFF && p != null) Back(p); Blank(__instance, ___m_lap_group, style == OFF && s_errors <= 3 && Time.unscaledTime - s_split >= 1f); if (style == OFF) return;
 			if (style == 0 || style == 2 || s_errors > 3 || Time.unscaledTime - s_split < 1f) { if (p != null) Back(p); return; }
 			try
 			{
@@ -89,6 +89,17 @@ namespace H5PitRoad
 				if (p != null) try { Back(p); } catch (Exception) { }
 			}
 		}
+		// 2026-12-28 tester. The lap counter is the page both buttons (lap times and
+		// leaderboard, car condition) come back to: it stays in their lists and runs, only nothing of it is drawn. The clock of a race with a time limit is another group and stays: no ticker shows it.
+		private const int OFF = 5; private static VSCurrentLapPanel s_blankOf; private static Graphic[] s_blank; private static bool s_blankTold;
+		private static void Blank(VSCurrentLapPanel owner, GameObject group, bool off)
+		{
+			if (s_blank != null && (!off || s_blankOf != owner)) { foreach (Graphic g in s_blank) if (g != null) g.canvasRenderer.SetAlpha(1f); s_blank = null; s_blankOf = null; }
+			if (!off || group == null) return;
+			if (s_blank == null) { s_blank = group.GetComponentsInChildren<Graphic>(true); s_blankOf = owner; if (!s_blankTold) { s_blankTold = true; Entrypoint.Log("lap panel: off, " + s_blank.Length + " parts of the lap page not drawn"); } }
+			foreach (Graphic g in s_blank) if (g != null) g.canvasRenderer.SetAlpha(0f);
+		}
+		internal static void StillBlank() { if (s_blank != null && H5Horsepower.Horsepower.LapCounter == OFF) foreach (Graphic g in s_blank) if (g != null) g.canvasRenderer.SetAlpha(0f); }      // after HudNine gave the page back
 		private static void Set(TextMeshProUGUI t, string s) { if (t.text != s) t.text = s; }
 
 		// NASCAR 08: place and lap. stage = the lap line, lap = its numbers, head = the place line, total = its numbers
@@ -96,16 +107,16 @@ namespace H5PitRoad
 		{
 			bool th = p.style == 4; string of = th ? "/" : " / ";
 			if (th) { RaceFlag f = gm.GetRaceFlag(); p.light.color = f == RaceFlag.RF_GREEN ? (lap >= laps ? (Color)new Color32(245, 245, 245, 255) : (Color)new Color32(0, 196, 0, 255)) : f == RaceFlag.RF_INVALID ? (Color)new Color32(70, 74, 74, 255) : (Color)new Color32(255, 205, 0, 255); }      // white on the last lap
-			if (lap * 1000 + laps != p.key) { if (th) p.level = Math.Min(p.level, 4); p.key = lap * 1000 + laps; Set(p.lap, lap.ToString(CultureInfo.InvariantCulture) + of + laps.ToString(CultureInfo.InvariantCulture)); }
+			if (lap * 1000 + laps != p.key) { p.level = Math.Min(p.level, 4); p.key = lap * 1000 + laps; Set(p.lap, lap.ToString(CultureInfo.InvariantCulture) + of + laps.ToString(CultureInfo.InvariantCulture)); }
 			if (Time.unscaledTime >= p.next || Time.unscaledTime < p.next - 1f)
 			{
 				p.next = Time.unscaledTime + 0.1f; int n, at = HudNine.Place(gm.GetFocusCar(0), out n);
 				if (at != p.place || n != p.cars) { if (p.place <= 0) p.level = Math.Min(p.level, 3); p.place = at; p.cars = n; Set(p.total, at > 0 ? at.ToString(CultureInfo.InvariantCulture) + (th ? "" : of + n.ToString(CultureInfo.InvariantCulture)) : "-"); }
 			}
 			if (!p.go.activeSelf) { p.go.SetActive(true); p.level = 0; }
-			if (th) { if (p.level < 5) { p.level++; HudNine.Line(p.lap, p.lap.text.Length > 6 ? 36f : 44f, 104.6f, null, true); HudNine.Line(p.total, 44f, 45f, null, true); } }
+			if (th) { if (p.level < 5) { p.level++; HudNine.Line(p.lap, p.lap.text.Length > 7 ? 28f : p.lap.text.Length > 6 ? 36f : 44f, 104.6f, null, true); HudNine.Line(p.total, 44f, 45f, null, true); } }
 			else Logo(p);
-			if (!th && p.level < 5) { p.level++; HudNine.Line(p.head, 28f, 34f); HudNine.Line(p.total, 28f, 34f, p.head); HudNine.Line(p.stage, 28f, 87.5f); HudNine.Line(p.lap, 28f, 87.5f); }
+			if (!th && p.level < 5) { p.level++; HudNine.Line(p.head, 28f, 34f); HudNine.Line(p.total, 28f, 34f, p.head); HudNine.Line(p.stage, 28f, 87.5f); HudNine.Line(p.lap, p.lap.text.Length > 9 ? 21f : 28f, 87.5f); }
 			p.hidden = true; foreach (Graphic g in p.own) if (g != null) g.canvasRenderer.SetAlpha(0f);
 			s_cardFrame = Time.frameCount;
 			if (s_toldCard != p && p.place > 0) { s_toldCard = p; Entrypoint.Log("lap panel: " + (th ? "Thunder 2004" : "NASCAR 08") + " card on, place " + p.total.text + ", lap " + p.lap.text + (th ? ", flag " + gm.GetRaceFlag() : ", logo " + (p.brand != null ? p.brand : p.shown == null ? "none" : p.shown.name))); }
@@ -198,7 +209,7 @@ namespace H5PitRoad
 		private static void Level(Panel p)
 		{
 			p.level++;
-			Line(p.head, 22f, 19f, TextAlignmentOptions.TopRight); Line(p.lap, p.lap.text.Length > 2 ? 40f : 46f, 49f, TextAlignmentOptions.TopRight); Line(p.total, 22f, 81f, TextAlignmentOptions.TopRight);
+			Line(p.head, 22f, 19f, TextAlignmentOptions.TopRight); Line(p.lap, p.lap.text.Length > 3 ? 31f : p.lap.text.Length > 2 ? 40f : 46f, 49f, TextAlignmentOptions.TopRight); Line(p.total, 22f, 81f, TextAlignmentOptions.TopRight);
 			if (p.below) Line(p.stage, p.stage.text.Length > 22 ? 16f : p.stage.text.Length > 20 ? 18f : 20f, 12f, TextAlignmentOptions.Top);
 		}
 		// mid = where the middle of the letters goes, from the top of the parent

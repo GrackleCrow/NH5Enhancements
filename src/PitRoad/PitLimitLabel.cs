@@ -15,13 +15,13 @@ namespace H5PitRoad
 	{
 		private const string Name = "H5PitLimit";
 		private class Item { public VSSpeedometer owner; public TextMeshProUGUI text; public RivalCard card; public AfterYouLines lines; public Color normal; public int shown = int.MinValue; public bool red; public Vector2 place; public float beside; }
-		private static int s_laps0, s_laps; private static object s_raceOf; private static float s_lapsAt;
-		private static bool Overtime() { return s_laps0 > 0 && s_laps > s_laps0; }      // the game makes the race longer
+		private static bool s_overtime; private static float s_lapsAt;
+		private static bool Overtime() { return s_overtime; }      // Ticker.cs knows
 		private static void Laps()
 		{
 			if (Math.Abs(Time.unscaledTime - s_lapsAt) < 0.5f) return; s_lapsAt = Time.unscaledTime;
 			MGIGameMaster gm = MGIGameMaster.TryGlobal(); MGIPhysXProvider px = MGIPhysXProvider.GetGlobal(); if (gm == null || px == null) return;
-			s_laps = gm.GetNumLaps(); if (s_laps0 <= 0 || s_laps < s_laps0 || !ReferenceEquals(px, s_raceOf)) { s_laps0 = s_laps; s_raceOf = px; }
+			s_overtime = Ticker.Overtime(gm, px);
 		}
 		private static readonly List<Item> s_items = new List<Item>();
 		private static readonly Color Over = new Color(1f, 0.25f, 0.2f, 1f);
@@ -90,7 +90,7 @@ namespace H5PitRoad
 				text.alignment = inCar ? TextAlignmentOptions.BottomRight : TextAlignmentOptions.Bottom;
 				text.raycastTarget = false;
 				bool fresh = true; foreach (Item o in s_items) if (o.owner != null) fresh = false;
-				if (fresh) { s_noticeCar = -1; s_laps0 = s_laps = 0; s_raceOf = null; s_lapsAt = -9f; }                                      // another race: nothing left over from the last one
+				if (fresh) { s_noticeCar = -1; s_overtime = false; s_lapsAt = -9f; }                                      // another race: nothing left over from the last one
 				Item it = new Item(); it.owner = __instance; it.text = text; it.normal = src.color; it.place = r.anchoredPosition; it.beside = inCar ? -350f : -420f;
 				try { it.card = RivalCard.Make(root, src, inCar); } catch (Exception ex) { Entrypoint.Log("rival card not made: " + ex); }
 				try { it.lines = new AfterYouLines(root, src, inCar); } catch (Exception ex) { Entrypoint.Log("after you list not made: " + ex); }
@@ -110,7 +110,7 @@ namespace H5PitRoad
 				AfterYouList.Step();
 				foreach (Item it in s_items) if (it.owner != null && it.lines != null) { try { it.lines.Show(); } catch (Exception ex) { it.lines = null; Entrypoint.Log("after you list: " + ex); } }
 			}
-			try { Laps(); } catch (Exception) { s_laps = s_laps0 = 0; }
+			try { Laps(); } catch (Exception) { s_overtime = false; }
 			float left = s_noticeEnd - Time.time;
 			bool note = s_noticeCar >= 0 && left > 0f && left <= NOTICE && s_errors <= 3;
 			if (s_items.Count == 0 || (!pitting && !s_visible && !note)) return;

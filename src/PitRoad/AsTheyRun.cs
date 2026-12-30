@@ -143,7 +143,7 @@ namespace H5PitRoad
 			return PointsNow.Make(all, me, r, ROWS);
 		}
 
-		// the season so far and the cars as they run; false = no season
+		// the season so far and the cars as they run; false = no season (also used by Desperation.cs)
 		internal static bool Data(out List<PointsNow.Driver> all, out PointsNow.Round r, out int me, out int race)
 		{
 			all = null; r = new PointsNow.Round(); me = race = -1;

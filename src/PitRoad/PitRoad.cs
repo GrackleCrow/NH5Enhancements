@@ -48,8 +48,6 @@ namespace H5PitRoad
 
 	public static class PitRoad
 	{
-		[DllImport("kernel32", CharSet = CharSet.Unicode)]
-		private static extern IntPtr GetModuleHandleW(string name);
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]   // x64 has one calling convention
 		private delegate void EventFn(IntPtr hybrid, int code);
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -57,15 +55,33 @@ namespace H5PitRoad
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 		private delegate void HudEventFn(int player, int ev);
 
-		private const int RVA_HYBRIDS = 0xa4100, RVA_COUNT = 0xa4120, RVA_FORCE_AI = 0xa4135, RVA_EVENT = 0x40a10, RVA_HYBRID_VT = 0x84378, RVA_AI_VT = 0x80a50;
-		private const int RVA_REPORT = 0x61250, RVA_HUD_EVENT = 0x4ccc0, RVA_TICK = 0xa3834, RVA_LIMIT = 0x9d9c4, RVA_PITINFO_VT = 0x86b80, RVA_REPORTER_VT = 0x868a8;
-		private const float MPH = 0.44444445f;
+		// where things are in the engine. Two engines are known: Heat 5's, and SRX Racing's (the Late Model mod's races, EngineFile.cs). SRX's is a later build of the same source: the driver object (hybrid)
+		// has the same layout, the car, the AI and race control's record are a little different, and the pit events have other numbers (linux/tools/re/fnmap.py finds the matching functions).
+		private class Map
+		{
+			public string name; public int hybrids, count, forceAi, evFn, hybridVt, aiVt, report, hudEvent, tick, limit, pitInfoVt, reporterVt, pit1, pit2, left;
+			public int speed, posX, posZ, fwdX, fwdZ, velX, velZ, carInfo, hold, stage, stallX, stallZ, marks; public float mph; public int[] sigRva; public string[] sig;
+		}
+		private static readonly Map Heat = new Map
+		{
+			name = "Heat 5", hybrids = 0xa4100, count = 0xa4120, forceAi = 0xa4135, evFn = 0x40a10, hybridVt = 0x84378, aiVt = 0x80a50, report = 0x61250, hudEvent = 0x4ccc0, tick = 0xa3834, limit = 0x9d9c4, pitInfoVt = 0x86b80, reporterVt = 0x868a8,
+			pit1 = 0x3e8, pit2 = 0x3eb, left = 0x3ee, speed = 0x1420, posX = 0x7c, posZ = 0x84, fwdX = 0xa0, fwdZ = 0xa8, velX = 0xcc, velZ = 0xd4, carInfo = 0x150, hold = 0x1588, stage = 0xc34, stallX = 0xc58, stallZ = 0xc5c, marks = 0x82, mph = 0.44444445f,
+			// the code this part relies on: event handler, driver selection (two places), AI start for a stop
+			sigRva = new int[] { 0x40a10, 0x41568, 0x415c7, 0x8917, 0x61250, 0x4ccc0, 0x37ec0 },
+			sig = new string[] { "48895c2410574883ec4048837928008b", "40382dc72b06000f28f07406488b7b20", "40386b58745b40386b597473488b7b18", "c786340c0000090000000f44d1488bce",
+				"4883ec28f30f104178660f6eca448849", "48895c2418574881ece0000000488b05", "8b056eb90600c3" }
+		};
+		private static readonly Map Srx = new Map
+		{
+			name = "SRX", hybrids = 0x22d910, count = 0x22d900, forceAi = 0x230f46, evFn = 0xa0360, hybridVt = 0x1f8168, aiVt = 0x1ef6a8, report = 0x104f50, hudEvent = 0xb5de0, tick = 0x230340, limit = 0x230718, pitInfoVt = 0x1fdd90, reporterVt = 0x1fd700,
+			pit1 = 9, pit2 = 12, left = 15, speed = 0x16a4, posX = 0x78, posZ = 0x80, fwdX = 0x9c, fwdZ = 0xa4, velX = 0xbc, velZ = 0xc4, carInfo = 0x148, hold = 0x17e4, stage = 0xee8, stallX = 0xf10, stallZ = 0xf14, marks = 0x84, mph = 0.44703889f,
+			// event handler (two places), driver selection, limiter (speed, limit), the list of drivers, the AI's stall and its stage at a stop, the hold, the report, the hud event, the marks, the car's record, the tick
+			sigRva = new int[] { 0xa0360, 0xa04a6, 0x9f4c3, 0x9f635, 0x9f63d, 0x9f8d6, 0x18c5a, 0x18e8b, 0x1109d, 0x104f50, 0xb5de0, 0x104c30, 0x1106a, 0xa067d },
+			sig = new string[] { "4053564883ec5848837928008bda488b", "33ff83fb098bc70f95c0ffc0894654488b4e", "807f5800740c807f59007589488b5f20eb87833d", "f30f10b9a4160000", "f30f5c3dd3101900", "33db391d22e018007e2b48897c2430488d3d24e01800", "0f1187100f0000", "c787e80e000009000000", "f30f1187e4170000", "4883ec28f30f104178660f6eca448849", "48895c2418574881ece0000000488b05", "0fb78184000000", "488b8f48010000", "8b15bdfc1800" }
+		};
+		private static Map s_m = Heat;
+		private static float MPH { get { return s_m.mph; } }
 		private const int MAX_HYBRIDS = 4;
-		private const int EV_PIT_1 = 0x3e8, EV_PIT_2 = 0x3eb, EV_LEFT = 0x3ee;
-		// the code this part relies on: event handler, driver selection (two places), AI start for a stop
-		private static readonly int[] SigRva = { 0x40a10, 0x41568, 0x415c7, 0x8917, 0x61250, 0x4ccc0, 0x37ec0 };
-		private static readonly string[] Sig = { "48895c2410574883ec4048837928008b", "40382dc72b06000f28f07406488b7b20", "40386b58745b40386b597473488b7b18", "c786340c0000090000000f44d1488bce",
-			"4883ec28f30f104178660f6eca448849", "48895c2418574881ece0000000488b05", "8b056eb90600c3" };
 
 		public static readonly string[] Labels = { "Automatic", "Manual + Limiter", "Manual" };
 		private static readonly string[] Keys = { "auto", "manual_limiter", "manual" };
@@ -85,9 +101,11 @@ namespace H5PitRoad
 		private static float Tolerance { get { return ToleranceMph[s_tol] * MPH; } }
 
 		private enum Phase { None, DriveIn, Stop, DriveOut }
+		// 2026-12-29 (test52 log): spun in a wreck, slid onto pit road and got a speeding penalty. Sideways by SLIDE or more in the last SLIDE_STEPS before pit road = no speeding check on the way in
+		private const int NEVER = -100000, SLIDE_STEPS = 180; private const float SLIDE = 0.5f;      // 3 s, 29 degrees
 		private class State
 		{
-			public IntPtr hybrid; public Phase phase; public bool wasOnPitPath, stopped, leave, menu, menuSaid, speedDone; public int car = -1; public int offPath, refused, retry, aiDrives, lastAi, over; public float top, speed, hold; public int marks, tick; public bool marked, owed, owedTold, owedExit;
+			public IntPtr hybrid; public Phase phase; public bool wasOnPitPath, stopped, leave, menu, menuSaid, speedDone; public int car = -1; public int offPath, refused, retry, wide, aiDrives, lastAi, over; public float top, speed, hold; public int marks, tick; public bool marked, owed, owedTold, owedExit, excuse; public int slid = NEVER;
 		}
 		private static readonly State[] s_st = new State[MAX_HYBRIDS];
 		private static IntPtr s_base, s_bad;
@@ -109,7 +127,7 @@ namespace H5PitRoad
 
 		private static void Read()
 		{
-			s_choice = s_exit = s_penalty = 0; s_tol = TOL_GAME; CautionDrive.Reset(); CautionReplay.Reset(); LastLap.Reset(); StartFormation.Reset(); AiDnf.Reset(); CrashLift.Reset();
+			s_choice = s_exit = s_penalty = 0; s_tol = TOL_GAME; CautionDrive.Reset(); CautionReplay.Reset(); StartCall.Reset(); LastLap.Reset(); StageCaution.Reset(); StartFormation.Reset(); ChooseCone.Reset(); AiDnf.Reset(); PlayerRepair.Reset(); PitStrategy.Reset(); CrashLift.Reset();
 			try
 			{
 				if (!File.Exists(CfgPath())) return;
@@ -124,10 +142,18 @@ namespace H5PitRoad
 					else if (key == "exit_penalty") s_penalty = Math.Max(0, Array.IndexOf(PenaltyKeys, val));
 					else if (key == "speeding_tolerance") { int k = Array.IndexOf(ToleranceKeys, val); s_tol = k < 0 ? TOL_GAME : k; }
 					else if (key == "caution_replay") CautionReplay.Read(val);
+					else if (key == "start_call") StartCall.Read(val);
 					else if (key == "replay_length") CautionReplay.ReadLength(val);
+					else if (key == "onboard_camera") CautionReplay.ReadBoard(val);
 					else if (key == "last_lap_cautions") LastLap.Read(val);
+					else if (key == "stage_cautions") StageCaution.Read(val);
 					else if (key == "start_formation") StartFormation.Read(val);
+					else if (key == "choose_rule") ChooseCone.Read(val);
 					else if (key == "ai_dnfs") AiDnf.Read(val);
+					else if (key == "damage_policy") AiDnf.ReadPolicy(val);
+					else if (key == "repair_after_garage") AiDnf.ReadFinish(val);
+					else if (key == "player_repairs") PlayerRepair.Read(val);
+					else if (key == "ai_pit_strategy") PitStrategy.Read(val);
 					else if (key == "finish_wreck") CautionReplay.ReadWreck(val);
 					else if (key == "crash_lift") CrashLift.Read(val);
 					else CautionDrive.Read(key, val);
@@ -178,16 +204,32 @@ namespace H5PitRoad
 					"restart_driving = " + CautionDrive.RestartKeys[CautionDrive.Restart],
 					"# after the pit choice under caution, a replay of what brought it out; on = also one of the finish: caution_replay = off | on | cautions",
 					"caution_replay = " + CautionReplay.Keys[CautionReplay.Setting],
+					"# recordings of your own at the green flag of a race, listed in H5TrackLoader/sounds/start_call/calls.txt (nothing happens without them): start_call = on | off",
+					"start_call = " + StartCall.Keys[StartCall.Setting],
 					"# how much of it: replay_length = short (the main replay only) | normal (then slow motion and on board) | long (those two 10 s each)",
 					"replay_length = " + CautionReplay.LengthKeys[CautionReplay.Length],
+					"# where its on-board clip is filmed: onboard_camera = auto (another one each time) | incar | helmet | hood | bumper (front or rear, wherever the trouble is)",
+					"onboard_camera = " + CautionReplay.BoardKeys[CautionReplay.Board],
 					"# after the replay of the finish also the wreck of the last lap, if there was one: finish_wreck = on | off (only with caution_replay = on)",
 					"finish_wreck = " + CautionReplay.WreckKeys[CautionReplay.Wreck],
 					"# cautions once the leader is on the last lap: last_lap_cautions = on (the game) | off (the race is run to the line)",
 					"last_lap_cautions = " + LastLap.Keys[LastLap.Setting],
-					"# how the field lines up for the start and the restarts: start_formation = 2wide (the game) | single | 3wide | 4wide (as many as fit the track)",
+					"# a caution in the last laps of a stage ends the stage there: stage_cautions = 4 (the game) | 10",
+					"stage_cautions = " + StageCaution.Keys[StageCaution.Setting],
+					"# how the field lines up for the start and the restarts: start_formation = 2wide (the game) | single | 3wide | 4wide (as many as fit the track) | 2000s (2 wide start; restarts: lead lap single file outside, laps down inside)",
 					"start_formation = " + StartFormation.Keys[StartFormation.Setting],
+					"# at a restart every driver chooses his lane, you on a screen of its own: choose_rule = off | allstar (the 2020 All-Star Race only) | ovals (every oval, with start_formation = 2wide)",
+					"choose_rule = " + ChooseCone.Keys[ChooseCone.Setting],
 					"# AI cars that drop out, wrecked or with a blown engine: ai_dnfs = off (the game) | some | lot",
 					"ai_dnfs = " + AiDnf.Keys[AiDnf.Setting],
+					"# may wrecked AI cars come back out (with ai_dnfs some or lot): damage_policy = pre (any repair, no clock) | 2017 (7 minutes on pit road, else out) | 2025 (then the garage, no clock)",
+					"damage_policy = " + AiDnf.PolicyKeys[AiDnf.Policy],
+					"# the first stop after the garage repairs what is left, unless the car was hit again: repair_after_garage = on | off",
+					"repair_after_garage = " + AiDnf.FinishKeys[AiDnf.Finish],
+					"# how much of your own car's damage the crew can repair at a stop, half as much of the same damage at every further stop: player_repairs = body (engine and radiator stay broken) | 25 | 50 | 75 | 100 (the game)",
+					"player_repairs = " + PlayerRepair.Keys[PlayerRepair.Setting],
+					"# AI cars make their last stop early or late and gamble with two or no tires: ai_pit_strategy = on | off (the game)",
+					"ai_pit_strategy = " + PitStrategy.Keys[PitStrategy.Setting],
 					"# how far a car hit or squeezed in a wreck can be thrown: crash_lift = low | stock (the game). Blowovers are not touched",
 					"crash_lift = " + CrashLift.Keys[CrashLift.Setting] });
 			}
@@ -344,26 +386,40 @@ namespace H5PitRoad
 
 		private static bool Ready()
 		{
-			IntPtr b = GetModuleHandleW("physimpl.dll");
+			bool srx = EngineFile.Other; IntPtr b = srx ? EngineFile.FindSrx() : EngineFile.Find();
 			if (b == IntPtr.Zero || b == s_bad) return false;
-			if (b == s_base) return true;
-			for (int i = 0; i < Sig.Length; i++)
-				for (int k = 0; k < Sig[i].Length / 2; k++)
-					if (Marshal.ReadByte(b, SigRva[i] + k) != Convert.ToByte(Sig[i].Substring(k * 2, 2), 16))
+			if (b == s_base && s_m == (srx ? Srx : Heat)) return true;
+			Forget(); s_m = srx ? Srx : Heat;
+			for (int i = 0; i < s_m.sig.Length; i++)
+				for (int k = 0; k < s_m.sig[i].Length / 2; k++)
+					if (Marshal.ReadByte(b, s_m.sigRva[i] + k) != Convert.ToByte(s_m.sig[i].Substring(k * 2, 2), 16))
 					{
 						s_bad = b;
-						Entrypoint.Log("this physimpl.dll is not the one this part knows (code at " + SigRva[i].ToString("x") + ") - pit road driving is off");
+						Entrypoint.Log("this physimpl.dll is not the one this part knows (" + s_m.name + ", code at " + s_m.sigRva[i].ToString("x") + ") - pit road driving is off");
 						return false;
 					}
-			s_event = (EventFn)Marshal.GetDelegateForFunctionPointer(At(b, RVA_EVENT), typeof(EventFn));
-			s_report = (ReportFn)Marshal.GetDelegateForFunctionPointer(At(b, RVA_REPORT), typeof(ReportFn));
-			s_hudEvent = (HudEventFn)Marshal.GetDelegateForFunctionPointer(At(b, RVA_HUD_EVENT), typeof(HudEventFn));
-			s_base = b;
-			Entrypoint.Log("engine found");
+			s_event = (EventFn)Marshal.GetDelegateForFunctionPointer(At(b, s_m.evFn), typeof(EventFn));
+			s_report = (ReportFn)Marshal.GetDelegateForFunctionPointer(At(b, s_m.report), typeof(ReportFn));
+			s_hudEvent = (HudEventFn)Marshal.GetDelegateForFunctionPointer(At(b, s_m.hudEvent), typeof(HudEventFn));
+			s_base = b; Eng.Use(srx, b);
+			Entrypoint.Log("engine found" + (srx ? ": SRX Racing's (Late Model). Pit road, caution and restart driving" + (Eng.Ok ? ", AI mistakes, rivals and contact" : "") + (Eng.Ok && Eng.Stops ? ", tire failures, DNFs, damage and pit calls" : "") + " work there; Pit Road Speed and the lineup watch do not" : ""));
 			return true;
 		}
 
-		internal static IntPtr Engine() { return Ready() ? s_base : IntPtr.Zero; }
+		// the engine leaves the memory (EngineFile): nothing may read from its old place
+		internal static void Forget()
+		{
+			s_base = s_bad = IntPtr.Zero; StartFormation.Forget(); SegmentRace.Forget(); CautionDrive.Forget(); AiMistakes.Forget();
+			for (int i = 0; i < s_st.Length; i++) s_st[i] = new State();
+		}
+		// Heat 5's only: the parts that ask know no other
+		internal static IntPtr Engine() { return !EngineFile.Other && Ready() ? s_base : IntPtr.Zero; }
+		// SRX's engine leaves the memory with its race (Heat 5's stays, EngineFile holds it): the screens ask between two races too
+		private static bool Gone()
+		{
+			if (s_base != IntPtr.Zero && s_m == Srx && EngineFile.FindSrx() != s_base) Forget();
+			return s_base == IntPtr.Zero;
+		}
 		private static IntPtr At(IntPtr p, int off) { return new IntPtr(p.ToInt64() + off); }
 		internal static float F(IntPtr p, int off) { return BitConverter.ToSingle(BitConverter.GetBytes(Marshal.ReadInt32(p, off)), 0); }
 
@@ -373,7 +429,7 @@ namespace H5PitRoad
 		public static void LimitFor(int car, out int mph, out bool over, out bool restart)
 		{
 			mph = 0; over = restart = false;
-			if (s_errors > 3 || s_base == IntPtr.Zero) return;
+			if (s_errors > 3 || Gone()) return;
 			for (int i = 0; i < MAX_HYBRIDS; i++)
 			{
 				State s = s_st[i];
@@ -403,19 +459,27 @@ namespace H5PitRoad
 		// 2026-12-23 tester (CautionDrive.cs). One player only: the engine's switch is for all of them.
 		private static void Caution(bool live)
 		{
-			IntPtr b = GetModuleHandleW("physimpl.dll");
-			if (b == IntPtr.Zero || b != s_base) { CautionDrive.Step(IntPtr.Zero, false, IntPtr.Zero); LastLap.Step(IntPtr.Zero, false); AiMistakes.Step(IntPtr.Zero, false, IntPtr.Zero); GrilleDebris.Step(IntPtr.Zero, false, IntPtr.Zero); return; }
-			IntPtr h = live && s_errors <= 3 && Marshal.ReadInt32(b, RVA_COUNT) == 1 ? Marshal.ReadIntPtr(b, RVA_HYBRIDS) : IntPtr.Zero;
-			if (h != IntPtr.Zero && Marshal.ReadIntPtr(h) != At(b, RVA_HYBRID_VT)) h = IntPtr.Zero;
+			bool srx = EngineFile.Other; IntPtr b = srx ? EngineFile.FindSrx() : EngineFile.Find();
+			if (b != s_base || (s_m == Srx) != srx) b = IntPtr.Zero;                       // not checked yet, or gone
+			if (b == IntPtr.Zero || srx) { CautionDrive.Step(b, live, b == IntPtr.Zero ? IntPtr.Zero : OnlyHybrid(b, live)); LastLap.Step(IntPtr.Zero, false); bool ai = b != IntPtr.Zero && Eng.Ok; AiMistakes.Step(ai ? b : IntPtr.Zero, live && ai, ai ? OnlyHybrid(b, live) : IntPtr.Zero); GrilleDebris.Step(IntPtr.Zero, false, IntPtr.Zero); return; }
+			IntPtr h = OnlyHybrid(b, live);
 			CautionDrive.Step(b, live, h);
 			LastLap.Step(b, live);
+			StageCaution.Step(b, live);
 			AiMistakes.Step(b, live, h);
 			GrilleDebris.Step(b, live, h);
 		}
 
-		internal static bool IsPitInfo(IntPtr p) { return p != IntPtr.Zero && Marshal.ReadIntPtr(p) == At(s_base, RVA_PITINFO_VT); }
-		internal static int Tick() { return Marshal.ReadInt32(s_base, RVA_TICK); }
-		internal static bool ForceAi() { return Marshal.ReadByte(s_base, RVA_FORCE_AI) != 0; }
+		// the player's driver when there is one player
+		private static IntPtr OnlyHybrid(IntPtr b, bool live)
+		{
+			IntPtr h = live && s_errors <= 3 && Marshal.ReadInt32(b, s_m.count) == 1 ? Marshal.ReadIntPtr(b, s_m.hybrids) : IntPtr.Zero;
+			return h != IntPtr.Zero && Marshal.ReadIntPtr(h) != At(b, s_m.hybridVt) ? IntPtr.Zero : h;
+		}
+
+		internal static bool IsPitInfo(IntPtr p) { return p != IntPtr.Zero && !Gone() && Marshal.ReadIntPtr(p) == At(s_base, s_m.pitInfoVt); }
+		internal static int Tick() { return Gone() ? 0 : Marshal.ReadInt32(s_base, s_m.tick); }
+		internal static bool ForceAi() { return !Gone() && Marshal.ReadByte(s_base, s_m.forceAi) != 0; }
 		internal static bool Stopping() { return s_st[0].phase == Phase.Stop; }
 		internal static bool PlayerOnPitRoad() { return s_st[0].phase == Phase.DriveIn || s_st[0].phase == Phase.DriveOut; }
 
@@ -432,7 +496,7 @@ namespace H5PitRoad
 			try
 			{
 				if (!Ready()) return;
-				int n = Marshal.ReadInt32(s_base, RVA_COUNT);
+				int n = Marshal.ReadInt32(s_base, s_m.count);
 				if (n <= 0 || n > MAX_HYBRIDS) { for (int i = 0; i < MAX_HYBRIDS; i++) s_st[i].phase = Phase.None; return; }
 				if (MGIOptionsHub.IsMultiplayer()) return;
 				MGIPauseController pause = f_pause.GetValue(__instance) as MGIPauseController;
@@ -441,8 +505,8 @@ namespace H5PitRoad
 				live = true;
 				if (pause != null && pause.IsPaused()) return;
 				for (int i = n; i < MAX_HYBRIDS; i++) s_st[i].phase = Phase.None;
-				bool forceAi = Marshal.ReadByte(s_base, RVA_FORCE_AI) != 0;
-				for (int i = 0; i < n; i++) Step(i, Marshal.ReadIntPtr(s_base, RVA_HYBRIDS + i * 8), forceAi);
+				bool forceAi = Marshal.ReadByte(s_base, s_m.forceAi) != 0;
+				for (int i = 0; i < n; i++) Step(i, Marshal.ReadIntPtr(s_base, s_m.hybrids + i * 8), forceAi);
 			}
 			catch (Exception ex)
 			{
@@ -455,11 +519,12 @@ namespace H5PitRoad
 		private static void Step(int i, IntPtr h, bool forceAi)
 		{
 			State s = s_st[i];
-			if (h == IntPtr.Zero || Marshal.ReadIntPtr(h) != At(s_base, RVA_HYBRID_VT)) { s.phase = Phase.None; return; }
-			if (s.hybrid != h) { s.hybrid = h; s.phase = Phase.None; s.leave = s.owed = false; }
+			if (h == IntPtr.Zero || Marshal.ReadIntPtr(h) != At(s_base, s_m.hybridVt)) { s.phase = Phase.None; return; }
+			if (s.hybrid != h) { s.hybrid = h; s.phase = Phase.None; s.leave = s.owed = false; s.slid = NEVER; }
 			IntPtr ai = Marshal.ReadIntPtr(h, 0x18), active = Marshal.ReadIntPtr(h, 0x28), car = Marshal.ReadIntPtr(h, 0x48), track = Marshal.ReadIntPtr(h, 0x38);
-			if (ai == IntPtr.Zero || active == IntPtr.Zero || car == IntPtr.Zero || track == IntPtr.Zero || Marshal.ReadIntPtr(ai) != At(s_base, RVA_AI_VT)) { s.phase = Phase.None; return; }
-			int tick = Marshal.ReadInt32(s_base, RVA_TICK);
+			if (ai == IntPtr.Zero || active == IntPtr.Zero || car == IntPtr.Zero || track == IntPtr.Zero || Marshal.ReadIntPtr(ai) != At(s_base, s_m.aiVt)) { s.phase = Phase.None; return; }
+			int tick = Marshal.ReadInt32(s_base, s_m.tick);
+			if (tick < s.tick) s.slid = NEVER;
 			if (tick < s.tick || forceAi || s_choice == 0) s.owed = false;      // a new session, the end of one, or switched to Automatic
 			// 2026-12-25 (1.5-test18 log): the race was built again after a caution while you were driving in. The visit stayed open, so the car counted as on pit road on the
 			// track: no restart sign, a speeding penalty at 58 mph after the green
@@ -470,7 +535,7 @@ namespace H5PitRoad
 				Marshal.WriteByte(h, 0x50, 1); Marshal.WriteByte(h, 0x58, 0); Marshal.WriteByte(h, 0x59, 1);      // on the track, ready for the next pit entry
 				return;
 			}
-			s.tick = tick;
+			s.tick = tick; if (Math.Abs(F(car, s_m.speed)) > 5f && Math.Abs(Slip(car)) > SLIDE) s.slid = tick;
 			bool inPits = Marshal.ReadByte(h, 0x58) != 0, armed = Marshal.ReadByte(h, 0x59) != 0;
 
 			// before the car is on the pit path this part itself holds "in the pits" at 0 (see below)
@@ -487,20 +552,31 @@ namespace H5PitRoad
 				if (Marshal.ReadByte(h, 0x50) == 0) Marshal.WriteByte(h, 0x50, 1);      // limiter back on, whatever ended the last visit
 				if (!inPits) s.leave = false;
 				if (s.leave || s_choice == 0 || forceAi || !inPits || !armed || active != ai) return;
-				s.phase = Phase.DriveIn; s.wasOnPitPath = s.stopped = s.menu = s.menuSaid = s.speedDone = s.marked = s.owedTold = false; s.over = 0; s.top = 0f; s.car = Marshal.ReadInt32(h, 0x40); s.offPath = s.refused = s.retry = s.aiDrives = 0; s.lastAi = -1;
+				s.phase = Phase.DriveIn; s.wasOnPitPath = s.stopped = s.menu = s.menuSaid = s.speedDone = s.marked = s.owedTold = false; s.over = 0; s.top = 0f; s.car = Marshal.ReadInt32(h, 0x40); s.offPath = s.refused = s.retry = s.wide = s.aiDrives = 0; s.lastAi = -1;
 				Say(i, "pit entry: you drive. " + Where(h, ai, car, track));
+				s.excuse = tick - s.slid <= SLIDE_STEPS; if (s.excuse) Say(i, "you slid onto pit road: no speeding check on the way in");
 			}
 
 			if (s.phase == Phase.Stop)
 			{
-				int st = Marshal.ReadInt32(ai, 0xc34);
+				int st = Marshal.ReadInt32(ai, s_m.stage);
 				if (s.marked && !s.stopped) Mark(h);                  // it has to be there at the moment the stop begins
-				if (st != s.lastAi) { Say(i, "game parks / crew: stage " + st + ". " + Where(h, ai, car, track)); s.lastAi = st; }
+				if (st != s.lastAi && (s.wide == 0 || st > 6)) { Say(i, "game parks / crew: stage " + st + ". " + Where(h, ai, car, track)); s.lastAi = st; }
 				if (st == 9 && !s.stopped) { s.stopped = true; s.hold = 0f; Say(i, "stop begins with: " + Tasks(Marshal.ReadInt32(h, 0x64)) + "; penalty marks " + Marks(h)); }
 				// the engine works the hold out in the step after this one and may count it down: keep the highest
-				else if (s.stopped) s.hold = Math.Max(s.hold, F(car, 0x1588));
+				else if (s.stopped) s.hold = Math.Max(s.hold, F(car, s_m.hold));
 				// 2 / 3 = leaving the stall (or this pit road has no stall for this car), 0 = back to racing
 				if (st != 2 && st != 3 && st != 0) return;
+				// 2026-12-29, tester's Late Models at Hickory: turning in from the outer lane, 7 m beside the stall at the 16 m mark. The engine refuses then (stage 6 -> 2 in one step), and this part gave up for the
+				// whole visit. Now you keep the wheel and it is asked again until the stall is behind you; each time starts the engine's parking from the beginning (SetMode 1: stage 6). Same in both engines.
+				bool front; Stall(ai, car, out front);
+				if (st == 2 && !s.stopped && front)
+				{
+					if (s.wide++ == 0) Say(i, "too far beside your stall to park yet: you keep driving, asked again until you are past it");
+					s.phase = Phase.DriveIn; s.retry = 5; s.aiDrives = 0; s.lastAi = -1;
+					Marshal.WriteByte(h, 0x58, 1); Marshal.WriteByte(h, 0x50, (byte)(s_choice == 2 ? 0 : 1)); Marshal.WriteByte(h, 0x59, 0);
+					return;
+				}
 				if (s.stopped && s.marked)
 				{
 					Say(i, "penalty hold at this stop: " + s.hold.ToString("0.0") + " s");
@@ -515,7 +591,7 @@ namespace H5PitRoad
 					return;
 				}
 				Say(i, (s.stopped ? "stop done" : "no stop made") + ": you drive out");
-				s.phase = Phase.DriveOut; s.aiDrives = 0; s.over = 0; s.owedTold = false; if (s.stopped) s.speedDone = false;
+				s.phase = Phase.DriveOut; s.aiDrives = 0; s.over = 0; s.owedTold = false; if (s.stopped) s.speedDone = s.excuse = false;
 			}
 
 			// something in the engine keeps the AI in the car (end of session, a penalty): leave it alone
@@ -530,18 +606,18 @@ namespace H5PitRoad
 				return;
 			}
 
-			s.speed = Math.Abs(F(car, 0x1420));
+			s.speed = Math.Abs(F(car, s_m.speed));
 			int marks = Marks(h);
 			if (marks != s.marks) { Say(i, "penalty marks " + s.marks + " -> " + marks + " (1 speeding, 2 pits closed, 4 other)"); s.marks = marks; }
 			if (s.phase == Phase.DriveIn && (marks & 1) != 0 && !s.marked)
 			{
 				// not from this part: race control checks once at the entry line, always with 5 mph. A wider setting takes that one back
 				float lim = Limit();
-				if (s_choice == 2 && !s.owed && s_tol > TOL_GAME && lim > 0f && s.speed <= lim + Tolerance)
+				if (s_choice == 2 && !s.owed && (s.excuse || (s_tol > TOL_GAME && lim > 0f && s.speed <= lim + Tolerance)))
 				{
 					Unmark(h);
 					s.marks = Marks(h);
-					Say(i, "race control's speeding mark at " + Mph(s.speed) + " mph taken back (setting: " + ToleranceLabels[s_tol] + ")");
+					Say(i, "race control's speeding mark at " + Mph(s.speed) + " mph taken back (" + (s.excuse ? "you slid in" : "setting: " + ToleranceLabels[s_tol]) + ")");
 				}
 				else s.marked = true;
 			}
@@ -554,7 +630,7 @@ namespace H5PitRoad
 				Say(i, "back on the track without the end of pit road");
 				Marshal.WriteByte(h, 0x58, 1);
 				Marshal.WriteByte(h, 0x59, 1);
-				s_event(h, EV_LEFT);
+				s_event(h, s_m.left);
 				if (!s.stopped && s.marked) Owe(i, s, "no stop made");
 				End(s, h, Marshal.ReadByte(h, 0x59) != 0);
 				return;
@@ -570,7 +646,8 @@ namespace H5PitRoad
 			bool ahead = true;
 			if (s.phase == Phase.DriveIn && s.wasOnPitPath) Stall(ai, car, out ahead);
 			s.menu = s.phase == Phase.DriveIn && ahead;
-			if (s.phase == Phase.DriveIn && active != ai && (s_choice == 0 || NearStall(i, s, ai, car)) && HandOver(i, s, h, ai)) return;
+			if (s.phase == Phase.DriveIn && s.wide > 0 && !ahead) { Say(i, "no stop made (asked " + s.wide + " times): you drive out"); s.phase = Phase.DriveOut; s.aiDrives = 0; s.over = 0; s.owedTold = false; }
+			if (s.phase == Phase.DriveIn && active != ai && (s.wide == 0 || s.speed > 1f) && (s_choice == 0 || NearStall(i, s, ai, car)) && HandOver(i, s, h, ai)) return;
 			if (kind == 0 && s.phase == Phase.DriveIn && !s.wasOnPitPath)
 			{
 				// not on the pit path yet: plain player driving, and tell the path tracker which pit road to follow (in the "player on pit road" state the
@@ -608,7 +685,7 @@ namespace H5PitRoad
 		private static int Marks(IntPtr h)
 		{
 			IntPtr info = Marshal.ReadIntPtr(h, 0x30);
-			return info == IntPtr.Zero || Marshal.ReadIntPtr(info) != At(s_base, RVA_PITINFO_VT) ? 0 : (ushort)Marshal.ReadInt16(info, 0x82);
+			return info == IntPtr.Zero || Marshal.ReadIntPtr(info) != At(s_base, s_m.pitInfoVt) ? 0 : (ushort)Marshal.ReadInt16(info, s_m.marks);
 		}
 
 		private static int PathKind(IntPtr track)
@@ -620,8 +697,8 @@ namespace H5PitRoad
 		// distance (m) to the stall; ahead = the stall is in front of the car
 		private static float Stall(IntPtr ai, IntPtr car, out bool ahead)
 		{
-			float dx = F(ai, 0xc58) - F(car, 0x7c), dz = F(ai, 0xc5c) - F(car, 0x84);
-			ahead = dx * F(car, 0xa0) + dz * F(car, 0xa8) > 0f;
+			float dx = F(ai, s_m.stallX) - F(car, s_m.posX), dz = F(ai, s_m.stallZ) - F(car, s_m.posZ);
+			ahead = dx * F(car, s_m.fwdX) + dz * F(car, s_m.fwdZ) > 0f;
 			return (float)Math.Sqrt(dx * dx + dz * dz);
 		}
 
@@ -630,14 +707,21 @@ namespace H5PitRoad
 		private static bool NearStall(int i, State s, IntPtr ai, IntPtr car)
 		{
 			bool ahead;
-			float d = Stall(ai, car, out ahead), v = Math.Abs(F(car, 0x1420)), limit = Limit();
+			float d = Stall(ai, car, out ahead), v = Math.Abs(F(car, s_m.speed)), limit = Limit();
 			if (!ahead || d > 16f || !s.wasOnPitPath) return false;
 			// any speed: the engine puts the car at its own pit speed the moment it takes it (test 6: 106 -> 44 mph in one step), so no braking distance is needed
 			if (v > limit + 10f * MPH) Say(i, "fast at your stall: " + Mph(v) + " mph");
 			return true;
 		}
 
-		private static float Limit() { return F(s_base, RVA_LIMIT); }
+		private static float Slip(IntPtr c)
+		{
+			float vx = F(c, s_m.velX), vz = F(c, s_m.velZ), fx = F(c, s_m.fwdX), fz = F(c, s_m.fwdZ);
+			return vx * vx + vz * vz > 25f ? (float)Math.Atan2(fx * vz - fz * vx, vx * fx + vz * fz) : 0f;
+		}
+
+		// 0 = not known (no engine: a replay asks too)
+		internal static float Limit() { return Gone() ? 0f : F(s_base, s_m.limit); }
 		private static string Mph(float v) { return (v / MPH).ToString("0"); }
 
 		// 2026-12-22 tester. The engine reports "on pit road, speed v" to race control at the pit entry: more than
@@ -646,12 +730,13 @@ namespace H5PitRoad
 		// served at the next stop. Limiter on = the car is held to the limit, nothing to check.
 		private static void CheckSpeed(int i, State s, IntPtr h, IntPtr car)
 		{
-			float limit = Limit(), v = Math.Abs(F(car, 0x1420));
+			float limit = Limit(), v = Math.Abs(F(car, s_m.speed));
 			if (v > s.top) s.top = v;
-			if (s_choice != 2 || s.speedDone || limit <= 0f || Marshal.ReadIntPtr(h, 0x28) != Marshal.ReadIntPtr(h, 0x20)) return;
+			if (s_choice != 2 || s.speedDone || s.excuse || limit <= 0f || Marshal.ReadIntPtr(h, 0x28) != Marshal.ReadIntPtr(h, 0x20)) return;
 			if (s.phase == Phase.DriveOut && s_penalty == 1) { s.over = 0; return; }      // option: no penalty on the way out
 			s.over = v > limit + Tolerance ? s.over + 1 : 0;
 			if (s.over < 10) return;                                // 0.2 s, not one bump
+			if (MGIProviderManager.GetGlobal().GetRecordProvider().IsCarFinished(s.car)) { s.speedDone = true; return; }      // the race is over: drive in as you like
 			// closed pits: the same report would also add the closed-pits mark, which is the game's own business
 			if (!PitsOpen(h)) { if (s.over == 10) Say(i, "speeding, pits closed or race control not known: left to the game"); return; }
 			s.speedDone = true;                                     // once on the way in, once on the way out
@@ -671,9 +756,9 @@ namespace H5PitRoad
 		{
 			reporter = IntPtr.Zero;
 			IntPtr info = Marshal.ReadIntPtr(h, 0x30);
-			if (info == IntPtr.Zero || Marshal.ReadIntPtr(info) != At(s_base, RVA_PITINFO_VT)) return IntPtr.Zero;
+			if (info == IntPtr.Zero || Marshal.ReadIntPtr(info) != At(s_base, s_m.pitInfoVt)) return IntPtr.Zero;
 			reporter = Marshal.ReadIntPtr(info, 0x10);
-			return reporter == IntPtr.Zero || Marshal.ReadIntPtr(reporter) != At(s_base, RVA_REPORTER_VT) ? IntPtr.Zero : info;
+			return reporter == IntPtr.Zero || Marshal.ReadIntPtr(reporter) != At(s_base, s_m.reporterVt) ? IntPtr.Zero : info;
 		}
 
 		private static bool PitsOpen(IntPtr h)
@@ -687,26 +772,26 @@ namespace H5PitRoad
 		private static void Mark(IntPtr h)
 		{
 			MarkOne(Marshal.ReadIntPtr(h, 0x30));
-			MarkOne(Marshal.ReadIntPtr(Marshal.ReadIntPtr(h, 0x48), 0x150));      // the one the car asks for the hold: the same object, or marked too
+			MarkOne(Marshal.ReadIntPtr(Marshal.ReadIntPtr(h, 0x48), s_m.carInfo));      // the one the car asks for the hold: the same object, or marked too
 		}
 
 		private static void Unmark(IntPtr h)
 		{
 			UnmarkOne(Marshal.ReadIntPtr(h, 0x30));
-			UnmarkOne(Marshal.ReadIntPtr(Marshal.ReadIntPtr(h, 0x48), 0x150));
+			UnmarkOne(Marshal.ReadIntPtr(Marshal.ReadIntPtr(h, 0x48), s_m.carInfo));
 		}
 
 		private static void UnmarkOne(IntPtr info)
 		{
-			if (info == IntPtr.Zero || Marshal.ReadIntPtr(info) != At(s_base, RVA_PITINFO_VT)) return;
-			Marshal.WriteInt16(info, 0x82, (short)(Marshal.ReadInt16(info, 0x82) & ~1));
+			if (info == IntPtr.Zero || Marshal.ReadIntPtr(info) != At(s_base, s_m.pitInfoVt)) return;
+			Marshal.WriteInt16(info, s_m.marks, (short)(Marshal.ReadInt16(info, s_m.marks) & ~1));
 		}
 
 		private static void MarkOne(IntPtr info)
 		{
-			if (info == IntPtr.Zero || Marshal.ReadIntPtr(info) != At(s_base, RVA_PITINFO_VT)) return;
-			short m = Marshal.ReadInt16(info, 0x82);
-			if ((m & 1) == 0) Marshal.WriteInt16(info, 0x82, (short)(m | 1));
+			if (info == IntPtr.Zero || Marshal.ReadIntPtr(info) != At(s_base, s_m.pitInfoVt)) return;
+			short m = Marshal.ReadInt16(info, s_m.marks);
+			if ((m & 1) == 0) Marshal.WriteInt16(info, s_m.marks, (short)(m | 1));
 		}
 
 		// "on pit road at this speed" to race control; true = the speeding mark is there
@@ -716,7 +801,7 @@ namespace H5PitRoad
 			if (info == IntPtr.Zero) return false;
 			int time = Marshal.ReadInt32(info, 0x78); byte on = Marshal.ReadByte(info, 0x7e);
 			Marshal.WriteInt32(rep, 0x28, 2);                       // the reporter skips a report of the same kind as the last one; 2 = none sent yet
-			s_report(info, Marshal.ReadInt32(s_base, RVA_TICK), v, 1);
+			s_report(info, Marshal.ReadInt32(s_base, s_m.tick), v, 1);
 			Marshal.WriteInt32(info, 0x78, time); Marshal.WriteByte(info, 0x7e, on);        // the pit clock is not touched
 			bool got = (Marks(h) & 1) != 0;
 			Say(i, "race control: " + (got ? "speeding penalty given" : "gives none") + " (flags setting " + Rules() + ")" + (got ? "" : ", set by this plugin"));
@@ -731,16 +816,16 @@ namespace H5PitRoad
 			Marshal.WriteByte(h, 0x50, 1);
 			Marshal.WriteByte(h, 0x58, 0);
 			Marshal.WriteByte(h, 0x59, 1);
-			s_event(h, intent == 2 ? EV_PIT_2 : EV_PIT_1);
+			s_event(h, intent == 2 ? s_m.pit2 : s_m.pit1);
 			if (Marshal.ReadByte(h, 0x58) != 0 && Marshal.ReadIntPtr(h, 0x28) == ai)
 			{
-				Say(i, "near your stall: the game parks the car");
+				if (s.wide == 0) Say(i, "near your stall: the game parks the car");
 				s.phase = Phase.Stop; s.lastAi = -1; s.stopped = false;
 				return true;
 			}
 			Marshal.WriteByte(h, 0x58, 1);                        // refused (the car points the wrong way): keep driving, try again in a moment
 			s.retry = 2;
-			if (s.refused++ == 0) Say(i, "the game did not take the car yet (pits flag " + Marshal.ReadByte(s_base, 0xa11b5) + ")");
+			if (s.refused++ == 0) Say(i, "the game did not take the car yet");
 			return false;
 		}
 
@@ -748,8 +833,8 @@ namespace H5PitRoad
 		{
 			bool ahead;
 			float d = Stall(ai, car, out ahead);
-			return "stall " + d.ToString("0") + " m " + (ahead ? "ahead" : "behind") + ", " + (F(car, 0x1420) * 2.25f).ToString("0") + " mph (game), path " + PathKind(track) + ", intent " + Marshal.ReadInt32(h, 0x54)
-				+ ", ai stage " + Marshal.ReadInt32(ai, 0xc34) + ", flags " + Marshal.ReadByte(h, 0x58) + "/" + Marshal.ReadByte(h, 0x59);
+			return "stall " + d.ToString("0") + " m " + (ahead ? "ahead" : "behind") + ", " + (F(car, s_m.speed) / MPH).ToString("0") + " mph (game), path " + PathKind(track) + ", intent " + Marshal.ReadInt32(h, 0x54)
+				+ ", ai stage " + Marshal.ReadInt32(ai, s_m.stage) + ", flags " + Marshal.ReadByte(h, 0x58) + "/" + Marshal.ReadByte(h, 0x59);
 		}
 
 		private static string Tasks(int player)

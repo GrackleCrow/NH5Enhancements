@@ -73,6 +73,53 @@ namespace H5PitRoad
 			if (names == "") names = "none"; return l;
 		}
 
+		// 2026-12-28 tester. The colour a picture stands on: the one of its own edge if it brings a background, else a dark shade of its main colour, white or
+		// black - whichever most of the picture can be told apart from (contrast above 3). A white logo on the white box was not to be seen. Tried on all stickers of Wide.
+		internal static readonly Color White = new Color(0.96f, 0.96f, 0.97f), Dark = new Color(0.055f, 0.07f, 0.1f);
+		internal static Color Behind(Texture2D t, Rect uv)
+		{
+			const int N = 96; RenderTexture old = RenderTexture.active, rt = null; Texture2D c = null; bool srgb = GL.sRGBWrite; Color[] p;
+			try
+			{
+				rt = RenderTexture.GetTemporary(N, N, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); GL.sRGBWrite = true; Graphics.Blit(t, rt, new Vector2(uv.width, uv.height), new Vector2(uv.x, uv.y));
+				RenderTexture.active = rt; c = new Texture2D(N, N, TextureFormat.RGBA32, false); c.ReadPixels(new Rect(0f, 0f, N, N), 0, 0, false); p = c.GetPixels();
+			}
+			catch (Exception ex) { Entrypoint.Log("hud logos: background: " + ex.Message); return White; }
+			finally { GL.sRGBWrite = srgb; RenderTexture.active = old; if (rt != null) RenderTexture.ReleaseTemporary(rt); if (c != null) UnityEngine.Object.Destroy(c); }
+			return Behind(p, N);
+		}
+		internal static Color Behind(Color[] p, int n)
+		{
+			List<Color> all = new List<Color>(), edge = new List<Color>(); int border = 0;
+			for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+			{
+				int d = Math.Min(Math.Min(x, y), Math.Min(n - 1 - x, n - 1 - y)); bool rim = d == 1 || d == 2; if (rim) border++; Color q = p[y * n + x]; if (q.a <= 0.78f) continue; all.Add(q); if (rim) edge.Add(q);
+			}
+			if (all.Count == 0) return White;
+			if (edge.Count > 0.85f * border)
+			{
+				float r = 0f, g = 0f, b = 0f; foreach (Color q in edge) { r += q.r; g += q.g; b += q.b; } Color m = new Color(r / edge.Count, g / edge.Count, b / edge.Count); int same = 0;
+				foreach (Color q in edge) if (Math.Abs(q.r - m.r) + Math.Abs(q.g - m.g) + Math.Abs(q.b - m.b) < 0.25f) same++; if (same > 0.8f * edge.Count) return m;
+			}
+			int[] hues = new int[12]; Vector3[] sum = new Vector3[12]; int coloured = 0, k = 0;
+			foreach (Color q in all)
+			{
+				float h, s, v; Color.RGBToHSV(q, out h, out s, out v); if (s <= 0.45f || v <= 0.3f) continue; coloured++; int i = (int)(h * 12f + 0.5f) % 12; hues[i]++; sum[i] += new Vector3(q.r, q.g, q.b);
+			}
+			for (int i = 1; i < 12; i++) if (hues[i] > hues[k]) k = i;
+			float white = Told(all, White) + 0.03f, dark = Told(all, Dark); Color best = white >= dark ? White : Dark; float most = Math.Max(white, dark);
+			if (coloured > 0.04f * all.Count && hues[k] < 0.4f * all.Count)                                    // a logo all of one colour is too faint on its own dark shade
+			{
+				Vector3 m = sum[k] / hues[k]; float light = 0.3f * m.x + 0.59f * m.y + 0.11f * m.z; m *= Math.Min(1f, 0.17f / Math.Max(light, 0.01f)); Color deep = new Color(m.x, m.y, m.z); if (Told(all, deep) + 0.05f > most) best = deep;
+			}
+			return best;
+		}
+		private static float Light(Color c) { return 0.05f + 0.2126f * Mathf.Pow(c.r, 2.2f) + 0.7152f * Mathf.Pow(c.g, 2.2f) + 0.0722f * Mathf.Pow(c.b, 2.2f); }
+		private static float Told(List<Color> all, Color back)      // the share of the picture that can be told apart from it
+		{
+			float b = Light(back); int k = 0; foreach (Color q in all) { float a = Light(q); if ((a > b ? a / b : b / a) > 3f) k++; } return k / (float)all.Count;
+		}
+
 		private static Texture2D Load(Entry e)
 		{
 			if (e.file != null)

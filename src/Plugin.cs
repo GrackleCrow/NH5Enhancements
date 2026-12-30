@@ -1,3 +1,4 @@
+// NH5 Enhancements 1.7 (2026-12-29): + panic near wrecks (AiPanic.cs), more ways to spin (AiMistakes.cs), calmer blowovers (Flight.cs).
 // NH5 Enhancements 1.6 (2026-12-27): + replays, tickers and other displays, big wrecks, DNFs, start formation, crash limiter (PitRoad\).
 // NH5 Enhancements 1.5 (2026-12-26): + All Tracks (AllTracks\, was H5AllTracks.dll), AI drivers, tire failures, caution and restart driving, dirt (PitRoad\).
 // NH5 Enhancements 1.4 (2026-12-23): + Pit Road Driving (PitRoad\).
@@ -20,9 +21,9 @@ using System.Threading;
 
 [assembly: AssemblyTitle("NH5 Enhancements")]
 [assembly: AssemblyProduct("NH5 Enhancements")]
-[assembly: AssemblyVersion("1.6.1.0")]
-[assembly: AssemblyFileVersion("1.6.1.0")]
-[assembly: AssemblyInformationalVersion("1.6.1")]
+[assembly: AssemblyVersion("1.7.0.0")]
+[assembly: AssemblyFileVersion("1.7.0.0")]
+[assembly: AssemblyInformationalVersion("1.7")]
 
 namespace NH5Enhancements
 {

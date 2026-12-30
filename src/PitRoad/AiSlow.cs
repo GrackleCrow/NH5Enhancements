@@ -54,7 +54,7 @@ namespace H5PitRoad
 				if (s_wait[i] < FREE - 0.01f) continue;
 				s_held[i] = true;
 				float x = (down ? LAPPED : 0f) + (slow ? SLOW * Math.Min(2f, slower / SLOWER) : 0f);
-				if (PitRoad.F(cars[i], 0x1420) > 75f) x *= 0.5f;                             // in the draft they need each other
+				if (PitRoad.F(cars[i], Eng.V) > 75f) x *= 0.5f;                             // in the draft they need each other
 				s_sum[i] += Math.Min(MOST, x) * DT;
 				s_why[i] = (down ? (s_lap[i] - s_lap[by]) + " lap(s) down" : "") + (down && slow ? ", " : "") + (slow ? (slower * 100f).ToString("0.0") + "% slower" : "");
 				if (++s_count[i] * DT < EVERY) continue;
@@ -67,7 +67,7 @@ namespace H5PitRoad
 		// not behind him any more, or it is not clear: a short gap does not end it
 		private static void Less(int i) { if (s_by[i] < 0) return; s_held[i] = false; s_wait[i] -= 2f * DT; if (s_wait[i] <= 0f) Drop(i); }
 
-		private static int State(IntPtr ai) { IntPtr s = ai == IntPtr.Zero ? IntPtr.Zero : Marshal.ReadIntPtr(ai, 0xf08); return s == IntPtr.Zero ? -1 : Marshal.ReadInt32(s); }
+		private static int State(IntPtr ai) { IntPtr s = ai == IntPtr.Zero ? IntPtr.Zero : Marshal.ReadIntPtr(ai, Eng.State); return s == IntPtr.Zero ? -1 : Marshal.ReadInt32(s); }
 
 		private static void Lap(int i, int lap, float now)
 		{
@@ -107,13 +107,13 @@ namespace H5PitRoad
 		// the car right in front of this one, in its lane
 		private static int Front(IntPtr[] cars, int i)
 		{
-			IntPtr c = cars[i]; float v = PitRoad.F(c, 0x1420), reach = Math.Max(9f, Math.Min(18f, 0.35f * v)), best = 99f; int who = -1;
+			IntPtr c = cars[i]; float v = PitRoad.F(c, Eng.V), reach = Math.Max(9f, Math.Min(18f, 0.35f * v)), best = 99f; int who = -1;
 			if (!(v > 15f) || Math.Abs(AiMistakes.Slip(c)) > 0.15f) return -1;
 			for (int j = 0; j < N; j++)
 			{
 				float ahead, lat;
 				if (j == i || cars[j] == IntPtr.Zero || !AiMistakes.Offset(c, cars[j], out ahead, out lat) || !(ahead > 3.5f && ahead < reach && ahead < best) || !(Math.Abs(lat) < 1.5f + 0.08f * ahead)) continue;
-				if (Math.Abs(PitRoad.F(c, 0xb0) - PitRoad.F(cars[j], 0xb0)) > 4f || !(PitRoad.F(cars[j], 0x1420) > 12f) || Math.Abs(AiMistakes.Slip(cars[j])) > 0.15f) continue;
+				if (Math.Abs(PitRoad.F(c, Eng.Y) - PitRoad.F(cars[j], Eng.Y)) > 4f || !(PitRoad.F(cars[j], Eng.V) > 12f) || Math.Abs(AiMistakes.Slip(cars[j])) > 0.15f) continue;
 				best = ahead; who = j;
 			}
 			return who;

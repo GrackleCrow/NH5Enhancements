@@ -18,7 +18,7 @@ namespace H5PitRoad
 	{
 		public static readonly string[] Labels = { "On", "Off" }, Keys = { "low", "stock" };
 		private const float UP = 1.5f, HOP = 3f, TIP = 0.6f, TURN = 4.5f;      // m/s, m/s, rad/s, rad/s
-		private sealed class Car { public Rigidbody rb; public int num; public bool known, touch, ground; public GameObject by; public Vector3 v, w, n = Vector3.up; public float quiet; }
+		private sealed class Car { public Rigidbody rb; public int num; public bool known, touch, ground; public GameObject by; public Vector3 v, w, n = Vector3.up; public float quiet, rest = float.NaN; public int n0; public Flight fly; }
 		private static readonly Dictionary<MonoBehaviour, Car> s_cars = new Dictionary<MonoBehaviour, Car>();      // PxObject, a class of the game's own
 		private static FieldInfo f_rb; private static bool s_offline; private static int s_frame = -1, s_set, s_errors, s_said, s_mask, s_held;
 
@@ -72,6 +72,7 @@ namespace H5PitRoad
 				Car c = Of(__instance); if (c.rb == null) return;
 				Vector3 v = c.rb.velocity, w = c.rb.angularVelocity;
 				if (c.known && (c.touch || c.ground)) Hold(c, ref v, ref w);
+				if (c.known) Fly(c, ref v, ref w);
 				c.v = v; c.w = w; c.known = true; c.touch = c.ground = false; c.by = null; if (c.quiet > 0f) c.quiet -= 1f / 60f;
 			}
 			catch (Exception ex) { Bad(ex); }
@@ -96,6 +97,20 @@ namespace H5PitRoad
 			CarCollisionNotifier other = c.by == null ? null : c.by.GetComponent<CarCollisionNotifier>();
 			Say("car " + c.num + (c.touch ? other != null ? " and car " + other.GetCarIndex() : " and the wall" : " landing") + ": up " + up.ToString("0.0") + " -> " + (up - over).ToString("0.0") + " m/s"
 				+ (tip > 0f ? ", tipping " + tip.ToString("0.0") + " -> " + (w - n * Vector3.Dot(w, n)).magnitude.ToString("0.0") + " rad/s" : "") + (turn != 0f ? ", turning " + turn.ToString("0.0") + " -> " + Vector3.Dot(w, n).ToString("0.0") + " rad/s" : "") + ", " + (v.magnitude * 2.237f).ToString("0") + " mph");
+		}
+
+		// long and double blowovers (Flight.cs)
+		private static void Fly(Car c, ref Vector3 v, ref Vector3 w)
+		{
+			Vector3 up = c.rb.rotation * Vector3.up; bool calm = c.fly == null && up.y > 0.8f && Math.Abs(v.y - c.v.y) < 0.3f && Math.Abs(v.y) < 1.5f; if (calm && c.n0++ % 30 != 0) return;      // nothing to see: most cars, most of the time
+			if (!Finite(v) || !Finite(w)) return;
+			RaycastHit hit; float high = float.NaN; if (Physics.Raycast(c.rb.position + Vector3.up, Vector3.down, out hit, 40f, s_mask, QueryTriggerInteraction.Ignore) && hit.normal.y > 0.5f) { c.n = hit.normal; high = hit.distance - 1f; }
+			if (calm) { if (!float.IsNaN(high) && high < 3f && (float.IsNaN(c.rest) || Math.Abs(high - c.rest) < 0.5f)) c.rest = float.IsNaN(c.rest) ? high : c.rest + (high - c.rest) * 0.2f; return; }      // how high he sits when he just drives
+			if (float.IsNaN(c.rest)) return; high -= c.rest;
+			if (c.fly == null) { if (float.IsNaN(high) || !Flight.Starts(up, c.n, high)) return; c.fly = new Flight(); }
+			Vector3 v0 = v, w0 = w; bool on = c.fly.Step(c.num, c.rb.position, up, c.n, high, c.ground, ref v, ref w);
+			if (v != v0) c.rb.velocity = v; if (w != w0) c.rb.angularVelocity = w;
+			if (!on) { if (s_said < 80) { s_said++; Say("car " + c.num + " " + c.fly.Report()); } c.fly = null; }
 		}
 
 		private static bool Finite(Vector3 a) { float s = a.x + a.y + a.z; return !float.IsNaN(s) && !float.IsInfinity(s); }

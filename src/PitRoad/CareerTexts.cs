@@ -1,4 +1,4 @@
-// NH5 Enhancements - setting AI Retaliation in the career: more messages in the social media feed (1.6-test2, 2026-12-27). Tester: "Could more messages be added to the career mode social media?"
+// NH5 Enhancements - setting AI Retaliation in the career: more messages in the social media feed (1.6-test2, 2026-12-27). tester
 // The game has about 15 lists of texts for this and none of them knows what happened. This remembers per driver what he got angry or happy about in the race (Bad / Good, from AiAnger and AiFavors)
 // and writes about the biggest thing: one sentence for what happened + one for how he feels about you now, so there are a few thousand different messages. The game's own texts still come in between.
 // @Player_1 = your handle, Player_1 = your name, TRACK = the track, the same words the game replaces in its own texts.

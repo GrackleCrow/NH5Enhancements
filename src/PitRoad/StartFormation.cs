@@ -12,8 +12,9 @@ namespace H5PitRoad
 {
 	internal static class StartFormation
 	{
-		public static readonly string[] Labels = { "2 Wide", "Single File", "3 Wide", "4 Wide" }, Keys = { "2wide", "single", "3wide", "4wide" };
-		private static readonly int[] Wide = { 2, 1, 3, 4 };
+		public static readonly string[] Labels = { "2 Wide", "Single File", "3 Wide", "4 Wide", "2000s" }, Keys = { "2wide", "single", "3wide", "4wide", "2000s" };
+		internal const int OLD = 4;      // two wide at the start, restarts as NASCAR had them until June 2009 (SegmentRace.Old). 2026-12-29, tester
+		private static readonly int[] Wide = { 2, 1, 3, 4, 2 };
 		private const int PLACES = 64, RVA_PLACE = 0x4f8d0, RVA_SLOT = 0x4fac1, RVA_TRACK = 0xa3aa8, RVA_LINE = 0xa4420, RVA_VALID = 0xa4440, RVA_TIME = 0x85cb8, RVA_RC = 0xa43e0, STATE = 0x1d80;
 		private const float EDGE = 1.6f, LEAST = 3f, MOST = 3.6f, CAR = 5.2009f, GAP = 2.9055f, BACK = 2.6005f;      // middle of a car to the edge / between two cars side by side, at least and at most / the game's own row
 		private const string PLACE_OLD = "f30f1005504b0500448bc2f30f1015414b05000f57dbf30f5cc38bc29941f6d02bc2d1f8f30f5905244b0500f30f5cd04180e0017508f30f101d2e4b0500f30f100d1e4b0500660f6ec0f30f580d164b05000f5bc0f30f59c8f30f5cd1f30f58d34584c07415f30f1005ee4a0500488bc1f30f1101f30f115104c3f30f1005dd4a0500488bc1f30f1101f30f115104c3";
@@ -52,12 +53,13 @@ namespace H5PitRoad
 				Watch(b);
 				if (s_wait-- > 0) return;
 				s_wait = 30;
-				bool want = s_set != 0 && !MGIOptionsHub.IsMultiplayer();
+				bool choose = Chooses(); if (choose != s_choose) { s_choose = choose; s_track = IntPtr.Zero; }
+				bool want = (s_set != 0 || choose) && !MGIOptionsHub.IsMultiplayer();
 				if (!want) { if (s_known == b && Patched(b)) { Write(b, RVA_PLACE, PLACE_OLD); Write(b, RVA_SLOT, SLOT_OLD); s_track = IntPtr.Zero; Say("the game's own two rows again"); } return; }
 				IntPtr track = Marshal.ReadIntPtr(b, RVA_TRACK);
 				if (track == IntPtr.Zero) { s_track = IntPtr.Zero; return; }
 				if (track == s_track && Patched(b)) return;
-				if (!Fill(b, track)) { s_track = track; if (Patched(b)) { Write(b, RVA_PLACE, PLACE_OLD); Write(b, RVA_SLOT, SLOT_OLD); } return; }
+				s_row = 0f; if (!Fill(b, track)) { s_row = 0f; s_track = track; if (Patched(b)) { Write(b, RVA_PLACE, PLACE_OLD); Write(b, RVA_SLOT, SLOT_OLD); } return; }
 				if (!Patched(b))
 				{
 					if (!Same(b, RVA_PLACE, PLACE_OLD) || !Same(b, RVA_SLOT, SLOT_OLD)) { s_off = true; Say("this physimpl.dll is not the one this part knows: off"); return; }
@@ -80,7 +82,7 @@ namespace H5PitRoad
 				if (r > 5f && r < 40f) row = r; if (s >= 0f && s < 20f) back = s;
 			}
 			float half = Narrowest(track, len, Math.Min(len, 400f)), room = half - EDGE;
-			int n = Wide[s_set]; float mid = 0.5f * (a + z), apart = Math.Abs(z - a), step = Math.Min(MOST, Math.Max(LEAST, apart)); string note = "";
+			int n = s_choose ? 2 : Wide[s_set]; float mid = 0.5f * (a + z), apart = Math.Abs(z - a), step = s_choose ? apart : Math.Min(MOST, Math.Max(LEAST, apart)); string note = "";
 			if (n > 2)
 			{
 				if (half <= 0f) { Tell("the width of this track is not known: the game's own two rows"); return false; }
@@ -91,6 +93,7 @@ namespace H5PitRoad
 				mid = Math.Max(span - room, Math.Min(room - span, mid));
 			}
 			if (n == 1) row = Math.Max(6.2f, Math.Min(row, 0.6f * len / 43f));                      // a long line on a short track: closer together
+			s_row = row; s_back = back; s_a = a; s_z = z; s_len = len;
 			float sign = z >= a ? 1f : -1f; string list = "";
 			if (s_table == IntPtr.Zero) s_table = Marshal.AllocHGlobal(PLACES * 8);
 			for (int p = 0; p < PLACES; p++)
@@ -101,6 +104,27 @@ namespace H5PitRoad
 			}
 			Tell((n == 1 ? "single file" : n + " wide") + note + ": " + list + " m from the middle, a row every " + row.ToString("0.0") + " m (the game: " + a.ToString("0.0") + " / " + z.ToString("0.0") + "; half width " + half.ToString("0.0") + " m, lap " + len.ToString("0") + " m)");
 			return true;
+		}
+
+		// the choose rule (SegmentRace): two rows, the first n places as the drivers chose; lane 0 is the game's own first one
+		private static bool s_choose; private static float s_row, s_back, s_a, s_z, s_len;
+		private static bool Chooses() { H5AllTracks.SpecialEvents.Format f = ChooseCone.Rules(); return f != null && (f.choose || f.old); }
+		// the lane on the left of the cars (the inside of an oval); right = +1 when the engine's metres beside the middle count to the right
+		internal static int Left(int right) { return right * (s_z - s_a) > 0f ? 0 : 1; }
+		internal static bool Ready { get { return s_choose && !s_off && s_errors <= 3 && s_known != IntPtr.Zero && s_track != IntPtr.Zero && s_row > 0f && Patched(s_known); } }
+		internal static void Plain() { s_track = IntPtr.Zero; s_wait = 0; }      // the green is out: the usual places again
+		internal static void Lanes(int n, int[] col, int[] row)
+		{
+			if (!s_choose || s_off || s_table == IntPtr.Zero || !(s_row > 0f)) return;
+			for (int p = 0; p < n && p < PLACES; p++) { Put(s_table, p * 8, col[p] == 0 ? s_a : s_z); Put(s_table, p * 8 + 4, row[p] * s_row + (col[p] == 0 ? 0f : s_back)); }
+		}
+
+		// 2000s: col 0 = the outside, the leader in front; left = the game's row on the left of the cars. A long line on a short track moves closer together, as Single File
+		internal static void Old(int n, int[] col, int[] row, int left)
+		{
+			if (!s_choose || s_off || s_table == IntPtr.Zero || !(s_row > 0f)) return;
+			float inside = left == 0 ? s_a : s_z, outside = left == 0 ? s_z : s_a, step = Math.Max(6.2f, Math.Min(s_row, 0.6f * s_len / 43f));
+			for (int p = 0; p < n && p < PLACES; p++) { Put(s_table, p * 8, col[p] == 0 ? outside : inside); Put(s_table, p * 8 + 4, row[p] * step + (col[p] == 0 ? 0f : s_back)); }
 		}
 
 		// half the width of the track where it is narrowest, from `reach` metres before the line to a little after it; 0 = not known
@@ -134,6 +158,7 @@ namespace H5PitRoad
 			Say("green, metres from the middle: " + string.Join(", ", Array.FindAll(at, x => x != null)));
 		}
 
+		internal static void Forget() { s_known = s_track = IntPtr.Zero; s_wait = 0; }
 		private static bool Patched(IntPtr b) { return s_table != IntPtr.Zero && Same(b, RVA_PLACE, PLACE_NEW) && Same(b, RVA_SLOT, SLOT_NEW); }
 		private static string Hex(string code) { return code.Replace("TTTTTTTT", BitConverter.ToString(BitConverter.GetBytes(s_table.ToInt64())).Replace("-", "").ToLowerInvariant()); }
 		private static bool Same(IntPtr b, int rva, string code) { return TireFailures.Is(b, rva, Hex(code)); }

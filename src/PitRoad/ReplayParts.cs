@@ -84,7 +84,7 @@ namespace H5PitRoad
 
 		private static bool ChooseFinish()
 		{
-			s_in.Clear(); s_parts.Clear(); s_part = 0; s_tire = false; s_car = s_winner; s_other = -1; s_still = float.MaxValue; s_fin = true;
+			s_in.Clear(); s_parts.Clear(); s_part = 0; s_tire = false; s_car = s_winner; s_other = -1; s_still = float.MaxValue; s_fin = true; s_only = false;
 			float first = Math.Max(0, s_n - CAP) / (float)HZ + 0.6f, last = (s_n - 1) / (float)HZ; s_hitAt = s_finish / (float)HZ;
 			if (s_car < 0 || s_car >= s_cars || s_hitAt < first + 1f || s_hitAt > last) { Entrypoint.Log("finish replay: nothing recorded"); return false; }
 			s_from = Math.Max(first, s_hitAt - BEFORE); s_to = Math.Min(last, s_hitAt + 3f); if (s_to - s_from < 2f) return false;
@@ -229,7 +229,7 @@ namespace H5PitRoad
 			}
 			return best;
 		}
-		// the last clip: along on the roof of the one that is thrown about the most, in the five seconds when it happens to him; the car the replay is about only when he does nearly twice as much
+		// the last clip: along with the one (OnBoard.cs: in the car, over the hood, looking back) that is thrown about the most, in the five seconds when it happens to him; the car the replay is about only when he does nearly twice as much
 		private static void OnBoard(float first, float last)
 		{
 			if (s_fin) return; int who = -1; float top = 0.2f, most = 0f, a = 0f, b = 0f;
@@ -247,8 +247,8 @@ namespace H5PitRoad
 				float by; while ((by = Math.Min(0.5f, LONG - (b - a))) > 0.01f && b + by <= last && !Moved(who, b1, b + by)) b += by;
 				while ((by = Math.Min(0.5f, LONG - (b - a))) > 0.01f && a - by >= first && !Moved(who, a - by, a1)) a -= by;
 			}
-			s_shots.Add(new Shot { from = a, to = b, speed = 1f, who = who, board = true, looked = true });
-			Entrypoint.Log("caution replay: last clip on board car " + who + " " + RivalTags.NameOf(who) + " (moves the most of " + s_in.Count + ", " + most.ToString("0.0") + "), " + (b - a).ToString("0.0") + " s");
+			s_shots.Add(new Shot { from = a, to = b, speed = 1f, who = who, board = true, looked = true, view = ViewFor(who, a, b) });
+			Entrypoint.Log("caution replay: last clip on board (" + s_views[s_shots[s_shots.Count - 1].view] + ") car " + who + " " + RivalTags.NameOf(who) + " (moves the most of " + s_in.Count + ", " + most.ToString("0.0") + "), " + (b - a).ToString("0.0") + " s");
 		}
 
 		// the box at the left: number and name of each, eight at a time; more than that and the list runs up and down (tester)

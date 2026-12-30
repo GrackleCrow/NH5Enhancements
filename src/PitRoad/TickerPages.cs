@@ -18,7 +18,7 @@ namespace H5PitRoad
 		private sealed class Slot { public Side now, old; }
 		private static Sprite[] s_pages;
 		private Slot[] slots; private Side[] leaders, top; private int page, per, from; private float span, pageT, flipT = -1f, topT, topK; private RectTransform caption; private CanvasGroup captionSeen, labelSeen; private RectTransform label; private Word captionText, trackText;
-		private string shrunk; private bool Paged { get { return style >= FOX16; } }
+		private string shrunk; private bool Paged { get { return style == FOX16 || style == NBC15; } }
 
 		private static void PageArt()
 		{

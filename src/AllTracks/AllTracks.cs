@@ -51,6 +51,7 @@ namespace H5AllTracks
 			h.Patch(idx, new HarmonyMethod(typeof(AllTracks), "BeforeSelectedIdx"));
 			h.Patch(awake, null, new HarmonyMethod(typeof(AllTracks), "AfterAwake") { priority = Priority.Last });
 			h.Patch(on, new HarmonyMethod(typeof(AllTracks), "ScreenIn"), null, null, new HarmonyMethod(typeof(AllTracks), "ScreenOut"));
+			h.Patch(build, null, new HarmonyMethod(typeof(AllTracks), "BeforeFilters") { priority = Priority.First });
 			h.Patch(build, null, new HarmonyMethod(typeof(AllTracks), "AfterBuild") { priority = Priority.Last });   // after the loader hides ARCA's races
 			Entrypoint.Log("hooked the single race track list");
 			try
@@ -207,6 +208,7 @@ namespace H5AllTracks
 				object res = s_resList.GetValue(s.store);
 				IDictionary<EventId, IEventInfo> dict = res == null ? null : s_dict.GetValue(res) as IDictionary<EventId, IEventInfo>;
 				if (dict == null) continue;
+				if (s.league == LeagueType.CUP) SpecialEvents.Add(s.prefix, s.list, dict);
 				// known ones first: they must not wait until the league they come from is loaded again
 				foreach (KeyValuePair<string, Copy> k in s_copies) if (k.Key.StartsWith(s.prefix + "_", StringComparison.Ordinal) && Alive(k.Value)) dict[((IIdResourceType<EventId>)k.Value.ev).id] = k.Value.ev;
 				int made = 0, n = 0;
@@ -244,14 +246,14 @@ namespace H5AllTracks
 
 		private static EventInfo First(Dictionary<LeagueType, EventInfo> d) { foreach (EventInfo e in d.Values) return e; return null; }
 
-		private static void Set(object o, string name, object v)
+		internal static void Set(object o, string name, object v)
 		{
 			FieldInfo f = AccessTools.Field(o.GetType(), name);
 			if (f == null) throw new MissingFieldException(o.GetType().Name, name);
 			f.SetValue(o, v);
 		}
 
-		private static EventInfo Make(EventInfo src, string id, LeagueType league)
+		internal static EventInfo Make(EventInfo src, string id, LeagueType league)
 		{
 			EventInfo ev = UnityEngine.Object.Instantiate(src);
 			ev.name = id;
@@ -272,8 +274,12 @@ namespace H5AllTracks
 			return ev;
 		}
 
+		private static List<TrackSelectionInfo> s_full;
+		private static void BeforeFilters(List<TrackSelectionInfo> __result) { s_full = (s_screen == 0 && s_builder == 0) || __result == null ? null : new List<TrackSelectionInfo>(__result); }
+
 		private static void AfterBuild(IEventList el, List<TrackSelectionInfo> __result)
 		{
+			List<TrackSelectionInfo> full = s_full; s_full = null;
 			if ((s_screen == 0 && s_builder == 0) || __result == null || el == null) return;
 			try
 			{
@@ -282,10 +288,12 @@ namespace H5AllTracks
 				foreach (Store s in stores) if (ReferenceEquals(s.list, el)) cur = s;
 				if (cur == null) return;   // a multiplayer event set, not a league's list
 				Sync(stores);
+				// not in championships: their small fields would leave most drivers without points
+				if (cur.league == LeagueType.CUP && s_builder == 0) SpecialEvents.Show(cur.prefix, cur.list, __result);
 				bool y2022 = N22Leagues.RealFuture();
 				HashSet<string> shown = new HashSet<string>();
 				foreach (TrackSelectionInfo i in __result) if (i.trackInfo != null) shown.Add(i.trackInfo.resourceId);
-				int added = 0;
+				int late = LateModelTracks.PutBack(full, __result, shown), added = late;
 				foreach (KeyValuePair<string, Copy> c in s_copies)
 				{
 					if (!c.Key.StartsWith(cur.prefix + "_", StringComparison.Ordinal) || !Alive(c.Value) || shown.Contains(c.Value.track)) continue;
@@ -299,7 +307,7 @@ namespace H5AllTracks
 				}
 				if (added == 0) return;
 				__result.Sort((a, b) => string.Compare(a.trackInfo.fullName, b.trackInfo.fullName));
-				string msg = (s_builder > 0 ? "championship builder, " : "track screen, ") + cur.league + (y2022 ? " 2022" : "") + ": " + added + " tracks added, " + __result.Count + " in all";
+				string msg = (s_builder > 0 ? "championship builder, " : "track screen, ") + cur.league + (y2022 ? " 2022" : "") + ": " + added + " tracks added" + (late > 0 ? " (" + late + " of the Late Model mod)" : "") + ", " + __result.Count + " in all";
 				if (s_logged.Add(msg)) Entrypoint.Log(msg);
 			}
 			catch (Exception ex) { Error("track screen", ex); }

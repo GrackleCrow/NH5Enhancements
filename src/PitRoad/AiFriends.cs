@@ -14,7 +14,8 @@ namespace H5PitRoad
 {
 	internal static class AiFriends
 	{
-		private const int HATED = 0xbbc, NONE = 0, PUSH = 1, YIELD = 2, ROOM = 3, CARE = 4;
+		private static int HATED { get { return Eng.Hated; } }
+		private const int NONE = 0, PUSH = 1, YIELD = 2, ROOM = 3, CARE = 4;
 		private const float FROM = 0.1f, STEP = 1f / 60f, LENGTH = 5.2f, FAST = 45f, CLEAR = 2.8f;
 		private static readonly string[] Names = { "", "pushed you", "moved over for you", "gave you room", "lifted for you" };
 		private sealed class Pal { public IntPtr ai, car, me; public int num, my, mode, old, side, pos; public bool set; public float room, warm, t, touch, moved, v0, top; }
@@ -44,11 +45,11 @@ namespace H5PitRoad
 			if (p.mode == YIELD) s_noYield[num] = s_now + 5f;
 			if ((p.mode == PUSH ? p.touch > 0.3f : p.mode == CARE ? p.t > 0.3f : p.moved > 0.5f) && s_said++ < 100)
 				Entrypoint.Log("AI friends: car " + num + " (+" + (p.warm * p.warm * 100f).ToString("0") + ") " + Names[p.mode] + ": " + p.t.ToString("0.0") + " s"
-					+ (p.mode == PUSH ? ", " + p.touch.ToString("0.0") + " s in contact, you " + (p.v0 * 2.25f).ToString("0") + " -> " + (PitRoad.F(p.me, 0x1420) * 2.25f).ToString("0") + " mph" : p.mode == CARE ? "" : ", " + p.moved.ToString("0.0") + " m")
-					+ (same ? ", " + PitRoad.F(p.ai, 0xee4).ToString("0.0") + " m from the middle of " + PitRoad.F(p.ai, 0xee0).ToString("0.0") + ", P" + p.pos + " -> P" + AiRacing.Position(p.ai) : ""));
+					+ (p.mode == PUSH ? ", " + p.touch.ToString("0.0") + " s in contact, you " + (p.v0 * 2.25f).ToString("0") + " -> " + (PitRoad.F(p.me, Eng.V) * 2.25f).ToString("0") + " mph" : p.mode == CARE ? "" : ", " + p.moved.ToString("0.0") + " m")
+					+ (same ? ", " + PitRoad.F(p.ai, Eng.Beside).ToString("0.0") + " m from the middle of " + PitRoad.F(p.ai, Eng.Half).ToString("0.0") + ", P" + p.pos + " -> P" + AiRacing.Position(p.ai) : ""));
 		}
 
-		private static bool Same(IntPtr b, Pal p) { return b != IntPtr.Zero && Marshal.ReadIntPtr(b, AiMistakes.RVA_AI + p.num * 8) == p.ai && AiMistakes.IsAi(b, p.ai) && Marshal.ReadIntPtr(p.ai, 0xf20) == p.car; }
+		private static bool Same(IntPtr b, Pal p) { return b != IntPtr.Zero && Marshal.ReadIntPtr(b, AiMistakes.RVA_AI + p.num * 8) == p.ai && AiMistakes.IsAi(b, p.ai) && Marshal.ReadIntPtr(p.ai, Eng.Car) == p.car; }
 
 		// the engine does not brake for its "hated car": only while he pushes
 		private static void Hate(Pal p, bool on)
@@ -88,7 +89,7 @@ namespace H5PitRoad
 		{
 			int ais; List<AiRacing.Racer> all = AiRacing.Racers(b, h, out ais);
 			if (ais >= all.Count) { Off(b); return; }                                          // you do not race now
-			int my = all[ais].num, sign = AiAnger.Side(); float mv = PitRoad.F(me, 0x1420), mslip = Math.Abs(AiMistakes.Slip(me));
+			int my = all[ais].num, sign = AiAnger.Side(); float mv = PitRoad.F(me, Eng.V), mslip = Math.Abs(AiMistakes.Slip(me));
 			bool blocked = false;                                                              // a car close ahead of you: nobody pushes you into it
 			for (int j = 0; j < ais; j++) { float a1, l1; if (AiMistakes.Offset(me, all[j].car, out a1, out l1) && a1 > 0f && a1 < LENGTH + 8f && Math.Abs(l1) < 1.8f) blocked = true; }
 			for (int i = 0; i < ais; i++)
@@ -96,10 +97,10 @@ namespace H5PitRoad
 				AiRacing.Racer a = all[i];
 				if (a.num < 0 || a.num >= s_on.Length) continue;
 				Pal p = s_on[a.num];
-				float warm = (float)Math.Sqrt(AiAnger.Friend(a.num)), v = PitRoad.F(a.car, 0x1420), ahead = 0f, lat = 0f;
+				float warm = (float)Math.Sqrt(AiAnger.Friend(a.num)), v = PitRoad.F(a.car, Eng.V), ahead = 0f, lat = 0f;
 				int mode = NONE, side = p == null ? 0 : p.side;
 				if (warm * warm >= FROM && !AiDefend.Active(a.num) && !AiRacing.Busy(a.car) && !AiMistakes.Acting(a.car) && v >= 22f && v < 150f && mv >= 22f && mslip < 0.15f && Math.Abs(AiMistakes.Slip(a.car)) < 0.1f
-					&& AiMistakes.Offset(a.car, me, out ahead, out lat) && Math.Abs(ahead) < 35f && Math.Abs(lat) < 5.5f && Math.Abs(PitRoad.F(a.car, 0xb0) - PitRoad.F(me, 0xb0)) < 2.5f)
+					&& AiMistakes.Offset(a.car, me, out ahead, out lat) && Math.Abs(ahead) < 35f && Math.Abs(lat) < 5.5f && Math.Abs(PitRoad.F(a.car, Eng.Y) - PitRoad.F(me, Eng.Y)) < 2.5f)
 				{
 					float away = Math.Abs(lat), closing = mv - v, room = -ahead - LENGTH; int was = p == null ? NONE : p.mode;
 					if (ahead > LENGTH - 0.4f && away < 1.8f && -closing > 2f && ahead - LENGTH < 1.5f + closing * closing / 8f) mode = CARE;
@@ -138,7 +139,7 @@ namespace H5PitRoad
 		// he is behind you in line on a straight; counted once in 5 s
 		private static bool InLine(AiRacing.Racer a, float ahead, float away, float mv, float v, float closing, float warm)
 		{
-			if (!(ahead > LENGTH - 0.6f && ahead < LENGTH + 6f + 14f * warm && away < 1.7f && mv > FAST && v > FAST && Math.Abs(closing) < 3f && v * Math.Abs(PitRoad.F(a.car, 0xdc)) < 7f)) return false;
+			if (!(ahead > LENGTH - 0.6f && ahead < LENGTH + 6f + 14f * warm && away < 1.7f && mv > FAST && v > FAST && Math.Abs(closing) < 3f && v * Math.Abs(PitRoad.F(a.car, Eng.Spin)) < 7f)) return false;
 			if (s_now - s_lineAt[a.num] > 5f) { s_lines++; s_fresh = true; } else s_fresh = false;
 			s_lineAt[a.num] = s_now;
 			return true;
@@ -149,14 +150,14 @@ namespace H5PitRoad
 		// metres he can move over to that side (1 = where Offset's lat grows): 0 with a car there or coming up there
 		private static float Free(AiRacing.Racer a, List<AiRacing.Racer> all, int side, int sign)
 		{
-			float at = PitRoad.F(a.ai, 0xee4), most = PitRoad.F(a.ai, 0xee0);
+			float at = PitRoad.F(a.ai, Eng.Beside), most = PitRoad.F(a.ai, Eng.Half);
 			if (!(most > 1f && most < 60f) || !(Math.Abs(at) < 80f)) return 0f;
 			float room = most - 0.4f - at * side * sign;
 			foreach (AiRacing.Racer o in all)
 			{
 				float ahead, lat;
 				if (o.car == a.car || o.ai == IntPtr.Zero || !AiMistakes.Offset(a.car, o.car, out ahead, out lat) || !(ahead > -14f && ahead < 16f) || lat * side <= 0f) continue;
-				float slower = PitRoad.F(a.car, 0x1420) - PitRoad.F(o.car, 0x1420);                  // farther away only when they come together
+				float slower = PitRoad.F(a.car, Eng.V) - PitRoad.F(o.car, Eng.V);                  // farther away only when they come together
 				if (ahead > 9f && slower < 0f || ahead < -9f && slower > 0.3f) continue;
 				room = Math.Min(room, Math.Abs(lat) - 2.4f);
 			}
@@ -165,15 +166,15 @@ namespace H5PitRoad
 
 		private static void Act(Pal p)
 		{
-			float ahead, lat, v = PitRoad.F(p.car, 0x1420), mv = PitRoad.F(p.me, 0x1420), g8 = v * Math.Abs(PitRoad.F(p.car, 0xdc));
-			float fx = PitRoad.F(p.car, 0xa0), fz = PitRoad.F(p.car, 0xa8), l = (float)Math.Sqrt(fx * fx + fz * fz);
+			float ahead, lat, v = PitRoad.F(p.car, Eng.V), mv = PitRoad.F(p.me, Eng.V), g8 = v * Math.Abs(PitRoad.F(p.car, Eng.Spin));
+			float fx = PitRoad.F(p.car, Eng.FX), fz = PitRoad.F(p.car, Eng.FZ), l = (float)Math.Sqrt(fx * fx + fz * fz);
 			if (!(l > 0.5f) || !(v >= 22f && v < 150f) || !AiMistakes.Offset(p.car, p.me, out ahead, out lat) || !(Math.Abs(AiMistakes.Slip(p.car)) < 0.1f) || !(Math.Abs(AiMistakes.Slip(p.me)) < 0.2f)) { Hate(p, false); return; }
 			float away = Math.Abs(lat), over = 0f, power = 0f; int side = p.side;
 			if (p.mode == PUSH)
 			{
 				float gap = ahead - LENGTH, closing = v - mv;
 				p.top = Math.Max(p.top - 0.3f * STEP, mv);                                           // you slow down: no push any more
-				bool can = mv > p.top - 0.5f && PitRoad.F(p.ai, 0xbec) > 0.6f && PitRoad.F(p.ai, 0xbe8) < 0.05f && g8 < 7f && v < 110f && closing < 1.8f && closing > -3f && away < 1.7f && mv > FAST - 5f && Math.Abs(AiMistakes.Slip(p.me)) < 0.06f;
+				bool can = mv > p.top - 0.5f && PitRoad.F(p.ai, Eng.Gas) > 0.6f && PitRoad.F(p.ai, Eng.Brake) < 0.05f && g8 < 7f && v < 110f && closing < 1.8f && closing > -3f && away < 1.7f && mv > FAST - 5f && Math.Abs(AiMistakes.Slip(p.me)) < 0.06f;
 				Hate(p, can && gap < 6f && away < 0.8f);
 				if (!can) return;
 				if (gap < 0.3f) { if (away < 0.8f && closing < 0.5f) { power = (0.5f + 0.7f * p.warm) * STEP; if (gap < 0.12f) p.touch += STEP; } }
@@ -202,14 +203,14 @@ namespace H5PitRoad
 			if (p.mode == PUSH && !(power > 0f) || float.IsNaN(power)) power = 0f;
 			if (over == 0f && power == 0f) return;
 			float nx = side * fz / l, nz = -side * fx / l;
-			for (int i = 0; i < 3; i++) AiMistakes.Put(p.car, 0xcc + i * 4, PitRoad.F(p.car, 0xcc + i * 4) + PitRoad.F(p.car, 0xa0 + i * 4) * power + (i == 0 ? nx * over : i == 2 ? nz * over : 0f));
+			for (int i = 0; i < 3; i++) AiMistakes.Put(p.car, Eng.VX + i * 4, PitRoad.F(p.car, Eng.VX + i * 4) + PitRoad.F(p.car, Eng.FX + i * 4) * power + (i == 0 ? nx * over : i == 2 ? nz * over : 0f));
 			Marshal.WriteInt32(p.car, AiMistakes.DIRTY, Marshal.ReadInt32(p.car, AiMistakes.DIRTY) | AiMistakes.DIRTY_VEL);
 		}
 
 		// how fast he moves to that side compared to you, m/s: the corner itself does not count
 		private static float Drift(Pal p, int side, float fx, float fz, float l)
 		{
-			return ((PitRoad.F(p.car, 0xcc) - PitRoad.F(p.me, 0xcc)) * fz - (PitRoad.F(p.car, 0xd4) - PitRoad.F(p.me, 0xd4)) * fx) * side / l;
+			return ((PitRoad.F(p.car, Eng.VX) - PitRoad.F(p.me, Eng.VX)) * fz - (PitRoad.F(p.car, Eng.VZ) - PitRoad.F(p.me, Eng.VZ)) * fx) * side / l;
 		}
 	}
 }
