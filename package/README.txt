@@ -309,6 +309,7 @@ V1.8 - 30 December 2026
   - New: Ticker Sponsor Speed. "About" texts on Options > Display.
   - Driver Ratings editor 1.3: change the names of drivers (see 4).
   - Changed: fewer cautions in the 2020 Cup race on the Bristol dirt.
+  - Fixed: pre-race stories in the Duels and the All-Star Races: a box could show "This is a Title" instead of a story (fixed in the 1.8 download later on 30 December, not raced yet).
   - In the works: FSR 4 support, for graphics cards that can run it. Not in 1.8, no date yet.
   - Not tried in a race yet: the final FSR 3 shaders (changed for older cards), NVIDIA, Intel and older graphics cards, Match Display, renamed drivers, moods going from the Duel into the 500, stages in the 500, a caution
     on the last lap with Racing to the Line, Pace Lap and Smart cautions at other tracks than Bristol Dirt.

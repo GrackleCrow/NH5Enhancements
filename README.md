@@ -39,6 +39,7 @@ Every row this plugin adds has an "About" help text, like the game's own setting
 - **Ticker Sponsor Speed:** 3 to 60 seconds for each sponsor on the tickers.
 - **Help texts on Options > Display** for every row there, also Heat 5's own.
 - **Bristol Dirt:** fewer cautions in the 2020 Cup race. A light rub no longer spins a car, drivers make fewer mistakes there, and one car in trouble isn't enough for a yellow. Offline, always on.
+- **Pre-race stories:** in the Duels and the All-Star Races, story boxes could show "This is a Title" instead of a story. Now all three get one (not raced yet).
 
 Every new setting starts **off**, or as in stock Heat 5. Your settings are kept. The new race settings work offline, and not in Late Model races.
 

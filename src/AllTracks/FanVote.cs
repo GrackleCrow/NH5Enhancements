@@ -67,7 +67,7 @@ namespace H5AllTracks
 			try { if (s_second && s_grid != null && IsRace(__instance)) WriteGrid(); } catch (Exception ex) { Error("grid", ex); }
 			try
 			{
-				if (!IsRace(__instance)) return; if (Duels.Now != Duels.NONE) { FanStory.NoPenalty(); if (s_second) Duels.Story(); return; } if (!SpecialEvents.AllStar()) return;
+				if (!IsRace(__instance)) return; if (Duels.Now != Duels.NONE) { FanStory.NoPenalty(Duels.NoPole); if (s_second) Duels.Story(); return; } if (!SpecialEvents.AllStar()) return;
 				if (s_second || Name == null) FanStory.NoPenalty();
 				if (Name == null) return;
 				CarList l = CarList.GetGlobal(); int car = -1; for (int i = 0; i < l.Count() && car < 0; i++) if (!l[i].IsPaceCar() && Who != null && ReferenceEquals(l[i].persona, Who)) car = i;
@@ -78,6 +78,7 @@ namespace H5AllTracks
 		}
 		private static void AfterMenu(object __instance)
 		{
+			try { if (IsRace(__instance) && (Duels.Now != Duels.NONE || SpecialEvents.AllStar())) FanStory.Fill(s_second); } catch (Exception ex) { Error("story boxes", ex); }
 			try
 			{
 				s_wait = 0; if (s_run == null) Uncover(); if (s_second || s_run != null || !IsRace(__instance)) return; bool duels = Duels.Now == Duels.QUALIFYING; if (!duels && !SpecialEvents.AllStar()) return;

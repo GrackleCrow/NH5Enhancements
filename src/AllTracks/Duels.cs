@@ -147,6 +147,7 @@ namespace H5AllTracks
 		}
 
 		// the race's menu opens: where the player starts and why, in the game's own pre-race stories
+		internal static bool NoPole { get { return Now == DUEL || s_drawn; } }
 		internal static void Story()
 		{
 			if ((Now != DUEL && Now != RACE) || s_on == null) return; if (FanStory.There()) return;

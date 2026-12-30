@@ -24,10 +24,10 @@ namespace H5AllTracks
 		}
 		private sealed class Story : IRaceStoryDefinition
 		{
-			private static readonly Group s_group = new Group(); internal string title, text;
+			private static readonly Group s_group = new Group(); internal string title, text; internal bool quiet;
 			public string GetTitle() { return title; }
 			public int GetChance() { return 0; }
-			public string GetDesc() { if (!Told) { Told = true; Entrypoint.Log("fan vote: story on the screen"); } return text; }
+			public string GetDesc() { if (!Told && !quiet) { Told = true; Entrypoint.Log("fan vote: story on the screen"); } return text; }
 			public RaceStoryEffect GetEffect() { return RaceStoryEffect.NONE; }
 			public float GetParam() { return 0f; }
 			public IRaceStoryCategory GetCategory() { return s_group; }
@@ -45,13 +45,47 @@ namespace H5AllTracks
 		internal static void New() { Told = false; s_pick = FanVote.Pick(3); }
 
 		// "starts at the back" takes the car's qualifying time away: before the field is picked it would throw a car out that nobody hears about, and the grid of the second load is fixed
-		internal static void NoPenalty()
+		// noPole: "claims the fastest qualify time" is wrong in a Duel (the first of Duel 2 was second) and when the places were drawn
+		internal static void NoPenalty(bool noPole = false)
 		{
 			List<RaceStory> stories, active; if (!Lists(out stories, out active)) return;
+			if (noPole && stories.RemoveAll(x => !x.IsActive() && x.GetDef().GetEffect() == RaceStoryEffect.POLE_POSITION) > 0) Entrypoint.Log("duels: the pole winner story left out");
 			int n = stories.RemoveAll(x => !x.IsActive() && x.GetDef().GetEffect() == RaceStoryEffect.START_AT_BACK); if (n > 0) Entrypoint.Log("fan vote: " + n + " story with a start at the back left out");
 		}
 
-		internal static bool There() { List<RaceStory> stories, active; return !Lists(out stories, out active) || active.Exists(x => x.GetDef() is Story); }
+		// The intro always shows three boxes and only writes into those that have a story: the others show car 0 and "This is a Title". Without the starts at the back there are hardly any stories left
+		// (the rest of the game's belongs to the practice), so after the game has given out its own the free boxes get what is known: who starts first, second ... (2026-12-30, tester: a story put in can break the others)
+		internal const int BOXES = 3;
+		// inOrder: the second load starts in the order of the car list, also when nobody has a time
+		internal static void Fill(bool inOrder)
+		{
+			List<RaceStory> stories, active; if (!Lists(out stories, out active)) return;
+			int had = active.Count, cars = CarList.GetGlobal().GetRacingCarCount(); string log = "";
+			for (int place = 1; place <= BOXES + 3 && place <= cars && active.Count < BOXES; place++)
+			{
+				int car = inOrder ? place - 1 : RaceStoryUtil.FindCarByQualifyPos(place); if (car < 0) break;            // no grid known
+				if (!RaceStoryUtil.AnyActiveStoryHasTarget(car)) log += Add(active, car, Words(place, CarList.GetGlobal()[car].IsPlayerCar()));
+			}
+			while (active.Count < BOXES)
+			{
+				int car = RaceStoryUtil.GetRandomFreshNonplayerCar(); if (car < 0) break;
+				log += Add(active, car, Words(0, false));
+			}
+			if (active.Count > had) Entrypoint.Log("pre-race stories: " + had + " there, " + (active.Count - had) + " added:" + log);
+			if (active.Count < BOXES) Entrypoint.Log("pre-race stories: only " + active.Count + " of " + BOXES + " boxes have one");
+		}
+		private static Story Words(int place, bool player)
+		{
+			Story s = new Story { quiet = true };
+			if (place <= 0) { s.title = "One to Watch!"; s.text = "Keep an eye on [NAME] today."; }
+			else if (place == 1) { s.title = "Starting First!"; s.text = player ? "You lead the field to the green." : "[NAME] leads the field to the green."; }
+			else { s.title = place == 2 ? "Front Row!" : "Up Front!"; s.text = (player ? "You start " : "[NAME] starts ") + place + Th(place) + "."; }
+			return s;
+		}
+		private static string Add(List<RaceStory> active, int car, Story s) { RaceStory r = new RaceStory(s); s_car.SetValue(r, car); active.Add(r); return " car " + car + " " + s.title; }
+
+		private static bool Ours(RaceStory x) { Story s = x.GetDef() as Story; return s != null && !s.quiet; }
+		internal static bool There() { List<RaceStory> stories, active; return !Lists(out stories, out active) || active.Exists(x => Ours(x)); }
 		// any other words for one car (Duels.cs), in front of what is there
 		internal static void Tell(int car, string title, string text)
 		{
@@ -62,7 +96,7 @@ namespace H5AllTracks
 		internal static void Put(int car, bool player, bool qualified, int place)
 		{
 			List<RaceStory> stories, active; if (car < 0 || !Lists(out stories, out active)) { Entrypoint.Log("fan vote: no story (car " + car + ")"); return; }
-			if (active.Exists(x => x.GetDef() is Story)) return;                                  // the menu once more
+			if (active.Exists(x => Ours(x))) return;                                  // the menu once more
 			string from = place > 0 ? " " + place + Th(place) : "";
 			Story s = new Story();
 			if (player) { s.title = "You won the Fan Vote!"; s.text = from == "" ? "The fans want you in this race." : "The fans want you in this race. You start" + from + "."; }
