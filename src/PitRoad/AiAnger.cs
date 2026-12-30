@@ -143,6 +143,7 @@ namespace H5PitRoad
 				{
 					// the name as in the Driver Ratings editor, which shows the same automatic temper
 					name = e == null ? null : e.persona != null && !string.IsNullOrEmpty((e.persona.driverName ?? "").Trim()) ? e.persona.driverName : e.driver_name;
+					if (e != null && !e.IsPlayerCar() && e.passport.persona_id != null) name = H5DriverRatings.DriverNames.Real(e.passport.persona_id.ToString(), name);      // renamed: he stays who he is
 					name = string.IsNullOrEmpty(name) || name.Trim() == "" ? null : name.Trim().ToLowerInvariant();
 					if (e != null && e.passport.persona_id != null) set = H5DriverRatings.DriverRatings.Temper(e.passport.persona_id.ToString());      // set in the editor
 				}
@@ -310,6 +311,7 @@ namespace H5PitRoad
 		{
 			if (who < 0 || with < 0 || who == with || (s_mood == FAN && with == s_you)) return;
 			if (s_now < s_own[who] && s_ownWith[who] == with && why != "stuck behind you") return;      // his own slide
+			if (ClayCup.On && why != "spun him" && why != "put him into the wall") x *= ClayCup.RUB;      // rubbing is racing there
 			x *= Ties.Anger(who, with);                                                         // a teammate lets more go
 			float old = s_anger[who, with], now = Math.Min(3f, old + x), can = Can(who);
 			s_anger[who, with] = now;
@@ -722,8 +724,36 @@ namespace H5PitRoad
 			}
 			catch (Exception ex) { Say("career relationships not read: " + ex.Message); }
 			try { Mood(); } catch (Exception ex) { s_mood = NEUTRAL; Say("quick race mood not set: " + ex.Message); }
+			try { Bring(H5AllTracks.Duels.Moods); } catch (Exception ex) { Say("moods of the Duel not brought: " + ex.Message); }
 			if (did != null) Say(did + "; " + kept + " drivers bring their opinion of you from the last race; everybody begins with the number of their level, teammates and the same make a little higher");
 			if (n > 0) Say("career: " + n + " drivers are your friend or rival in the game's own book");
+		}
+
+		// The Daytona Duels (2026-12-30, tester): what happened in the Duel still counts in the 500. By driver, because the car numbers are others there; as a part of what he can take.
+		// Take: when the Duel is over. Bring: when the 500 begins, or begins again; who was in the other Duel begins like in any race. With time he goes back half of the way
+		internal sealed class Moods { public readonly Dictionary<string, float> you = new Dictionary<string, float>(); public readonly Dictionary<string, float> others = new Dictionary<string, float>(); }
+		internal static Moods Take()
+		{
+			CarList l = CarList.GetGlobal(); if (!s_seeded || s_you < 0 || l == null) return null;
+			Moods m = new Moods(); string list = "";
+			for (int i = 0; i < N && i < l.Count(); i++)
+			{
+				if (i == s_you || s_id[i] == null || l[i] == null || !(s_temper[i] > 0f)) continue;
+				m.you[s_id[i]] = s_anger[i, s_you] / Can(i); float p = Points(i, s_anger[i, s_you]); if (Math.Abs(p) >= 5f) list += (list == "" ? "" : ", ") + l[i].driver_name + " " + p.ToString("+0;-0");
+				for (int j = 0; j < N; j++) if (j != i && j != s_you && s_id[j] != null && s_anger[i, j] > 0.05f * Can(i)) m.others[s_id[i] + "\t" + s_id[j]] = s_anger[i, j] / Can(i);
+			}
+			Say("for the 500, what they think of you: " + (list == "" ? "nothing special" : list) + "; " + m.others.Count + " grudges among the others"); return m;
+		}
+		private static void Bring(Moods m)
+		{
+			if (m == null || s_you < 0) return; int n = 0, pairs = 0; float a;
+			for (int i = 0; i < N; i++)
+			{
+				if (i == s_you || s_id[i] == null || !(s_temper[i] > 0f)) continue;
+				if (m.you.TryGetValue(s_id[i], out a)) { float now = a * Can(i); s_rest[i] += 0.5f * (Math.Max(-Can(i), Math.Min(Can(i), now)) - s_rest[i]); s_anger[i, s_you] = now; s_from[i] = s_low[i] = Points(i, now); n++; }
+				for (int j = 0; j < N; j++) if (j != i && j != s_you && s_id[j] != null && m.others.TryGetValue(s_id[i] + "\t" + s_id[j], out a)) { s_anger[i, j] = a * Can(i); pairs++; }
+			}
+			Pin(); Say("from the Duel: " + n + " drivers keep their opinion of you, " + pairs + " grudges among the others");
 		}
 		private static readonly string[] s_id = new string[N];                          // the game's name for the driver in this car
 

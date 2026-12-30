@@ -125,18 +125,19 @@ namespace H5PitRoad
 				{
 					int mph = 0; bool red = false, restart = false;
 					if (gm != null) PitRoad.LimitFor(gm.GetFocusCar((int)f_viewport.GetValue(it.owner)), out mph, out red, out restart);
+					bool back = gm != null && mph <= 0 && RaceBack.Holding; if (back) mph = 1;
 					if (mph > 0) s_visible = true;
 					if (it.card != null && it.card.Alive)
 					{
 						if (note && mph <= 0) { s_visible = true; it.card.Show(s_noticeId, s_noticeCar, Time.time - s_noticeStart, left); }
 						else it.card.Hide();
 					}
-					int sign = restart ? -mph : mph;
+					int sign = back ? -9999 : restart ? (PaceLap.Rolling ? -1000 - mph : -mph) : mph;
 					if (sign != it.shown)
 					{
 						it.shown = sign;
 						if (restart && !s_told) { s_told = true; Entrypoint.Log("restart sign on: " + mph + " mph"); }
-						if (mph > 0) it.text.text = restart ? "RESTART " + mph + " MPH" : mph >= 200 ? "NO PIT LIMIT" : "PIT LIMIT " + mph + " MPH";
+						if (mph > 0) it.text.text = back ? "<color=#FFD200>CAUTION\nRACE TO THE LINE</color>" : restart ? (PaceLap.Rolling ? "PACE LAP " : "RESTART ") + mph + " MPH" : mph >= 200 ? "NO PIT LIMIT" : "PIT LIMIT " + mph + " MPH";
 						it.text.gameObject.SetActive(mph > 0);
 					}
 					// the game's "NASCAR Overtime" sign is in that place before a restart in overtime (tester's screenshot 2026-12-27): beside it then

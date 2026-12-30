@@ -140,6 +140,7 @@ namespace H5PitRoad
 				if (dirty != IntPtr.Zero) Yellow(b, dirty); else s_debrisCar = -1;
 			}
 			if (s_pause > 0f) s_pause -= 1f;
+			if (s_again > 0f && RaceBack.Holding) s_again = 8f;      // it was called, they are racing to the line
 			if (s_again > 0f && (s_again -= 1f) <= 0f)      // asked 8 s ago and still green (test63: the second request of a race, from your car): once more, through another car
 			{
 				int whose = s_againFor;
@@ -238,7 +239,7 @@ namespace H5PitRoad
 		private static void Debris(IntPtr b, int num, float mph)
 		{
 			int flags = Marshal.ReadInt32(b, Eng.Flags);
-			float chance = (flags == F_STRICT ? 0.5f : flags == F_ALL ? 0.35f : 0f) * (mph < 80f ? 0.5f : 1f);
+			float chance = (flags == F_STRICT ? 0.5f : flags == F_ALL ? 0.35f : 0f) * (mph < 80f ? 0.5f : 1f) * (ClayCup.On ? ClayCup.DEBRIS : 1f);
 			bool yes = s_debrisCar < 0 && !LastLap.NoCaution && s_rnd.NextDouble() < chance;
 			if (yes) { s_debrisCar = num; s_debris = 6f * (float)s_rnd.NextDouble(); }
 			Say((yes ? "debris on the track: caution in about " + (s_debris + 5f).ToString("0") + " s" : "no debris caution") + " (chance " + (chance * 100f).ToString("0") + "%, flags " + flags + ")");
