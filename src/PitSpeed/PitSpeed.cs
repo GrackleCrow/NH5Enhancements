@@ -210,11 +210,6 @@ namespace H5PitSpeed
 					H5Horsepower.DrivingRow.Needs("Caution Driving", () => H5Horsepower.DrivingRow.AnyYellow);      // the game's own Flags setting: no yellows, nothing to drive under, no restart
 					H5Horsepower.DrivingRow.Needs("Restart Driving", () => H5Horsepower.DrivingRow.AnyYellow);
 					H5Horsepower.DrivingRow.Needs("Last Lap Cautions", () => H5Horsepower.DrivingRow.Yellows);
-					H5Horsepower.DrivingRow.Install(h, "   Caution Calls", "Caution Calls", H5PitRoad.SmartCaution.Labels, () => H5PitRoad.SmartCaution.Setting, v => H5PitRoad.SmartCaution.Set(v));
-					H5Horsepower.DrivingRow.Needs("Caution Calls", () => H5Horsepower.DrivingRow.Yellows);
-					H5Horsepower.DrivingRow.Install(h, "   Racing to the Line", "Racing to the Line", H5PitRoad.RaceBack.Labels, () => H5PitRoad.RaceBack.Setting, v => H5PitRoad.RaceBack.Set(v));
-					H5Horsepower.DrivingRow.Needs("Racing to the Line", () => H5Horsepower.DrivingRow.Yellows);
-					H5Horsepower.DrivingRow.Install(h, "   Pace Lap", "Pace Lap", H5PitRoad.PaceLap.Labels, () => H5PitRoad.PaceLap.Setting, v => H5PitRoad.PaceLap.Set(v));
 					H5Horsepower.DrivingRow.Needs("Replay Length", () => H5PitRoad.CautionReplay.ShowsWrecks);
 					H5Horsepower.DrivingRow.Install(h, "   Last Lap Cautions", "Last Lap Cautions", H5PitRoad.LastLap.Labels, () => H5PitRoad.LastLap.Setting, v => H5PitRoad.LastLap.Set(v));
 					H5Horsepower.DrivingRow.Install(h, "   Stage Cautions", "Stage Cautions", H5PitRoad.StageCaution.Labels, () => H5PitRoad.StageCaution.Setting, v => H5PitRoad.StageCaution.Set(v));

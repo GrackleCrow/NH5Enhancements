@@ -32,8 +32,6 @@ namespace H5AllTracks
 				who = "Jamie McMurray|Brad Keselowski|Kevin Harvick|Kasey Kahne|Denny Hamlin|Tony Stewart|Kyle Busch|Carl Edwards|Matt Kenseth|Joey Logano|Jeff Gordon|Ryan Newman|Kurt Busch|Aric Almirola|AJ Allmendinger|Jimmie Johnson|Dale Earnhardt|Greg Biffle|Clint Bowyer|Danica Patrick".Split('|') },
 			// 55 + 35 + 35 + 15 laps
 			new Special { key = "all_star_2020", name = "2020 All-Star Race", track = "Bristol", from = "Bristol-Event2", night = true, schemes = true, laps = 140, ends = new[] { 55, 90, 125 }, cars = 20, rules = new Format { name = "2020 All-Star Race", green = true, choose = true }, who = (Y2020 + "|Cole Custer|Matt Kenseth|Justin Haley|Matt DiBenedetto").Split('|') },
-			// qualifying, one of the two Duels, the 500 (Duels.cs)
-			new Special { key = Duels.KEY, name = "Daytona Duels + 500", track = "Daytona", from = "Daytona500", laps = 200, ends = new[] { 65, 130 }, cars = 64, who = new string[0] },
 		};
 		private static readonly Dictionary<string, EventInfo> s_made = new Dictionary<string, EventInfo>();      // by race id
 		private static int s_errors; private static string s_said, s_staged;
@@ -65,7 +63,7 @@ namespace H5AllTracks
 							if (fit > best) { best = fit; src = e; }
 						}
 						if (src == null) continue;      // this season does not go there
-						s_made[id] = ev = Make(s, src, id); if (s.key == Duels.KEY) Duels.Made(ev, src, list, Logo(s.key));
+						s_made[id] = ev = Make(s, src, id);
 						Entrypoint.Log("special events: " + s.name + " from " + AllTracks.Id(src) + ", " + s.laps + " laps");
 					}
 					dict[((IIdResourceType<EventId>)ev).id] = ev;
@@ -140,12 +138,12 @@ namespace H5AllTracks
 			try
 			{
 				Special s = Of(e); if (s == null) return true;
-				PhysType.StageConfiguration c = PhysType.StageConfiguration.CreateEmpty(); int[] ends = s.key == Duels.KEY && Duels.Now == Duels.DUEL ? new int[0] : s.ends; int n = 0, before = 1; string laps = "";
+				PhysType.StageConfiguration c = PhysType.StageConfiguration.CreateEmpty(); int n = 0, before = 1; string laps = "";
 				int even = 0;                                              // 2015: the first four segments are equally long in a short race too, the last one gets the rest
 				if (s.rules != null && s.rules.average) { even = (int)Math.Floor((float)s.ends[0] * lap_count / s.laps + 0.5f); while (even > 0 && even * s.ends.Length > lap_count - 2) even--; }
-				for (int i = 0; i < ends.Length; i++)
+				for (int i = 0; i < s.ends.Length; i++)
 				{
-					int at = even > 0 ? even * (i + 1) + 1 : (ends[i] + 1) * lap_count / s.laps; if (at <= before || at >= lap_count) continue;
+					int at = even > 0 ? even * (i + 1) + 1 : (s.ends[i] + 1) * lap_count / s.laps; if (at <= before || at >= lap_count) continue;
 					c.end_lap[n++] = before = at; laps += (laps == "" ? "" : ", ") + (at - 1);
 				}
 				c.stage_cnt = n == 0 ? 0 : n + 1; __result = c;
@@ -158,8 +156,7 @@ namespace H5AllTracks
 		{
 			try
 			{
-				if (FanVote.Ours) return; List<CarEntry> l = __0; if (l == null) return; bool mp = MGIOptionsHub.IsMultiplayer(); Special s = Now(); bool allstar = !mp && s != null && s.rules != null, first = FanVote.New(allstar); if (s == null || mp) { Duels.End(); return; }
-				if (s.key == Duels.KEY) { int cars = 0; foreach (CarEntry e in l) if (e != null && !e.IsPaceCar()) cars++; Duels.New(cars); return; } Duels.End();
+				if (FanVote.Ours) return; List<CarEntry> l = __0; if (l == null) return; bool mp = MGIOptionsHub.IsMultiplayer(); Special s = Now(); bool allstar = !mp && s != null && s.rules != null, first = FanVote.New(allstar); if (s == null || mp) return;
 				if (s.schemes) try { l = __0 = AllStarSchemes.Put(l); } catch (Exception ex) { Error("schemes", ex); }
 				if (first) { string all = "special events: " + s.name + ": the whole field qualifies"; if (all != s_said) { s_said = all; Entrypoint.Log(all); } return; }      // FanVote.cs picks after qualifying
 				int racing = 0, real = 0, n = 0; bool[] keep = new bool[l.Count];

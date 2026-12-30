@@ -6,8 +6,6 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
-using MGI.UI.ElementControllers.MachElementControllers;
-using UnityEngine;
 
 namespace H5Horsepower
 {
@@ -35,9 +33,6 @@ namespace H5Horsepower
 			{ "Last Lap Wreck", "On: when cars wreck on the last lap, the replay of the finish goes on with that wreck, with the same clips as under a caution. Off: only the finish." },
 			{ "Crash Limiter", "On: a hit, or being squeezed in a wreck, can no longer throw a car high into the air, tip it over at one blow or spin it like a top. Cars still slide, spin and pile up. Off: as in stock Heat 5. A car that does fly or roll comes down sooner, and only takes off once in a wreck. Your car too. Offline races only." },
 			{ "Stage Cautions", "When a caution comes out close to the end of a stage, the stage ends there. Last 4 Laps: as in stock Heat 5. Last 10 Laps: already when 10 laps or fewer are left in the stage. The next stage then starts early and still ends on its planned lap. The final stage is not changed. In short races a stage may be little longer than 10 laps, so nearly every caution ends it. Offline races only. Needs yellow flags and stages in Heat 5's own settings." },
-			{ "Caution Calls", "When a wreck brings out a caution. Heat 5: as in the stock game, any car in trouble, even if it drives on a moment later. Smart: race control looks first. A car that stands or crawls, or several cars in trouble together, bring the yellow; how long it may stand depends on the track and on where it is: 2 to 5 seconds on the racing line, up to 20 on a road course when it is off the track and out of the way; a car that saves it or gets going again brings none. Debris and cars that cannot move still bring one. Offline races; needs yellow flags in Heat 5's own Flags setting. Not with the Late Models." },
-			{ "Racing to the Line", "On: as NASCAR did until 2003. When a caution is called everybody races back to the start/finish line first; the yellow comes out when the leader gets there, and a lapped car that beats the leader to the line gets its lap back. Off: the field is frozen at once, as in stock Heat 5. Offline races; needs yellow flags in Heat 5's own Flags setting. Not with the Late Models." },
-			{ "Pace Lap", "On: the field rolls at pace speed for much longer before the green flag at the start of a race: most of a lap on big tracks, about half a lap at Bristol, no more than before on the shortest. Skip the intro to see it. Restart Driving also decides who drives your car on it. Off: a few seconds, as in stock Heat 5. Offline races. Not with the Late Models." },
 			{ "Last Lap Cautions", "On: as in stock Heat 5, a caution on the last lap ends the race and everybody finishes where he is. Off: once the leader starts the last lap no caution comes out, whatever happens behind him, and the race is run to the finish line. A caution before that is not changed. Offline races only. Needs yellow flags in Heat 5's own Flags setting." },
 			{ "Caution Driving", "Who drives your car on the track under caution. Automatic: the game drives, as in stock Heat 5. You Drive: you keep the car when the yellow comes out. Your place in the running order is frozen until the restart. Offline, one player only. Needs yellow flags or stages in Heat 5's own settings." },
 			{ "Caution Replay", "On: after you pick your pit option under caution, a replay shows what brought the yellow out and goes on up to the moment you advance to the green flag, then the hit again in slow motion and from on board the car that was thrown about the most, with a list of who was in it. When you pit, your stop is shown after it. At the end of a stage: only if there was a wreck, and your stop. After the race the finish is shown before the results (not with Cautions Only). Your own pictures and short videos for it go into H5TrackLoader\\replay_screens. Press any button to skip it. The race waits while it runs. Offline, one player only." },
@@ -59,29 +54,7 @@ namespace H5Horsepower
 			{ "Lap Counter", "Off: no lap counter, for tickers that show the lap; car condition, lap times and the other pages still open as usual. Heat 5: the game's own lap counter at the top left. Thunder 2004: a card with a light in the color of the flag, your position and the lap. NASCAR 08: a card with a round logo, your position and the lap. NASCAR 26: a panel with the logo of the race, the lap and the laps of the whole race, and below it the lap of the stage or the last 10 laps to go." },
 			{ "Speedometer", "Heat 5: the game's own speedometer. Thunder 2004: a dial with draft meter and fuel. NASCAR 08: a dial with lights for low fuel, heat, engine and tires. NASCAR 09: speed, gear, revs, lap and position in one panel. Heat 2: the glowing dial of Heat Evolution and Heat 2. Heat 3: a blue dial with the speed in a ring that turns red at the limit. NASCAR 21: Ignition's bent rev band with shift lights, oil and water temperature, tires and fuel. NASCAR 26: a panel with revs, gear, speed and a draft sign. NASCAR 09 takes the place of Heat 5's lap and position counters; other counters you picked stay." },
 			{ "Ticker", "The running order as on TV. Most scroll through a bar at the top. NBC 2001, NBC 2015 and FOX 2016 turn pages. FOX 2018, NASCAR 2025 and FOX 2026 are towers at the left: the top 10 stay, the others turn pages below. The CW 2025 shows 25 cars at once at the top. With gaps: TNT 2004 to 2009, NBC, ESPN 2008, the towers and The CW. TNT 2001: speeds. SPEED 2008: green for places gained in the last lap, yellow for lost. In the playoffs of a season the drivers still in are marked as that network did it: yellow at NBC, TNT 2004 and ESPN, white at NASCAR 2025 and FOX 2020, blue at The CW. FOX, SPEED and the later TNT had no playoff races and no mark. The other displays move out of the way. Off: no ticker." },
-			{ "Ticker Sponsor Speed", "How long the ticker shows a sponsor before the next one comes. For your own sponsors, put PNG pictures into H5TrackLoader\\hud_logos in the game folder. Greyed out with tickers that have no sponsor: FOX 2001, FOX 2013, FOX 2016, NASCAR 2025 and The CW 2025." },
 			{ "Grille Debris", "Wrappers, leaves and bits of tire rubber collect on the nose of the cars as they run, and come off at a pit stop. Driving through a wreck adds bits of other cars, more if you hit something. Driving through grass or dirt leaves a coat of soil on the car: grille, nose, low on the sides, behind the wheels and the tail. At Bristol Dirt the clay packs on the lower front. Hard braking leaves grey brake dust and black rubber around the wheels and low on the doors: a lot at Martinsville and on road courses, hardly any on the big ovals. The crew cleans only the intake opening, the rest stays dirty, also after a caution. Tuck in close behind another car to make the loose pieces fall off. Some is about one piece every 5 miles, A Lot about three times as many. Looks only: it does not change how the car runs. Offline only." },
-			// Options > Display: the rows of the game itself and of H5 Core (this page has no texts of its own)
-			{ "Resolution", "The size of the picture the game draws, in pixels. The size of your screen gives the sharpest picture; a smaller one is easier on the graphics chip. With FSR 3 on, keep this at the size of your screen and let FSR 3 save the work." },
-			{ "Fullscreen", "On: the game fills the whole screen. Off: it runs in a window of the size set under Resolution." },
-			{ "VSync", "Makes the game wait for the screen before it shows the next picture, so the picture does not tear. Every VBlank: up to the refresh rate of the screen. Every other VBlank: up to half of it. During a race it is off while a Frame Cap is set." },
-			{ "Screen Number", "Which screen the game opens on if you have more than one." },
-			{ "Screen Adjustment", "Makes the picture smaller if its edges are cut off on a TV." },
-			{ "Quality", "Sets Antialiasing, Bloom, Replay Depth of Field and Shadow Quality together: Low, Medium or High. Pick Custom to set each of them yourself. It does not change FSR 3 or Frame Cap." },
-			{ "Antialiasing", "Smooths jagged edges on cars, fences and lines. FSR 3 does this itself and takes its place in a race. Can be changed when Quality is on Custom." },
-			{ "Bloom", "The glow around bright things such as the sun, lights and reflections. Can be changed when Quality is on Custom." },
-			{ "Replay Depth of Field", "Blurs what is far from the car in replays, as a TV camera does. It does not change the picture while you drive. Can be changed when Quality is on Custom." },
-			{ "Shadow Quality", "How sharp the shadows are and how far away they are drawn. Lower is easier on the PC. Can be changed when Quality is on Custom. Shadows under H5TL Enhancements takes its place when it is on High or Ultra." },
-			{ "Motion Blur", "Smears the picture with speed. Off gives a clearer view of the track." },
-			{ "Sky", "Game Skies: the still sky pictures of Heat 5. Animated: a sky with moving clouds and a sun that matches the light. Animated + Day-Night: the sun also moves during the race, and evening races run into the night. Used from the next session on." },
-			{ "Clouds", "How many clouds the animated sky has. Random picks something different for each session. Needs Sky on Animated." },
-			{ "Cloud Movement", "How fast the clouds move across the animated sky. Needs Sky on Animated." },
-			{ "Cloud Changes", "Lets the clouds get thicker or thinner during a race: not at all, a little or a lot. Needs Sky on Animated." },
-			{ "Sunset", "The colors of the animated sky in the evening. Natural, a warm Golden Hour, a pink and blue Cotton Candy, or a Random one. Needs Sky on Animated." },
-			{ "Shadows", "Game: the shadows as set under Shadow Quality. High and Ultra: sharper shadows around the camera and shadows that reach farther, at the cost of some speed." },
-			{ "Sun Rays", "Rays of light when you look toward the sun. Off, Subtle or Strong." },
-			{ "FSR 3", "AMD FSR 3 draws the race smaller and builds the full picture from several frames, for a higher frame rate. Quality draws 1.5 times smaller, Balanced 1.7, Performance 2, Ultra Performance 3 (for 1440p and 4K screens). Auto changes the size during the race so the Frame Cap is held (60 if there is no cap). For a sharp picture set Resolution to that of your screen. Native AA draws at full size and only smooths edges: better looks, no gain in speed. It replaces the game's anti-aliasing. Not used in split screen. It helps when the graphics chip is the limit; with a full field the processor often is." },
-			{ "Frame Cap", "The most frames a second in a race. A cap you can hold all the time feels smoother than a higher rate that jumps, and saves battery. Match Display uses the refresh rate of your screen, 144 on a 144 Hz screen for example. With FSR 3 on Auto it is also the frame rate that Auto aims for; with Match Display it settles for a lower one if your PC cannot reach the rate of the screen. V-Sync is off while a cap is on. Menus are not capped." },
 			{ "Gearing", "Auto makes the final drive longer as the engine power goes up, so the engine does not hit the rev limiter early. Stock uses the setup's own gearing." },
 			{ "Smooth Power", "Keeps the full extra power for top speed but gives less of the extra torque at low revs, so the rear does not snap around when you get on the throttle off a corner. Off: torque goes up as much as the power. Mild and Strong soften it more." },
 			{ "Short Track Power", "Short tracks only (Bristol, Martinsville, Richmond ...). Higher levels give the engine less of the extra power there, so the rear does not spin out on throttle. At 300%: Full 300%, Mild 228%, Strong 173%, Max 132%. The AI and the gearing follow the same power." },
@@ -115,82 +88,6 @@ namespace H5Horsepower
 			Entrypoint.Log("about texts: " + s_text.Count + " rows, " + s_panels.Count + " pages");
 		}
 
-		// 2026-12-30 tester: Options > Display has no such panel. All option pages are open at the same time, so it gets a copy of the one of Gameplay (or Driving),
-		// in the same place (the lists are equally wide). The page calls nothing when the selection moves: asked on every frame by DrivingRow.RowWatcher.
-		private static Component s_copy; private static string s_last; private static int s_madeAt, s_tries, s_failed; private static float s_shownAt, s_tryAt;
-		private static bool s_told, s_missing;
-
-		internal static void Poll(MachBasicVerticalListController ctrl, Type screen)
-		{
-			if (Time.unscaledTime < s_tryAt) return;
-			try
-			{
-				if (s_copy == null)
-				{
-					s_tryAt = Time.unscaledTime + 1f; s_last = null; s_shownAt = 0f;
-					s_copy = Copy(ctrl.GetComponentInParent(screen)); s_madeAt = Time.frameCount; if (s_copy != null) s_tryAt = 0f;
-					if (s_copy == null && ++s_tries >= 5 && !s_missing) { s_missing = true; Entrypoint.Log("about texts: display: no panel to copy yet"); }
-					return;
-				}
-				if (Time.frameCount <= s_madeAt + 1) return;      // its animator needs a frame
-				if (!s_told && s_shownAt > 0f && Time.unscaledTime > s_shownAt + 1.5f) { s_told = true; Tell(ctrl, ctrl.GetComponentInParent(screen).transform); }
-				string id = ctrl.GetCurrentSelectedID();
-				if (string.IsNullOrEmpty(id) || id == s_last) return;      // empty: another page is in front
-				Component scr = ctrl.GetComponentInParent(screen); Panel p = Any(); if (scr == null || p == null) return;
-				object anim = AccessTools.Field(screen, "m_anim_system").GetValue(scr); if (anim == null) return;
-				string key = id.Trim(), text; bool have = Find(key, out text);
-				p.show.Invoke(s_copy, new object[] { have, have ? "About " + key : "", have ? text : "", anim });
-				s_last = id;
-				if (have && s_shownAt == 0f) s_shownAt = Time.unscaledTime;
-			}
-			catch (Exception ex) { s_tryAt = Time.unscaledTime + 1f; if (s_failed++ < 3) Entrypoint.Log("about texts: display: " + (ex.InnerException ?? ex).Message); }
-		}
-
-		private static bool Find(string key, out string text)
-		{
-			if (!s_text.TryGetValue(key, out text)) return false;
-			string no = key == "FSR 3" ? H5PitRoad.Fsr3.Problem : null; if (no != null) text = "Not available on this PC. " + no;
-			return true;
-		}
-
-		private static Panel Any() { foreach (Panel p in s_panels.Values) return p; return null; }
-
-		private static Component Copy(Component screen)
-		{
-			if (screen == null) return null;
-			foreach (string name in new[] { "Options_MachAdjustSettings", "Options_DrivingSettings" })
-				foreach (KeyValuePair<Type, Panel> kv in s_panels)
-				{
-					if (kv.Key.Name != name) continue;
-					foreach (UnityEngine.Object o in Resources.FindObjectsOfTypeAll(kv.Key))
-					{
-						Component from = kv.Value.help.GetValue(o) as Component;
-						if (from == null || !from.gameObject.scene.isLoaded) continue;
-						GameObject g = UnityEngine.Object.Instantiate(from.gameObject, screen.transform, false);
-						g.name = "HelpText (NH5 Enhancements)"; g.transform.SetAsFirstSibling();      // below the list and the button prompts, as on the other pages
-						Component c = g.GetComponent(from.GetType());
-						TMPro.TMP_Text head = AccessTools.Field(from.GetType(), "m_about_title").GetValue(c) as TMPro.TMP_Text, body = AccessTools.Field(from.GetType(), "m_help_text").GetValue(c) as TMPro.TMP_Text;
-						if (head == null || body == null) { UnityEngine.Object.Destroy(g); continue; }
-						head.text = body.text = "";
-						foreach (Transform t in g.transform) if (!body.transform.IsChildOf(t)) t.gameObject.SetActive(false);      // Gameplay's difficulty ring (m_container is the panel itself)
-						g.SetActive(true);
-						Entrypoint.Log("about texts: display: panel copied from " + name);
-						return c;
-					}
-				}
-			return null;
-		}
-
-		// once: where it stands, for the log
-		private static void Tell(MachBasicVerticalListController ctrl, Transform page)
-		{
-			Vector3[] a = new Vector3[4], b = new Vector3[4];
-			(s_copy.transform as RectTransform).GetWorldCorners(a); (ctrl.transform as RectTransform).GetWorldCorners(b);
-			for (int i = 0; i < 4; i++) { a[i] = page.InverseTransformPoint(a[i]); b[i] = page.InverseTransformPoint(b[i]); }      // in the page's own units: 1920 x 1080 with 0, 0 in the middle
-			float alpha = 1f; foreach (CanvasGroup c in s_copy.GetComponentsInChildren<CanvasGroup>()) alpha = Mathf.Min(alpha, c.alpha);
-			Entrypoint.Log(string.Format("about texts: display: panel x {0:0} to {1:0}, top {2:0}, list x {3:0} to {4:0}, top {5:0}, picture {6} x {7}, opacity {8:0.00}, first text \"{9}\"", a[0].x, a[2].x, a[1].y, b[0].x, b[2].x, b[1].y, Screen.width, Screen.height, alpha, s_last));
-		}
-
 		private static void AfterUpdateHelp(object __instance)
 		{
 			try
@@ -199,7 +96,7 @@ namespace H5Horsepower
 				string id = p.sel.Invoke(__instance, null) as string;
 				if (id == null) return;
 				string key = id.Trim(), text;
-				if (!Find(key, out text)) return;
+				if (!s_text.TryGetValue(key, out text)) return;
 				object panel = p.help.GetValue(__instance);
 				if (panel == null) return;
 				p.show.Invoke(panel, new object[] { true, "About " + key, text, p.anim.GetValue(__instance) });

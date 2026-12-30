@@ -244,7 +244,7 @@ namespace H5PitRoad
 			s_still[num] = v < 2f ? s_still[num] + 1 : 0;
 			if (stage < 2)
 			{
-				if (s_still[num] >= 16 && s_call[num] == 0 && s_still[num] >= SmartCaution.Still(Marshal.ReadIntPtr(ai, Eng.Car), num))                                       // 8 s; the yellow comes 5 s after it is asked for
+				if (s_still[num] >= 16 && s_call[num] == 0)                                       // 8 s; the yellow comes 5 s after it is asked for
 				{
 					s_towed[num] = true; s_call[num] = tick + 1; bool other = tick - s_called < 600, asked = !other && TireFailures.Stranded(s_base, Marshal.ReadIntPtr(ai, Eng.Car));
 					if (asked) s_called = tick;

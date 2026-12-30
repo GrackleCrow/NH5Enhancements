@@ -51,13 +51,6 @@ namespace H5AllTracks
 			int n = stories.RemoveAll(x => !x.IsActive() && x.GetDef().GetEffect() == RaceStoryEffect.START_AT_BACK); if (n > 0) Entrypoint.Log("fan vote: " + n + " story with a start at the back left out");
 		}
 
-		internal static bool There() { List<RaceStory> stories, active; return !Lists(out stories, out active) || active.Exists(x => x.GetDef() is Story); }
-		// any other words for one car (Duels.cs), in front of what is there
-		internal static void Tell(int car, string title, string text)
-		{
-			List<RaceStory> stories, active; if (car < 0 || !Lists(out stories, out active)) return;
-			Front(stories, active, car, new Story { title = title, text = text }); Entrypoint.Log("duels: pre-race story for car " + car + ": " + title + " " + text);
-		}
 		// car: his number in the car list. place: where he starts, 0 = not known
 		internal static void Put(int car, bool player, bool qualified, int place)
 		{
@@ -71,17 +64,12 @@ namespace H5AllTracks
 				s.title = s_pick == 0 ? "Fan Vote Winner!" : s_pick == 1 ? "The fans have spoken!" : "Voted in by the fans!";
 				s.text = !qualified ? "[NAME] takes the last spot in the field." : s_pick == 1 ? "[NAME] missed the cut, but the Fan Vote puts them in the race." : "[NAME] didn't qualify, but gets the last spot." + (from == "" ? "" : " Starts" + from + ".");
 			}
-			int waiting = Front(stories, active, car, s);
-			Entrypoint.Log("fan vote: pre-race story for car " + car + ": " + s.title + " " + s.text.Replace("[NAME]", FanVote.Name) + " (" + waiting + " others to come, " + (active.Count - 1) + " there)");
-		}
-		private static int Front(List<RaceStory> stories, List<RaceStory> active, int car, Story s)
-		{
 			active.RemoveAll(x => ((IRaceStory)x).GetTargetCar() == car); while (active.Count > 2) active.RemoveAt(active.Count - 1);
 			int free = 2 - active.Count, waiting = 0;                                             // three boxes: a story too many would act without being told
 			for (int i = 0; i < stories.Count; i++) if (!stories[i].IsActive() && stories[i].GetDef().GetCategory().GetApplyTime() == RaceStoryApplyTime.BEFORE_RACE && ++waiting > free) stories.RemoveAt(i--);
 			RaceStory r = new RaceStory(s); s_car.SetValue(r, car); active.Insert(0, r);
-			return Math.Min(waiting, free);
+			Entrypoint.Log("fan vote: pre-race story for car " + car + ": " + s.title + " " + s.text.Replace("[NAME]", FanVote.Name) + " (" + Math.Min(waiting, free) + " others to come, " + (active.Count - 1) + " there)");
 		}
-		internal static string Th(int n) { int t = n % 100; return t >= 11 && t <= 13 ? "th" : n % 10 == 1 ? "st" : n % 10 == 2 ? "nd" : n % 10 == 3 ? "rd" : "th"; }
+		private static string Th(int n) { int t = n % 100; return t >= 11 && t <= 13 ? "th" : n % 10 == 1 ? "st" : n % 10 == 2 ? "nd" : n % 10 == 3 ? "rd" : "th"; }
 	}
 }

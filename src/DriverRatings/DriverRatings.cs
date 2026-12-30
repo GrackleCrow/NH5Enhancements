@@ -36,7 +36,6 @@ namespace H5DriverRatings
 			MethodInfo st = AccessTools.Method(typeof(MGIGhostDataProvider), "AdjustSkillTable");
 			if (st != null) h.Patch(st, null, new HarmonyMethod(typeof(DriverRatings), "AfterSkill")); else Entrypoint.Log("AdjustSkillTable not found - Even skill has no effect");
 			Entrypoint.Log("hooked GameObjects.make_league_driver_infos; file " + FilePath());
-			try { DriverNames.Install(h); } catch (Exception ex) { Entrypoint.Log("driver names not hooked: " + ex.Message); }
 		}
 
 		// 2026-12-25 tester. The same rating for everyone does not do that: physimpl (rva 0x2a20) sorts the
@@ -124,7 +123,6 @@ namespace H5DriverRatings
 
 		public static void AfterPersonaList(object __0)
 		{
-			DriverNames.All();
 			try
 			{
 				ILeagueManager lm = InterfaceSingleton<LeagueManager, ILeagueManager>.Instance;
@@ -158,7 +156,7 @@ namespace H5DriverRatings
 							int r = q.aiSkill.GetRank((MGI.TrackData.DriverRankingCategory)cats[c]);
 							sb.Append('|').Append(hi[c] <= lo[c] ? "-" : ((int)Math.Round(100.0 * (hi[c] - r) / (hi[c] - lo[c]))).ToString(CultureInfo.InvariantCulture));
 						}
-						sb.Append('|').Append((DriverNames.Real(q.assetId.ToString(), q.driverName) ?? "").Replace('|', ' ')).Append('|').Append(q.carNumberString).Append('|').Append(lt.ToString().ToLowerInvariant());
+						sb.Append('|').Append((q.driverName ?? "").Replace('|', ' ')).Append('|').Append(q.carNumberString).Append('|').Append(lt.ToString().ToLowerInvariant());
 						outRows[q.assetId.ToString()] = sb.ToString();
 					}
 				}
@@ -213,7 +211,7 @@ namespace H5DriverRatings
 						object pid = pass.GetType().GetField("persona_id").GetValue(pass);
 						ids[i] = pid == null ? null : pid.ToString();
 						object pers = entry.GetType().GetField("persona").GetValue(entry);
-						if (pers != null) { names[i] = DriverNames.Real(ids[i], Convert.ToString(pers.GetType().GetProperty("driverName").GetValue(pers, null))); nums[i] = Convert.ToString(pers.GetType().GetProperty("carNumberString").GetValue(pers, null)); }
+						if (pers != null) { names[i] = Convert.ToString(pers.GetType().GetProperty("driverName").GetValue(pers, null)); nums[i] = Convert.ToString(pers.GetType().GetProperty("carNumberString").GetValue(pers, null)); }
 						object ct = entry.GetType().GetField("car_type").GetValue(entry);
 						player[i] = ct != null && ct.ToString() == "PLAYER_CAR";
 					}

@@ -1,4 +1,3 @@
 build/
 *.dll
 *.exe
-tools/fsr3/build/

@@ -28,7 +28,7 @@ namespace H5AllTracks
 			try { File.WriteAllText(Entrypoint.LogPath(), ""); } catch (Exception) { }
 			try
 			{
-				Entrypoint.Log("All Tracks (NH5 Enhancements 1.8) started; track loader " + (Loader.Asm == null ? "none found" : Loader.Asm.GetName().Name + " " + Loader.Version()));
+				Entrypoint.Log("All Tracks (NH5 Enhancements 1.7) started; track loader " + (Loader.Asm == null ? "none found" : Loader.Asm.GetName().Name + " " + Loader.Version()));
 				if (!ReadSettings()) { Entrypoint.Log("off (on = 0 in all_tracks.txt)"); return; }
 				Harmony h = new Harmony("h5.alltracks");
 				// the race fallbacks first: without them the added races must not be offered
@@ -36,7 +36,6 @@ namespace H5AllTracks
 				AllTracks.Install(h);
 				try { StageSky.Install(h); } catch (Exception ex) { Entrypoint.Log("stage sky not hooked: " + ex); }
 				try { FanVote.Install(h); } catch (Exception ex) { Entrypoint.Log("fan vote not hooked: " + ex); }
-				try { Duels.Install(h); } catch (Exception ex) { Entrypoint.Log("duels not hooked: " + ex); }
 				try { SpecialEvents.Install(h); } catch (Exception ex) { Entrypoint.Log("special events not hooked: " + ex); }
 			}
 			catch (Exception ex) { Entrypoint.Log("start failed: " + ex); }

@@ -92,7 +92,6 @@ namespace H5PitRoad
 			return Marshal.ReadInt32(rc, M.cautions) + s_breaks;
 		}
 
-		internal static bool Racing() { IntPtr b = PitRoad.Engine(); return b != IntPtr.Zero && Marshal.ReadInt32(b, M.raceMode) == RM_RACE; }
 		internal static int Flag(IntPtr rc) { return Marshal.ReadInt32(rc, M.flag); }      // only when Known
 		internal static bool Green(IntPtr b, IntPtr rc) { return rc != IntPtr.Zero && Marshal.ReadIntPtr(rc) == At(b, M.raceControlVt) && Marshal.ReadInt32(rc, M.flag) == FLAG_GREEN; }
 
@@ -119,7 +118,7 @@ namespace H5PitRoad
 		// before every physics step, after the pit road part. b = physimpl.dll (checked), live = an offline race that runs, h = the only player's hybrid driver or 0
 		internal static void Step(IntPtr b, bool live, IntPtr h)
 		{
-			Lined = PaceLap.Rolling = false;
+			Lined = false;
 			if (b == IntPtr.Zero) { Forget(); return; }      // the engine is not loaded (its switch went with it)
 			if (!Ours(b)) return;
 			bool want = false;
@@ -154,15 +153,14 @@ namespace H5PitRoad
 			{
 				if (flag == FLAG_ROLLING) s_after = s_flag == FLAG_STAGE || s_flag == FLAG_CAUTION || Cautions(b, rc) > 0 || Marshal.ReadInt32(info, 0x40) > 0;
 				if (flag == FLAG_ROLLING && !s_after) StartCall.Rolling(); else if (flag == FLAG_GREEN && !s_after) StartCall.Green();      // the start of the race, no restart
-				if (flag == FLAG_GREEN) s_after = PaceLap.Due = false;
+				if (flag == FLAG_GREEN) s_after = false;
 				Say("flag " + Name(s_flag) + " -> " + Name(flag) + (flag == FLAG_ROLLING ? (s_after ? " after a caution" : " (start of the race: left to the game)") + ", green in " + left.ToString("0.0") + " s" + (m == Srx ? ", limit " + (PitRoad.F(b, m.limit) / m.mph).ToString("0") + " / yellow flag speed " + (PitRoad.F(b, YELLOW_SPEED_SRX) / m.mph).ToString("0") + " mph" : "") : "") + ". " + Where(rc, h, info, car));
-				if (m != Srx) Say("order (game's car index):" + RaceBack.Order());
 				s_flag = flag; s_next = tick + 300; s_said = false;
 			}
 
-			bool want = false, pace = PaceLap.Rolling = flag == FLAG_ROLLING && !s_after && PaceLap.Due;      // the pace lap: as before a restart
+			bool want = false;
 			if (flag == FLAG_STAGE || flag == FLAG_CAUTION) want = s_caution == 1;
-			else if (flag == FLAG_ROLLING && (s_after || pace)) want = s_restart == 2 || (s_restart == 1 && left <= LAST_SECONDS && left > -1f);
+			else if (flag == FLAG_ROLLING && s_after) want = s_restart == 2 || (s_restart == 1 && left <= LAST_SECONDS && left > -1f);
 			bool finished = Marshal.ReadByte(info, 0x7c) != 0 || Marshal.ReadByte(info, 0x7d) != 0;
 			// pit road: the pit road part decides (you while it lets you drive, else the game: only the AI does a stop)
 			bool pits = Marshal.ReadByte(h, 0x58) != 0;
@@ -170,7 +168,7 @@ namespace H5PitRoad
 			// 2026-12-27 tester
 			if ((ReplayCard.Blind || CautionReplay.Covered || ChooseCone.Up) && flag != FLAG_GREEN) want = false;
 
-			Lined = flag == FLAG_ROLLING && (s_after || pace) && s_restart != 0 && !finished && !pits && !PitRoad.ForceAi();
+			Lined = flag == FLAG_ROLLING && s_after && s_restart != 0 && !finished && !pits && !PitRoad.ForceAi();
 			if (Lined) { LinedCar = Marshal.ReadInt32(h, 0x40); LinedSpeed = Math.Abs(PitRoad.F(car, m.speed)); }
 
 			if (want != s_on || (want && !s_said))
@@ -179,7 +177,7 @@ namespace H5PitRoad
 					Say((want ? "you drive" : "the game drives") + (flag == FLAG_ROLLING ? ", green in " + left.ToString("0.0") + " s" : "") + (finished ? " (finished)" : pits ? " (pit road)" : "") + ". " + Where(rc, h, info, car));
 				s_said = true;
 			}
-			else if (s_caution + s_restart > 0 && (flag == FLAG_STAGE || flag == FLAG_CAUTION || s_after || pace) && tick >= s_next)            // every 5 s: how it goes
+			else if (s_caution + s_restart > 0 && (flag == FLAG_STAGE || flag == FLAG_CAUTION || s_after) && tick >= s_next)            // every 5 s: how it goes
 			{
 				s_next = tick + 300;
 				Say((want ? "you drive" : "the game drives") + ". " + Where(rc, h, info, car));

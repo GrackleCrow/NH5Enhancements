@@ -1,10 +1,9 @@
-// Heat 5 Driver Ratings 1.3 - change how fast, how short-tempered, and what the name of every driver is in NASCAR Heat 5, per track type (Windows: double-click; Linux: mono Heat5DriverRatings.exe).
+// Heat 5 Driver Ratings 1.2 - change how fast, and how short-tempered, every driver is in NASCAR Heat 5, per track type (Windows: double-click; Linux: mono Heat5DriverRatings.exe).
 // It writes <game>/H5TrackLoader/driverratings.txt, which NH5 Enhancements (H5TrackLoader/plugins/NH5Enhancements.dll, an H5 Core plugin) reads when a race starts.
 //   Rating 0-100: 100 = the best driver of that race's field, 0 = the worst. Blank = the game's own rating. One rating per track type:
 //   short tracks / intermediates / superspeedways / road courses / dirt. Temper 0-100: 100 = hothead, 0 = very patient (AI Retaliation in NH5 Enhancements 1.5 or
 //   newer); blank = the automatic one, which goes by the driver's name. Driver names come from H5TrackLoader/multiclass_drivers.txt (written by the track loader's
 //   multi-class module) and the game's own ratings from H5TrackLoader/driverratings_roster.txt (written by the plugin: they fill in as you race).
-// New driver names (1.3, NH5 Enhancements 1.8 or newer) are in H5TrackLoader/drivernames.txt: persona id = New Name  # the game's own name. Name below is always the game's own, New the new one.
 // "even = on" (the Even skill button): every AI driver equally good, the ratings stay in the file. Nothing of the game itself is changed. "Turn off" renames driverratings.txt to driverratings.txt.off.
 using System;
 using System.Collections.Generic;
@@ -17,9 +16,9 @@ using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Heat 5 Driver Ratings")]
 [assembly: System.Reflection.AssemblyProduct("Heat 5 Driver Ratings")]
-[assembly: System.Reflection.AssemblyVersion("1.3.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.3.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.3")]
+[assembly: System.Reflection.AssemblyVersion("1.2.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.2.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.2")]
 
 namespace Heat5DriverRatings
 {
@@ -35,11 +34,8 @@ namespace Heat5DriverRatings
 		};
 		public string Series { get { int i = Id.IndexOf('_'); string k = i > 0 ? Id.Substring(0, i) : Id; string n; return Names.TryGetValue(k, out n) ? n : k; } }
 		public string League, Id, Name, Number;
-		public bool WasNamed;        // has a line in drivernames.txt: kept, it knows the game's own name
-		public string New = "";      // the new name ("" = the game's own)
-		public string Shown { get { return New != "" ? New : Real; } }
 		// the list's text: a driver whose name is not known yet is shown from the id ("ar26_alex_malycke" -> "Alex Malycke")
-		public string Real
+		public string Shown
 		{
 			get
 			{
@@ -82,7 +78,7 @@ namespace Heat5DriverRatings
 		readonly Button btnGame = new Button(), btnReload = new Button(), btnEven = new Button(), btnApply = new Button(), btnClear = new Button(), btnOff = new Button(), btnSave = new Button();
 		string game = "";
 		bool loading, dirty, even, off;
-		bool badEdit, renaming;
+		bool badEdit;
 		int editRow = -1, editCol = -1, sortCol = -1;
 		bool sortDown;
 		Font bold;
@@ -176,22 +172,20 @@ namespace Heat5DriverRatings
 			grid.ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle { BackColor = PANEL, ForeColor = DIM, SelectionBackColor = PANEL, SelectionForeColor = DIM, Font = UiFont(9f, FontStyle.Bold), Padding = new Padding(6, 0, 0, 0), Alignment = DataGridViewContentAlignment.MiddleLeft };
 			grid.DefaultCellStyle = new DataGridViewCellStyle { BackColor = BG, ForeColor = TEXT, SelectionBackColor = Color.FromArgb(74, 38, 40), SelectionForeColor = Color.White, Font = Font, Padding = new Padding(6, 0, 6, 0), Alignment = DataGridViewContentAlignment.MiddleLeft, WrapMode = DataGridViewTriState.False };
 			grid.AlternatingRowsDefaultCellStyle = new DataGridViewCellStyle { BackColor = Color.FromArgb(28, 29, 35) };
-			grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "name", HeaderText = "Driver", ToolTipText = "Double-click a name to change it. Leave it empty for the game's own name.", DefaultCellStyle = new DataGridViewCellStyle { Padding = new Padding(18, 0, 6, 0) } });
+			grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "name", HeaderText = "Driver", ReadOnly = true, DefaultCellStyle = new DataGridViewCellStyle { Padding = new Padding(18, 0, 6, 0) } });
 			grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "num", HeaderText = "#", ReadOnly = true });
 			grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "lg", HeaderText = "Series", ReadOnly = true });
 			for (int i = 0; i < 6; i++)
 				grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "c" + i, HeaderText = Cols[i], ToolTipText = i == 5 ? "0 = very patient, 100 = hothead. Used by AI Retaliation in NH5 Enhancements 1.5 or newer. Grey = automatic." : "0 = slowest, 100 = fastest of the field. Grey = the game's own rating." });
-			grid.CellBeginEdit += (s, e) => { if (e.ColumnIndex == 0 && !renaming) { e.Cancel = true; return; } editRow = e.RowIndex; editCol = e.ColumnIndex; };
+			grid.CellBeginEdit += (s, e) => { editRow = e.RowIndex; editCol = e.ColumnIndex; };
 			grid.CellEndEdit += OnEdit;
-			// names only by a double-click or F2: a number typed with the wrong cell chosen must not rename a driver
-			grid.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0 && e.ColumnIndex == 0) Rename(e.RowIndex); };
 			grid.CellFormatting += OnFormat;
 			// sorted here, not by the grid: Mono moves the rows while it sorts them
 			foreach (DataGridViewColumn c in grid.Columns) c.SortMode = DataGridViewColumnSortMode.Programmatic;
 			grid.ColumnHeaderMouseClick += (s, e) => { if (e.Button == MouseButtons.Left) SortBy(e.ColumnIndex); };
 			grid.SelectionChanged += (s, e) => { if (!loading) Count(); };
 			grid.DataError += (s, e) => { e.ThrowException = false; };
-			grid.KeyDown += (s, e) => { if (e.KeyCode == Keys.Delete) { SetSelected(""); e.Handled = true; } else if (e.KeyCode == Keys.F2 && grid.CurrentCell != null && grid.CurrentCell.ColumnIndex == 0) { Rename(grid.CurrentCell.RowIndex); e.Handled = true; } };
+			grid.KeyDown += (s, e) => { if (e.KeyCode == Keys.Delete) { SetSelected(""); e.Handled = true; } };
 
 			// the selected drivers, and saving
 			var edit = new Panel { Dock = DockStyle.Bottom, Height = 112, BackColor = PANEL };
@@ -203,7 +197,7 @@ namespace Heat5DriverRatings
 			for (int i = 0; i < 6; i++) { apply[i] = new CheckBox { Text = Cols[i], AutoSize = true, ForeColor = TEXT, Checked = i < 5, Location = new Point(xs[i], 42) }; edit.Controls.Add(apply[i]); }
 			btnApply.Text = "Apply"; btnApply.SetBounds(750, 37, 90, 30); btnApply.Click += (s, e) => ApplyValue();
 			btnClear.Text = "Clear"; btnClear.SetBounds(848, 37, 90, 30); btnClear.Click += (s, e) => SetSelected("");
-			edit.Controls.Add(new Label { Text = "Double-click a name or a number to change it. Grey = the game's own rating, or the automatic temper.", AutoSize = true, ForeColor = FAINT, Location = new Point(18, 80), UseMnemonic = false });
+			edit.Controls.Add(new Label { Text = "Double-click a number to change one driver. Grey = the game's own rating, or the automatic temper.", AutoSize = true, ForeColor = FAINT, Location = new Point(18, 80), UseMnemonic = false });
 			btnOff.Text = "Turn all off"; btnOff.SetBounds(850, 72, 110, 32); btnOff.Click += (s, e) => TurnOff();
 			btnSave.Text = "Save"; btnSave.SetBounds(970, 72, 110, 32); btnSave.Font = bold; btnSave.Click += (s, e) => Save();
 			edit.Controls.AddRange(new Control[] { setValue, btnApply, btnClear, btnOff, btnSave });
@@ -211,7 +205,7 @@ namespace Heat5DriverRatings
 			Flat(btnSave, true);
 			var tip = new ToolTip();
 			tip.SetToolTip(btnEven, "Every AI driver gets the same skill, in every series and on every track. Your ratings are kept for when you turn it off.");
-			tip.SetToolTip(btnOff, "The game uses its own ratings and names again and tempers are automatic. Save turns yours back on.");
+			tip.SetToolTip(btnOff, "The game uses its own ratings again and tempers are automatic. Save turns yours back on.");
 			tip.SetToolTip(btnClear, "Back to the game's own for the ticked columns (or press Delete)");
 
 			Controls.Add(grid); Controls.Add(edit); Controls.Add(bar); Controls.Add(top);
@@ -416,10 +410,8 @@ namespace Heat5DriverRatings
 				}
 			}
 			string cf = Path.Combine(LoaderDir, "driverratings.txt");
-			string nf = Path.Combine(LoaderDir, "drivernames.txt");
-			bool cOff = !File.Exists(cf) && File.Exists(cf + ".off"), nOff = !File.Exists(nf) && File.Exists(nf + ".off");
-			off = (cOff && !File.Exists(nf)) || (nOff && !File.Exists(cf));
-			if (cOff) cf += ".off";      // turned off: still shown, Save turns them on again
+			off = !File.Exists(cf) && File.Exists(cf + ".off");
+			if (off) cf += ".off";      // turned off: still shown, Save turns them on again
 			int mine = 0;
 			if (File.Exists(cf))
 				foreach (string raw in Mine(cf))
@@ -440,20 +432,6 @@ namespace Heat5DriverRatings
 					}
 					mine++;
 				}
-			int named = 0;
-			if (nOff) nf += ".off";
-			if (File.Exists(nf))
-				foreach (string raw in Mine(nf))
-				{
-					int hash = raw.IndexOf('#'); string line = hash < 0 ? raw : raw.Substring(0, hash), real = hash < 0 ? "" : raw.Substring(hash + 1).Trim();
-					int eq = line.IndexOf('=');
-					if (eq <= 0) continue;
-					string id = line.Substring(0, eq).Trim(); Row r;
-					if (!byId.TryGetValue(id, out r)) { r = new Row { League = "?", Id = id, Name = id, Number = "" }; rows.Add(r); byId[id] = r; }
-					if (real != "") r.Name = real;      // the other lists may have the new name by now
-					r.New = CleanName(line.Substring(eq + 1)); r.WasNamed = true;
-					if (r.New != "") named++;
-				}
 			loading = true;
 			league.Items.Clear(); league.Items.Add("All series");
 			foreach (string lg in rows.Select(r => r.Series).Distinct().OrderBy(x => x)) league.Items.Add(lg);
@@ -463,8 +441,7 @@ namespace Heat5DriverRatings
 			ShowEven();
 			lblGame.Text = game == "" ? "NASCAR Heat 5 was not found: click Game folder..." : game;
 			if (rows.Count == 0) Say("No drivers yet: start the game once, open a race setup, close the game, then click Reload.", WARN);
-			else if (off) Say("Turned off: the game uses its own ratings and names. Click Save to turn yours back on.", WARN);
-			else if (named > 0) Say(mine + " with a rating or temper of yours, " + named + " with a new name.", DIM);
+			else if (off) Say("Turned off: the game uses its own ratings. Click Save to turn yours back on.", WARN);
 			else Say(mine == 0 ? "No ratings of your own yet." : mine + (mine == 1 ? " driver has" : " drivers have") + " a rating or temper of yours.", DIM);
 		}
 
@@ -480,10 +457,10 @@ namespace Heat5DriverRatings
 			foreach (Row r in Sorted())
 			{
 				if (lg != "All series" && r.Series != lg) continue;
-				if (q.Length > 0 && !(r.Shown + " " + r.Real + " " + r.Id + " " + r.Number).ToLowerInvariant().Contains(q)) continue;
+				if (q.Length > 0 && !(r.Shown + " " + r.Id + " " + r.Number).ToLowerInvariant().Contains(q)) continue;
 				DataGridViewRow gr = (DataGridViewRow)grid.RowTemplate.Clone();
 				gr.CreateCells(grid, r.Shown, r.Number, r.Series, r.Mine[0], r.Mine[1], r.Mine[2], r.Mine[3], r.Mine[4], r.Mine[5]);
-				gr.Cells[0].ToolTipText = Tip(r);
+				gr.Cells[0].ToolTipText = r.Id;
 				gr.Tag = r;
 				add.Add(gr);
 			}
@@ -501,9 +478,6 @@ namespace Heat5DriverRatings
 			if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
 			if (e.ColumnIndex < FIRST)
 			{
-				if (e.RowIndex == editRow && e.ColumnIndex == editCol) return;
-				Row d = grid.Rows[e.RowIndex].Tag as Row;
-				if (e.ColumnIndex == 0 && d != null && d.New != "") e.CellStyle.Font = bold;
 				// Mono draws "&" as a shortcut mark: doubled there
 				string v = e.Value as string;
 				if (!IsWindows && v != null && v.Contains("&")) { e.Value = v.Replace("&", "&&"); e.FormattingApplied = true; }
@@ -549,7 +523,6 @@ namespace Heat5DriverRatings
 		void OnEdit(object sender, DataGridViewCellEventArgs e)
 		{
 			editRow = editCol = -1; badEdit = false;
-			if (e.RowIndex >= 0 && e.ColumnIndex == 0) { Named(e.RowIndex); return; }
 			if (e.RowIndex < 0 || e.ColumnIndex < FIRST || e.ColumnIndex > FIRST + 5) return;
 			DataGridViewCell cell = grid.Rows[e.RowIndex].Cells[e.ColumnIndex];
 			Row r = grid.Rows[e.RowIndex].Tag as Row;
@@ -567,49 +540,13 @@ namespace Heat5DriverRatings
 			Dirty();
 		}
 
-		static string Tip(Row r) { return r.New == "" ? r.Id : r.Id + ", in the game: " + r.Real; }
-
-		void Rename(int row)
-		{
-			grid.EndEdit();
-			DataGridViewCell cell = grid.Rows[row].Cells[0];
-			grid.CurrentCell = cell; renaming = true;
-			try { grid.BeginEdit(true); } finally { renaming = false; }
-		}
-
-		// the same as the plugin takes (DriverNames.Clean); "=" is fine, "#" starts the comment
-		static string CleanName(string s)
-		{
-			s = new string((s ?? "").Where(c => c != '<' && c != '>' && c != '|' && c != '#').Select(c => char.IsControl(c) ? ' ' : c).ToArray()).Trim();
-			return s.Length > 32 ? s.Substring(0, 32).Trim() : s;
-		}
-
-		void Named(int row)
-		{
-			DataGridViewCell cell = grid.Rows[row].Cells[0];
-			Row r = grid.Rows[row].Tag as Row;
-			if (r == null) return;
-			string s = CleanName(Convert.ToString(cell.Value ?? ""));
-			if (s == r.Real) s = "";
-			bool same = s == r.New;
-			r.New = s; cell.Value = r.Shown; cell.ToolTipText = Tip(r);
-			if (!same) Dirty();
-		}
-
-		// written beside it first, so a full disk or a crash never leaves half a file
-		static void Write(string f, string text)
-		{
-			File.WriteAllText(f + ".tmp", text);
-			if (File.Exists(f)) File.Replace(f + ".tmp", f, null); else File.Move(f + ".tmp", f);
-		}
-
 		void TurnOff()
 		{
 			if (!KeepChanges()) return;
 			try
 			{
 				string f = Path.Combine(LoaderDir, "driverratings.txt");
-				foreach (string x in new[] { Path.Combine(LoaderDir, "drivernames.txt"), f }) if (File.Exists(x)) { File.Delete(x + ".off"); File.Move(x, x + ".off"); }
+				if (File.Exists(f)) { File.Delete(f + ".off"); File.Move(f, f + ".off"); }
 				Reload();
 				if (!off) Say("Nothing to turn off: the game already uses its own ratings.", DIM);
 			}
@@ -635,16 +572,13 @@ namespace Heat5DriverRatings
 					sb.Append(r.Id).Append(" = ").Append(string.Join(",", r.Mine.Select(s => s == "" ? "-" : s).ToArray())).Append("  # ").Append(r.Name).Append('\n');
 					n++;
 				}
-				string nf = Path.Combine(LoaderDir, "drivernames.txt");
-				StringBuilder nb = new StringBuilder("# Heat 5 Driver Ratings: persona id = new name  # the game's own name (NH5 Enhancements 1.8 or newer; nothing after the = is the game's own name)\n");
-				int names = 0, lines = 0;
-				foreach (Row r in rows.Where(x => x.New != "" || x.WasNamed).OrderBy(x => x.Id)) { nb.Append(r.Id).Append(" = ").Append(r.New).Append("  # ").Append(r.Real).Append('\n'); r.WasNamed = true; lines++; if (r.New != "") names++; }
-				if (lines > 0) Write(nf, nb.ToString());
-				Write(f, sb.ToString());
-				foreach (string x in new[] { f, nf }) try { if (File.Exists(x + ".off")) File.Delete(x + ".off"); } catch (Exception) { }
+				// written beside it first, so a full disk or a crash never leaves half a file
+				File.WriteAllText(f + ".tmp", sb.ToString());
+				if (File.Exists(f)) File.Replace(f + ".tmp", f, null); else File.Move(f + ".tmp", f);
+				try { if (File.Exists(f + ".off")) File.Delete(f + ".off"); } catch (Exception) { }
 				dirty = false; off = false;
 				ShowEven();
-				Say("Saved: " + n + (n == 1 ? " driver" : " drivers") + " with your ratings" + (names > 0 ? ", " + names + " with a new name" : "") + (even ? ", Even skill on" : "") + ". It counts from the next race on.", GOOD);
+				Say("Saved: " + n + (n == 1 ? " driver" : " drivers") + " with your ratings" + (even ? ", Even skill on" : "") + ". It counts from the next race on.", GOOD);
 				return true;
 			}
 			catch (Exception ex) { MessageBox.Show(this, "Could not save: " + ex.Message, Text); return false; }

@@ -208,7 +208,7 @@ namespace H5PitRoad
 		// first step in the 10 s before the yellow in which the car slides sideways or loses speed at once, -1 = none; size = for how long it was sideways
 		private static int Trouble(int car, out int size, out string what)
 		{
-			size = 0; what = ""; int found = -1, from = Math.Max(Math.Max(0, s_n - CAP) + 12, s_mark - 10 * HZ - (int)(Math.Max(0f, Math.Min(60f, SmartCaution.Held) - 5f) * HZ) - (int)(RaceBack.Waited * HZ)), to = Math.Min(s_n, s_mark + (s_stage ? 8 : 1) * HZ);      // the end of a stage: also a wreck that goes on, or begins, just after it
+			size = 0; what = ""; int found = -1, from = Math.Max(Math.Max(0, s_n - CAP) + 12, s_mark - 10 * HZ), to = Math.Min(s_n, s_mark + (s_stage ? 8 : 1) * HZ);      // the end of a stage: also a wreck that goes on, or begins, just after it
 			for (int k = from; k < to; k++)
 			{
 				Vector3 now = P(car, k) - P(car, k - 6), old = P(car, k - 6) - P(car, k - 12); now.y = old.y = 0f;
@@ -248,8 +248,8 @@ namespace H5PitRoad
 			s_only = s_fin = false; s_in.Clear(); s_parts.Clear(); s_part = 0;
 			int size, best = 0, at = -1; string what, how = "the engine's car"; s_car = -1;
 			s_tire = false; int oldest = Math.Max(0, s_n - CAP) + HZ / 2;
-			if (s_cause >= 0 && s_cause < s_cars && s_mark >= s_causeAt && s_mark - s_causeAt < (8 + RaceBack.Waited) * HZ && s_blown[s_cause] > oldest) { s_tire = true; s_car = s_cause; at = s_blown[s_cause] - 1; how = "debris from a tire"; }
-			else if (s_cause >= 0 && s_cause < s_cars && s_stuckAt >= 0 && s_mark >= s_causeAt && s_mark - s_causeAt < (6 + RaceBack.Waited) * HZ) { s_car = s_cause; at = Math.Max(oldest + HZ, s_stuckAt); how = "cannot move any more"; }
+			if (s_cause >= 0 && s_cause < s_cars && s_mark >= s_causeAt && s_mark - s_causeAt < 8 * HZ && s_blown[s_cause] > oldest) { s_tire = true; s_car = s_cause; at = s_blown[s_cause] - 1; how = "debris from a tire"; }
+			else if (s_cause >= 0 && s_cause < s_cars && s_stuckAt >= 0 && s_mark >= s_causeAt && s_mark - s_causeAt < 6 * HZ) { s_car = s_cause; at = Math.Max(oldest + HZ, s_stuckAt); how = "cannot move any more"; }
 			foreach (int c in new int[] { s_sub0, s_sub1 })
 				if (at < 0 && c >= 0 && c < s_cars) { at = Trouble(c, out size, out what); if (at >= 0) { s_car = c; how += ", " + what; } }
 			if (at < 0)

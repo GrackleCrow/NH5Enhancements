@@ -8,15 +8,14 @@ Extras for NASCAR Heat 5 in one H5 Core plugin:
 - **Pit road speed:** Default, 35 to 150 mph, or No Limit (Options > Driving). **Start/restart speed** has its own row in Options > Gameplay.
 - **Pit road driving:** drive pit road yourself instead of the game taking the car, with a speeding check and penalty
   (Options > Driving > PIT ROAD AND CAUTIONS, offline).
-- **Driver ratings:** change how fast any driver is, per track type, and any driver's name, with the included editor.
+- **Driver ratings:** change how fast any driver is, per track type, with the included editor.
 - **Engine power, grip and handling** (Options > Driving > ENGINE and TIRES AND HANDLING): Engine Power from 100% up to **500%**, Tire Grip, Smooth Power,
   Short Track Power, Superspeedway Stability, Handling Balance, Tire Breakaway and Tire Heat. The AI keeps up with the power.
 - **AI drivers** (Options > Driving > AI SETTINGS): pace, mistakes, aggression, paybacks, friends and rivals, also in the career.
 - **Wrecks and starts** (Options > Gameplay > RACE SETTINGS): big wrecks, a crash limiter, cars that drop out, tire failures, 1 to 4 wide starts, no caution on the last lap.
-- **Caution and restart driving** (Options > Driving > PIT ROAD AND CAUTIONS), smarter cautions, racing back to the line, and a pace lap (Options > Gameplay).
-- **FSR 3 upscaling and a frame cap** (Options > Display).
+- **Caution and restart driving** (Options > Driving > PIT ROAD AND CAUTIONS).
 - **Replays** of cautions, the finish and a last lap wreck (Options > Display > REPLAYS).
-- **Special events:** the Daytona Duels, the Busch Clash and the 2015 and 2020 All-Star Races with their real formats.
+- **Special events:** the Busch Clash and the 2015 and 2020 All-Star Races with their real formats.
 - **Pit strategy and damage rules:** AI cars gamble on fuel and tires, and wrecked cars can come back out laps down.
 - **Late Models:** most of it also works in races of the separate Late Model mod.
 - **Displays** (Options > Display > LOOKS): TV style tickers, lap counters, position counters, speedometers and name tags.
@@ -25,24 +24,7 @@ Extras for NASCAR Heat 5 in one H5 Core plugin:
 - **Draft effect:** 0x (off) up to 5x.
 - **Field size** (Options > Gameplay): Default or 10 to 38 cars, you included, offline.
 
-Every row this plugin adds has an "About" help text, like the game's own settings.
-
-## What's new in 1.8
-
-- **FSR 3** (Options > Display, below Shadow Quality): AMD's upscaler draws the race smaller and rebuilds the full picture, for more frames a second when the graphics card is the limit. Native AA, Quality, Balanced, Performance, Ultra Performance, or **Auto**, which picks the size that holds your Frame Cap. It isn't tied to AMD cards; it needs DirectX 11. If a card can't run it, the game draws its normal picture and the help text says why.
-- **Frame Cap:** 30 to 144, or **Match Display** for the refresh rate of your screen. Races only.
-- **Daytona Duels + 500** (single race, Cup, Cycle Event at Daytona): qualifying sets the front row, you race your Duel at night, and the results line up the 500. Drivers remember in the 500 how you raced them in the Duel.
-- **Caution Calls: Smart.** Race control looks before it throws the yellow. A car that saves it or gets going again brings none, and a stuck car on a road course gets longer when it is out of the way.
-- **Racing to the Line:** as before 2003, the field races back to the line when a caution is called. A lapped car that beats the leader there gets its lap back.
-- **Pace Lap:** a long roll at pace speed before the green: most of a lap on big tracks, about half a lap at Bristol. Only at the start of a race; skip the intro to see it.
-- **Driver names:** rename any driver with the Driver Ratings editor (1.3), the separate program in the download.
-- **Ticker Sponsor Speed:** 3 to 60 seconds for each sponsor on the tickers.
-- **Help texts on Options > Display** for every row there, also Heat 5's own.
-- **Bristol Dirt:** fewer cautions in the 2020 Cup race. A light rub no longer spins a car, drivers make fewer mistakes there, and one car in trouble isn't enough for a yellow. Offline, always on.
-
-Every new setting starts **off**, or as in stock Heat 5. Your settings are kept. The new race settings work offline, and not in Late Model races.
-
-**Tested in races:** the Duels from qualifying into the 500, FSR 3 at most sizes and on Auto, Frame Cap, and Pace Lap, Racing to the Line and Smart cautions at Bristol Dirt. All of it on one PC with an AMD chip. **Not tried in a race yet:** the final FSR 3 shaders (changed so that older cards can run them; checked on the graphics chip, not in the game), NVIDIA, Intel and older graphics cards, Match Display, renamed drivers, moods going from the Duel into the 500, stages in the 500, a caution on the last lap with Racing to the Line, and Pace Lap and Smart cautions at other tracks. If something goes wrong, please send `H5TrackLoader/pit_road.log`.
+Every row this plugin adds to Options > Driving and Options > Gameplay has an "About" help text, like the game's own settings.
 
 ## What's new in 1.7
 
@@ -171,7 +153,7 @@ You need NASCAR Heat 5 on PC and **H5 Core**, the mod loader that starts the plu
 the GitHub download: get it from the [NASCAR Heat Modding Discord](https://discord.gg/nascar-heat-5-modding-1543811899009794070).
 
 1. Close the game.
-2. Download `NH5Enhancements_Heat5_V1.8_without_H5Core.zip` from the [releases page](https://github.com/GrackleCrow/NH5Enhancements/releases)
+2. Download `NH5Enhancements_Heat5_V1.7_without_H5Core.zip` from the [releases page](https://github.com/GrackleCrow/NH5Enhancements/releases)
    and unpack it.
 3. Run `install.bat`. It finds the game through Steam and puts the mod in `<game>\Mods\NH5Enhancements_Heat5`. H5 Core puts it in
    place the next time the game starts. You can also use NH5 Mod Manager > Mods Folder... > Add zip..., or copy the folder into
@@ -200,14 +182,11 @@ the game's `Assembly-CSharp.dll`, point `ACS=` at an unmodified copy.
 | `src/` | the plugin, one folder per part |
 | `tools/Heat5DriverRatings/` | the driver ratings editor (Windows Forms; on Linux it runs with Mono) |
 | `tools/Nascar15Sounds/` | takes start calls and tire sounds out of your own copy of NASCAR '15 (no sounds included) |
-| `tools/fsr3/` | builds the FSR 3 shaders in `src/PitRoad/Fsr3.bin` (only needed to change them) |
 | `package/` | the installer scripts and the README that come in the download |
 
 ## Licence
 
 By GrackleCrow, under the [MIT licence](LICENSE). The plugin uses Harmony (MIT) by Andreas Pardeike through H5 Core.
-FSR 3 is AMD FidelityFX Super Resolution 3.1 (MIT, © 2024 Advanced Micro Devices, Inc.), based on [FSR3Unity](https://github.com/ndepoel/FSR3Unity) by
-Nico de Poel (MIT): [licenses/FSR3_LICENSE.txt](licenses/FSR3_LICENSE.txt).
 Written with AI assistance (Anthropic's Claude, in Claude Code).
 
 This is a fan project. It isn't affiliated with or endorsed by NASCAR or the makers of NASCAR Heat 5.
