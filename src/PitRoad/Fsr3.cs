@@ -22,7 +22,7 @@ namespace H5PitRoad
 		private const int AUTO = 6;      // as small as it takes for the frame cap (FsrAuto.cs); without a cap for 60
 		private static FsrAuto s_auto; private static int s_said;
 		// Frame Cap (2026-12-30, tester): races only, menus and loading run free. Unity ignores its own limit while V-Sync is on, so that is off meanwhile
-		private static bool s_capped; private static int s_vsync, s_target, s_capWas; private static float s_capIdle; private static int s_capSaid;
+		private static bool s_capped; internal static bool Capped { get { return s_capped; } } private static int s_vsync, s_target, s_capWas; private static float s_capIdle; private static int s_capSaid;
 		private static void Cap(Camera c)
 		{
 			int want = c == null ? 0 : H5Horsepower.Horsepower.FrameCap;
@@ -77,6 +77,7 @@ namespace H5PitRoad
 		{
 			private void LateUpdate()
 			{
+				SeasonLoad.Tick();
 				try { Tick(); } catch (Exception ex) { Fail("" + ex); try { Stop(); } catch (Exception) { } }
 			}
 			private void OnApplicationQuit() { Rate.Say("the end"); }

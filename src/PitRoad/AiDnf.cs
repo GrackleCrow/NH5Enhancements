@@ -123,7 +123,7 @@ namespace H5PitRoad
 			for (int i = 0; i < AiMistakes.MAX_AI; i++) { IntPtr ai = Marshal.ReadIntPtr(b, Eng.Table + i * 8); if (ai == IntPtr.Zero || ai == mine || !AiMistakes.IsAi(b, ai)) continue; field++; IntPtr c = Marshal.ReadIntPtr(ai, Eng.Car); int n = c == IntPtr.Zero || c == myCar ? -1 : TireFailures.Number(c); if (n >= 0 && n < N) s_field[n] = true; if (n >= 0 && n < N && !s_dnf[n] && Marshal.ReadByte(ai, Eng.Out) == 0) going++; }
 			int more = s_set <= 0 ? 0 : s_set == 1 ? Math.Min(MOST_SOME, field / 5) - s_count : going - KEEP;      // so many may still drop out
 			float time = Math.Max(120f, AiMistakes.RaceTime());
-			if (green && since > 600 && left >= 2 && s_set > 0 && field > 0 && s_rnd.NextDouble() < Failures[s_set] * Often() * 0.5f / time) draw = s_rnd.Next(field);
+			if (green && since > 600 && left >= 2 && s_set > 0 && field > 0 && s_lap >= AiMistakes.EARLY && s_rnd.NextDouble() < Failures[s_set] * Often() * AiMistakes.Short(time) * 0.5f / time) draw = s_rnd.Next(field);
 			string parked = ""; int k = -1;
 			for (int i = 0; i < AiMistakes.MAX_AI; i++)
 			{
@@ -188,7 +188,7 @@ namespace H5PitRoad
 			{
 				PhysType.AIMechanicalFailures f = MGI.CompetitionMode.IsCompetitionModeEnabled() ? PhysType.AIMechanicalFailures.Low : GSProxy.playerState.GetSettingsData().aiMechanicalFailures;
 				s_often = f == PhysType.AIMechanicalFailures.None ? 0f : f == PhysType.AIMechanicalFailures.Low ? 0.5f : f == PhysType.AIMechanicalFailures.High ? 2f : 1f;
-				Say("the game's Mechanical Failures: " + f + ", about " + (Failures[s_set] * s_often).ToString("0.#") + " engines in this race");
+				Say("the game's Mechanical Failures: " + f + ", about " + (Failures[s_set] * s_often * AiMistakes.Short(AiMistakes.RaceTime())).ToString("0.#") + " engines in this race, from lap " + AiMistakes.EARLY + " on");
 			}
 			catch (Exception ex) { Say("the game's Mechanical Failures not read, Normal it is: " + ex.Message); }
 			return s_often;

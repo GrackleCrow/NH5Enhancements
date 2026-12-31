@@ -2,7 +2,7 @@
 // A car that is out stands in his pit stall until the end, and on dirt the stalls are on the racing surface; the AI does not even steer around him there (0x11288: parked cars are skipped).
 // The engine keeps a list of reasons for each car to stay a ghost (no contact with other cars, no draft): bits in one number, 0x2519f / SRX 0x548f2. It touches only its own bits, so one that nobody
 // uses is ours. 2026-12-30, race at Eldora, tester: in a race without pit stops (no AI car has a pit side, Eldora has stalls on the track but no pit lane) the engine only
-// knows "pull off", to 3.5 m past the inside edge. He eases down there (AiDnf.Ease), touches nobody after 1.5 s and is gone when he is slow, at the latest after 6 s. Else he is in his stall first.
+// knows "pull off", to 3.5 m past the inside edge. He eases down there (AiDnf.Ease) and is gone, without contact, when he is slow, at the latest after 8 s (until 1.8.1 he was see-through after 1.5 s, at full speed; tester). Else he is in his stall first.
 // Bits nobody Heat 5 turns the contact off through a fade (alpha +0x334, under 0.99 = no contact) whose length +0x148c is 0 until somebody sets it, and with 0 the car is solid again in the same step (0x2522c):
 // the length goes with the bit, as everywhere in the engine (test3 did not do it: cars could be hit). SRX has no such length. The body, the wheels and the nameplate are not drawn. He stays where he is: who was repaired comes back into the picture in his stall and goes out as before, solid again after the engine's own fade.
 using System;
@@ -14,7 +14,7 @@ namespace H5PitRoad
 {
 	internal static class DirtGone
 	{
-		private const int N = 64, OURS = 0x100, FADE = 0x148c, STALL = 9, SOON = 2, LATE = 20, STANDS = 10, FREE = 3, AWAY = 12;      // half seconds he has to stand: in his stall / anywhere else
+		private const int N = 64, OURS = 0x100, FADE = 0x148c, STALL = 9, SOON = 2, LATE = 20, STANDS = 10, FREE = 6, AWAY = 16; private const float SLOW = 10f;      // half seconds he has to stand: in his stall / anywhere else
 		private static readonly bool[] s_out = new bool[N], s_hidden = new bool[N], s_checked = new bool[N], s_gone = new bool[N]; private static readonly int[] s_still = new int[N], s_leave = new int[N];
 		private static readonly List<Renderer>[] s_parts = new List<Renderer>[N];
 		private static IntPtr s_base, s_rc; private static bool s_ok, s_dirt, s_show; private static int s_tick, s_next, s_cautions, s_errors, s_count, s_frame; private static MGIPhysXProvider s_px;
@@ -50,7 +50,7 @@ namespace H5PitRoad
 				IntPtr car = Marshal.ReadIntPtr(ai, Eng.Car); int num = car == IntPtr.Zero || car == myCar ? -1 : TireFailures.Number(car); if (num < 0 || num >= N) continue;
 				bool reported = Marshal.ReadByte(ai, Eng.Reported) != 0, stands = reported && PitRoad.F(car, Eng.V) < 1f, stall = Marshal.ReadByte(ai, Eng.Parked) != 0 || Marshal.ReadInt32(ai, Eng.Stage) == STALL;
 				bool leaves = AiDnf.IsOut(num) && Marshal.ReadInt32(ai, Eng.Side) == 0; float v = PitRoad.F(car, Eng.V); s_leave[num] = leaves ? s_leave[num] + 1 : 0;
-				s_still[num] = stands ? s_still[num] + 1 : 0; bool gone = (reported || leaves) && (s_out[num] || s_still[num] >= (stall ? SOON : LATE) || s_leave[num] >= (v < 1f ? STANDS : FREE));      // once gone he stays gone until the crew sends him out
+				s_still[num] = stands ? s_still[num] + 1 : 0; bool gone = (reported || leaves) && (s_out[num] || s_still[num] >= (stall ? SOON : LATE) || s_leave[num] >= (v < 1f ? STANDS : v < SLOW ? FREE : AWAY));      // once gone he stays gone until the crew sends him out
 				int old = Marshal.ReadInt32(car, why), now = gone ? old | OURS : old & ~OURS; if (now != old) Marshal.WriteInt32(car, why, now);
 				if (gone && !EngineFile.Other && PitRoad.F(car, FADE) < 1f) AiMistakes.Put(car, FADE, 6f);      // before the engine's next step
 				if (gone && s_out[num] && !s_checked[num])
@@ -58,7 +58,7 @@ namespace H5PitRoad
 					s_checked[num] = true; bool free = EngineFile.Other ? Marshal.ReadByte(car, 0x13d) == 0 : PitRoad.F(car, 0x334) < 0.99f;
 					Entrypoint.Log("dirt, out of the race: car " + num + (free ? " has no contact now" : " CAN STILL BE HIT") + (EngineFile.Other ? "" : ", alpha " + PitRoad.F(car, 0x334).ToString("0.00")));
 				}
-				s_gone[num] = gone && (s_gone[num] || !leaves || v < 10f || s_leave[num] >= AWAY);
+				s_gone[num] = gone && (s_gone[num] || !leaves || v < SLOW || s_leave[num] >= AWAY);
 				if (gone == s_out[num]) continue;
 				s_checked[num] = false;
 				s_out[num] = gone; s_count += gone ? 1 : -1;

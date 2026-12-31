@@ -147,10 +147,10 @@ namespace H5PitRoad
 			int laps = s_laps, lap = s_lap;
 			try { laps = MGIGameMaster.GetGlobal().GetNumLaps(); } catch (Exception) { }
 			s_laps = laps;
-			float race = RaceTime(), mean = Math.Max(12f, race / PerRace[level]) * (ClayCup.On ? ClayCup.MISTAKES : 1f) - WATCH;
+			float race = RaceTime(), many = PerRace[level] * Short(race), mean = Math.Max(12f, race / many) * (ClayCup.On ? ClayCup.MISTAKES : 1f) - WATCH;
 			s_wait = Math.Max(4f, Math.Min(4f * mean, (float)(-Math.Log(1.0 - s_rnd.NextDouble()) * mean)));      // WATCH: no new one starts while the last is followed
 			double r = s_rnd.NextDouble(); s_kind = r < 0.2 ? LOOSE : r < 0.32 ? WIDE : r < 0.55 ? CLEARS : r < 0.7 ? HOOKS : r < 0.82 ? SNAPS : r < 0.92 ? TIGHT : EDGE; s_missed = 0;
-			if (s_count == 0) Say("on (" + Labels[level] + "): about " + (PerRace[level] / (ClayCup.On ? ClayCup.MISTAKES : 1f)).ToString("0") + " in this race of " + (s_planned > 0 && s_planned < laps ? s_planned + " (now " + laps + ")" : laps.ToString()) + " laps, one every " + (mean + WATCH).ToString("0") + " s or so; now lap " + lap + ", " + Pace().ToString("0.00") + " x that often");
+			if (s_count == 0) Say("on (" + Labels[level] + "): about " + (many / (ClayCup.On ? ClayCup.MISTAKES : 1f)).ToString("0") + " in this race of " + (s_planned > 0 && s_planned < laps ? s_planned + " (now " + laps + ")" : laps.ToString()) + " laps, one every " + (mean + WATCH).ToString("0") + " s or so; now lap " + lap + ", " + Pace().ToString("0.00") + " x that often");
 		}
 
 		// the game builds the race again after every caution, so the measured time is often not there: until 1.5-test16 that meant 50 s, a third of the mistakes on an 18 s lap
@@ -163,6 +163,11 @@ namespace H5PitRoad
 			if (s_guess <= 0f) s_guess = Guess();
 			return laps * s_guess;
 		}
+
+		// 2026-12-30, 7 laps on Charlotte Dirt (2 minutes), tester: the numbers per race are meant for a race of some length.
+		// Under six minutes there are fewer of them (a third at two minutes), and nothing breaks by itself before lap 3 (EARLY)
+		internal const int EARLY = 3;
+		internal static float Short(float raceTime) { return Math.Min(1f, Math.Max(120f, raceTime) / 360f); }
 
 		private static void Pick(IntPtr b, IntPtr h)
 		{

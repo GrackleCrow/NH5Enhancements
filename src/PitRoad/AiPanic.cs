@@ -22,7 +22,7 @@ namespace H5PitRoad
 		private sealed class Out { public IntPtr ai, car; public int kind, side, phase; public float t, wait, len, v0, vMin, slip, target, dir, push, phaseAt; public bool loses, grip; }
 		private static readonly Out[] s_out = new Out[N]; private static readonly float[] s_bad = new float[N + 1], s_rest = new float[N]; private static readonly bool[] s_asked = new bool[N];
 		private static readonly IntPtr[] s_car = new IntPtr[N + 1], s_ai = new IntPtr[N + 1]; private static readonly Random s_rnd = new Random();
-		private static int s_tick, s_said, s_seen, s_moves; private static bool s_dirt, s_any;
+		private static int s_tick, s_said, s_seen, s_moves; private static bool s_dirt, s_any; private static float s_far = 150f;
 		private static void Say(string what) { Entrypoint.Log("panic: " + what); }
 
 		internal static void Clear() { if (s_moves > 0) Say(s_moves + " of " + s_seen + " drivers who came up on a wreck lost their head"); s_seen = s_moves = s_said = 0; s_any = false; Array.Clear(s_bad, 0, N + 1); Array.Clear(s_rest, 0, N); Array.Clear(s_asked, 0, N); Array.Clear(s_out, 0, N); s_tick = 0; }
@@ -31,7 +31,7 @@ namespace H5PitRoad
 		// before every physics step, from AiWrecks.Step (Big Wrecks on, offline race, green or the first seconds of the yellow)
 		internal static void Step(IntPtr b, IntPtr h, int level)
 		{
-			if (s_tick++ == 0) s_dirt = AiMistakes.Dirt();
+			if (s_tick++ == 0) { s_dirt = AiMistakes.Dirt(); float mi = AiMistakes.Miles(); s_far = s_dirt && mi > 0f ? Math.Max(45f, Math.Min(150f, 0.07f * 1609f * mi)) : 150f; }      // Charlotte Dirt: half the field lost its head over a car a third of the way round
 			IntPtr mine = Marshal.ReadIntPtr(h, 0x18), myCar = Marshal.ReadIntPtr(h, 0x48); s_any = false;
 			for (int i = 0; i <= N; i++)
 			{
@@ -60,11 +60,11 @@ namespace H5PitRoad
 		{
 			IntPtr car = s_car[i], ai = s_ai[i]; float v = PitRoad.F(car, V);
 			if (s_bad[i] > 0f || !(v > 25f) || Marshal.ReadByte(car, FULL) != 0 || AiDnf.IsOut(i) || AiRacing.Busy(car) || AiMistakes.Acting(car) || AiWrecks.Wrecking(car) || !(Math.Abs(AiMistakes.Slip(car)) < 0.15f)) return false;
-			float best = 2.4f, lat = 0f, far = 0f; int who = -1;
+			float best = s_dirt ? 1.6f : 2.4f, lat = 0f, far = 0f; int who = -1;
 			for (int j = 0; j <= N; j++)
 			{
 				if (j == i || !(s_bad[j] > 0f) || DirtGone.Free(j) || s_car[j] == IntPtr.Zero) continue;
-				float ahead, side; if (!AiMistakes.Offset(car, s_car[j], out ahead, out side) || ahead < 9f || ahead > 150f || Math.Abs(PitRoad.F(car, Eng.Y) - PitRoad.F(s_car[j], Eng.Y)) > 8f) continue;
+				float ahead, side; if (!AiMistakes.Offset(car, s_car[j], out ahead, out side) || ahead < 9f || ahead > s_far || Math.Abs(PitRoad.F(car, Eng.Y) - PitRoad.F(s_car[j], Eng.Y)) > 8f) continue;
 				if (j < N) side = Right(ai, car) * (PitRoad.F(s_ai[j], BESIDE) - PitRoad.F(ai, BESIDE));      // round the bend: metres beside the middle, not the straight line
 				float fx = PitRoad.F(car, Eng.FX), fz = PitRoad.F(car, Eng.FZ), l = (float)Math.Sqrt(fx * fx + fz * fz), closing = v - (PitRoad.F(s_car[j], VX) * fx + PitRoad.F(s_car[j], VZ) * fz) / l;
 				if (closing < 7f || !(Math.Abs(side) < 9f)) continue;
@@ -72,7 +72,7 @@ namespace H5PitRoad
 			}
 			if (who < 0) return false;
 			s_asked[i] = true; s_seen++;                                                                // once per wreck, whatever he does
-			float late = AiMistakes.Pace(); if (busy >= (int)Math.Round(Most[level] * (0.5f + 0.5f * late)) || s_rnd.NextDouble() > Share[level] * (0.7f + 0.3f * late)) return false;
+			float late = AiMistakes.Pace(); if (busy >= (int)Math.Round(Most[level] * (0.5f + 0.5f * late)) || s_rnd.NextDouble() > Share[level] * (s_dirt ? 0.5f : 1f) * (0.7f + 0.3f * late)) return false;
 			float hard = Math.Max(0.5f, Math.Min(2f, AiAnger.Hard(i))), a = 0.25f / hard, c = 0.3f, d = best > 0.6f ? 0.27f : 0f, e = best > 0.8f ? 0.18f * hard : 0f, r = (float)s_rnd.NextDouble() * (a + c + d + e);
 			Out o = new Out { ai = ai, car = car, v0 = v, vMin = v, kind = r < a ? FREEZE : r < a + c ? LOCK : r < a + c + d ? SWERVE : GAP };
 			o.wait = 0.1f + 0.25f * (float)s_rnd.NextDouble();                                           // the time it takes to see it

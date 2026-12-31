@@ -32,10 +32,18 @@ namespace H5PitRoad
 		internal static int Rows { get { return s_n > 0 ? s_n : Math.Min(2, Wide[s_set]); } }      // s_n = what fits on the track that is loaded
 		internal static float Row { get { return s_row; } }
 		private static int s_n;
+		// Road Course Pole (2026-12-30, a mod tester). The game works the two rows out from the width of the track alone, the first car
+		// always on the left (minus), as on an oval. Right: the rows change sides on road courses, at the start and at every restart.
+		public static readonly string[] PoleLabels = { "Left", "Right" }, PoleKeys = { "left", "right" };
+		private static int s_pole; private static bool s_swap;
+		internal static int Pole { get { return s_pole; } }
+		internal static void SetPole(int v) { if (v < 0 || v >= PoleKeys.Length) return; s_pole = v; s_wait = 0; s_track = IntPtr.Zero; PitRoad.Save(); }
+		internal static void ReadPole(string val) { s_pole = Math.Max(0, Array.IndexOf(PoleKeys, val)); }
+		private static bool Swap { get { return s_pole == 1 && s_set != 1 && AiWrecks.Road(); } }      // single file: there is no side
 		internal static int Setting { get { return s_set; } }
 		internal static void Set(int v) { if (v < 0 || v >= Keys.Length) return; s_set = v; s_wait = 0; s_track = IntPtr.Zero; PitRoad.Save(); }
 		internal static void Read(string val) { s_set = Math.Max(0, Array.IndexOf(Keys, val)); }
-		internal static void Reset() { s_set = 0; }
+		internal static void Reset() { s_set = s_pole = 0; }
 
 		internal static void Install(Harmony h)
 		{
@@ -56,8 +64,8 @@ namespace H5PitRoad
 				Watch(b);
 				if (s_wait-- > 0) return;
 				s_wait = 30;
-				bool choose = Chooses(); if (choose != s_choose) { s_choose = choose; s_track = IntPtr.Zero; }
-				bool want = (s_set != 0 || choose) && !MGIOptionsHub.IsMultiplayer();
+				bool choose = Chooses(), swap = Swap; if (choose != s_choose || swap != s_swap) { s_choose = choose; s_swap = swap; s_track = IntPtr.Zero; }
+				bool want = (s_set != 0 || choose || swap) && !MGIOptionsHub.IsMultiplayer();
 				if (!want) { if (s_known == b && Patched(b)) { Write(b, RVA_PLACE, PLACE_OLD); Write(b, RVA_SLOT, SLOT_OLD); s_track = IntPtr.Zero; Say("the game's own two rows again"); } return; }
 				IntPtr track = Marshal.ReadIntPtr(b, RVA_TRACK);
 				if (track == IntPtr.Zero) { s_track = IntPtr.Zero; return; }
@@ -84,17 +92,18 @@ namespace H5PitRoad
 				float r = PitRoad.F(b, RVA_LINE + 0x14) + PitRoad.F(b, RVA_LINE + 0x18), s = -PitRoad.F(b, RVA_LINE + 0x1c);
 				if (r > 5f && r < 40f) row = r; if (s >= 0f && s < 20f) back = s;
 			}
+			bool swap = Swap; if (swap) { float t = a; a = z; z = t; }
 			float half = Narrowest(track, len, PaceLap.On ? len : Math.Min(len, 400f)), room = half - EDGE;
 			int n = s_choose ? 2 : Wide[s_set]; float mid = 0.5f * (a + z), apart = Math.Abs(z - a), step = s_choose ? apart : Math.Min(MOST, Math.Max(LEAST, apart)); string note = "";
 			if (n > 2)
 			{
-				if (half <= 0f) { Tell("the width of this track is not known: the game's own two rows"); return false; }
+				if (half <= 0f && !swap) { Tell("the width of this track is not known: the game's own two rows"); return false; }
 				while (n > 2 && (n - 1) * LEAST > 2f * room) n--;
 				if (n < Wide[s_set]) note = ", " + Wide[s_set] + " do not fit";
-				if (n == 2) { Tell("two rows as in the game" + note + " (half width " + half.ToString("0.0") + " m)"); return false; }
-				step = Math.Min(step, 2f * room / (n - 1)); float span = 0.5f * (n - 1) * step;
-				mid = Math.Max(span - room, Math.Min(room - span, mid));
+				if (n == 2 && !swap) { Tell("two rows as in the game" + note + " (half width " + half.ToString("0.0") + " m)"); return false; }
+				if (n > 2) { step = Math.Min(step, 2f * room / (n - 1)); float span = 0.5f * (n - 1) * step; mid = Math.Max(span - room, Math.Min(room - span, mid)); }
 			}
+			if (n == 2) step = apart;      // the game's own two rows
 			if (n == 1) row = Math.Max(6.2f, Math.Min(row, 0.6f * len / 43f));                      // a long line on a short track: closer together
 			s_n = n; s_row = row; s_back = back; s_a = a; s_z = z; s_len = len;
 			float sign = z >= a ? 1f : -1f; string list = "";
@@ -105,7 +114,7 @@ namespace H5PitRoad
 				Put(s_table, p * 8, side); Put(s_table, p * 8 + 4, behind);
 				if (p < n) list += (p == 0 ? "" : " / ") + side.ToString("0.0");
 			}
-			Tell((n == 1 ? "single file" : n + " wide") + note + ": " + list + " m from the middle, a row every " + row.ToString("0.0") + " m (the game: " + a.ToString("0.0") + " / " + z.ToString("0.0") + "; half width " + half.ToString("0.0") + " m, lap " + len.ToString("0") + " m)");
+			Tell((n == 1 ? "single file" : n + " wide") + note + ": " + list + " m from the middle" + (swap ? ", pole on the right" : "") + ", a row every " + row.ToString("0.0") + " m (the game: " + (swap ? z : a).ToString("0.0") + " / " + (swap ? a : z).ToString("0.0") + "; half width " + half.ToString("0.0") + " m, lap " + len.ToString("0") + " m)");
 			return true;
 		}
 
@@ -152,13 +161,14 @@ namespace H5PitRoad
 			if (!CautionDrive.Known(b, rc)) { s_flag = -1; return; }
 			int flag = Marshal.ReadInt32(rc, STATE + 0x18), was = s_flag; s_flag = flag;
 			if (was != 0 || flag != 4 || s_known != b || !Patched(b)) return;
-			string[] at = new string[12];
+			string[] at = new string[12]; float right = 0f;
 			for (int i = 0; i < AiMistakes.MAX_AI; i++)
 			{
 				IntPtr ai = Marshal.ReadIntPtr(b, AiMistakes.RVA_AI + i * 8); if (ai == IntPtr.Zero || !AiMistakes.IsAi(b, ai)) continue;
+				IntPtr car = Marshal.ReadIntPtr(ai, Eng.Car); if (car != IntPtr.Zero) right += AiPanic.Right(ai, car);
 				int p = AiRacing.Position(ai); if (p >= 1 && p <= at.Length) at[p - 1] = "P" + p + " " + PitRoad.F(ai, 0xee4).ToString("0.0") + " (edge " + PitRoad.F(ai, 0xee0).ToString("0.0") + ")";
 			}
-			Say("green, metres from the middle: " + string.Join(", ", Array.FindAll(at, x => x != null)));
+			Say("green, metres from the middle: " + string.Join(", ", Array.FindAll(at, x => x != null)) + (right >= 0f ? "; plus = right" : "; plus = LEFT"));
 		}
 
 		internal static void Forget() { s_known = s_track = IntPtr.Zero; s_wait = 0; }

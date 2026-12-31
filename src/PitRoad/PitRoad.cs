@@ -41,6 +41,7 @@ namespace H5PitRoad
 		private static void Check(Assembly a)
 		{
 			if (a.GetName().Name != "Assembly-CSharp" || Interlocked.Exchange(ref s_hooked, 1) == 1) return;
+			try { DriverPictures.Install(); } catch (Exception ex) { Entrypoint.Log("driver pictures: not started: " + ex); }
 			try { Fsr3.Install(); } catch (Exception ex) { Entrypoint.Log("FSR 3 not started: " + ex); }
 			try { PitRoad.Install(new Harmony("h5.pitroad")); } catch (Exception ex) { Entrypoint.Log("pit road driving not hooked: " + ex); }
 			try { CareerTalk.Install(new Harmony("h5.careertalk")); } catch (Exception ex) { Entrypoint.Log("career answers not hooked: " + ex); }
@@ -152,6 +153,7 @@ namespace H5PitRoad
 					else if (key == "pace_lap") PaceLap.Read(val);
 					else if (key == "stage_cautions") StageCaution.Read(val);
 					else if (key == "start_formation") StartFormation.Read(val);
+					else if (key == "road_course_pole") StartFormation.ReadPole(val);
 					else if (key == "choose_rule") ChooseCone.Read(val);
 					else if (key == "ai_dnfs") AiDnf.Read(val);
 					else if (key == "damage_policy") AiDnf.ReadPolicy(val);
@@ -228,6 +230,8 @@ namespace H5PitRoad
 					"stage_cautions = " + StageCaution.Keys[StageCaution.Setting],
 					"# how the field lines up for the start and the restarts: start_formation = 2wide (the game) | single | 3wide | 4wide (as many as fit the track) | 2000s (2 wide start; restarts: lead lap single file outside, laps down inside)",
 					"start_formation = " + StartFormation.Keys[StartFormation.Setting],
+					"# the side the first car lines up on at road courses: road_course_pole = left (the game) | right",
+					"road_course_pole = " + StartFormation.PoleKeys[StartFormation.Pole],
 					"# at a restart every driver chooses his lane, you on a screen of its own: choose_rule = off | allstar (the 2020 All-Star Race only) | ovals (every oval, with start_formation = 2wide)",
 					"choose_rule = " + ChooseCone.Keys[ChooseCone.Setting],
 					"# AI cars that drop out, wrecked or with a blown engine: ai_dnfs = off (the game) | some | lot",
@@ -277,6 +281,7 @@ namespace H5PitRoad
 			try { AsTheyRun.Install(h); } catch (Exception ex) { Entrypoint.Log("as they run not hooked: " + ex); }
 			try { PaceLap.Install(h); } catch (Exception ex) { Entrypoint.Log("pace lap not hooked: " + ex); }
 			try { StartFormation.Install(h); } catch (Exception ex) { Entrypoint.Log("start formation not hooked: " + ex); }
+			try { LapsLed.Install(h); } catch (Exception ex) { Entrypoint.Log("laps led not hooked: " + ex); }
 			try { CrashLift.Install(h); } catch (Exception ex) { Entrypoint.Log("crash lift not hooked: " + ex); }
 			try { LineUp.Install(h); } catch (Exception ex) { Entrypoint.Log("line-up not hooked: " + ex); }
 			try { CautionReplay.Install(h); } catch (Exception ex) { Entrypoint.Log("caution replay not hooked: " + ex); }

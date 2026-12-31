@@ -72,9 +72,9 @@ namespace H5PitRoad
 			if (level <= 0) { s_wait = -1f; return; }                                          // AI Aggression off: only paybacks
 			if (s_wait < 0f)
 			{
-				float mean = Math.Max(12f, raceSeconds / PerRace[level]) - 7f;      // 7: about how long a move is followed
+				float many = PerRace[level] * AiMistakes.Short(raceSeconds), mean = Math.Max(12f, raceSeconds / many) - 7f;      // 7: about how long a move is followed
 				s_wait = Math.Max(3f, Math.Min(4f * mean, (float)(-Math.Log(1.0 - s_rnd.NextDouble()) * mean)));
-				if (!s_said) { s_said = true; Say("on: about " + PerRace[level].ToString("0") + " hard moves in this race, most of them late and near the front"); }
+				if (!s_said) { s_said = true; Say("on: about " + many.ToString("0") + " hard moves in this race, most of them late and near the front"); }
 			}
 			s_wait = Math.Max(0f, s_wait - STEP * (0.2f + 2.4f * progress * progress));      // 0.2 at the start, 2.6 at the end, 1 on average
 			if (s_fieldTick % 6 == 0 && (s_wait <= 0f || (progress >= 0.9f && s_extra < level))) Pick(b, h, progress);

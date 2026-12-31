@@ -35,8 +35,13 @@ Every row this plugin adds has an "About" help text, like the game's own setting
 - **Dirt tracks, rivals:** drivers no longer get angry over normal sliding, and rubbing counts half. Spinning somebody or putting them in the wall counts as before.
 - **INVOLVED box:** on dirt it could list nearly the whole field after a caution. Now it only shows the cars that were part of the wreck. The list can be shorter on paved tracks too.
 - **2022 driver photos** on the mood card are no longer cut off at the chin.
+- **Laps led** in the race results: a new LED column shows how many laps each driver led.
+- **Road Course Pole** (Options > Gameplay, below Start Formation): put the pole sitter on the right side at road courses. Left, as in stock Heat 5, is the default.
+- **Short races:** races under six minutes get fewer blown tires, blown engines, AI mistakes and hard moves, and nothing breaks by itself in the first two laps.
+- **Dirt tracks, AI drivers:** they only panic over wrecks close ahead, slow down when a tire goes, and a car that is out stays solid and visible while it pulls off.
+- **Changing the season** (2020 or 2022) should load faster.
 
-**Tested in races:** the changes for dirt tracks and the INVOLVED box, at Eldora. **Not tried in a race yet:** the save fix (checked outside the game with the game's own save code) and the Duels in a championship. If something goes wrong, please send `H5TrackLoader/pit_road.log` and `H5TrackLoader/all_tracks.log`.
+**Tested in races:** the changes for dirt tracks and short races, laps led and the INVOLVED box, at Eldora and Charlotte Dirt. **Not tried in the game yet:** the save fix (checked outside the game with the game's own save code), the Duels in a championship, Road Course Pole on Right and the faster season change. If something goes wrong, please send `H5TrackLoader/pit_road.log` and `H5TrackLoader/all_tracks.log`.
 
 ## What's new in 1.8
 
@@ -113,6 +118,7 @@ restart line-up have no setting and are always there.
   - **Crash Limiter:** cars that are hit or squeezed no longer fly through the air or spin like a top.
   - **AI DNFs:** wrecked cars and blown engines drop out. They limp to the pits, or bring out a caution when they can't move.
   - **Start Formation:** Single File, 2, 3 or 4 Wide, for starts and restarts.
+  - **Road Course Pole:** the pole sitter on the left (stock) or the right side at road courses.
   - **Last Lap Cautions:** turn them off and the race is run to the line.
 - **AI drivers** (Options > Driving > AI SETTINGS):
   - **AI Pace** (90% to 115%): when the AI is too slow or too fast even at the end of the difficulty scale. The AI also slows down less with

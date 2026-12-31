@@ -36,6 +36,7 @@ namespace H5PitRoad
 		// another physics engine (Late Models): what was found in the last one is worth nothing
 		internal static void Switch() { Idle(); s_base = IntPtr.Zero; s_off = false; s_lap = -1; s_top = 0f; }
 
+		// Dirt (2026-12-30, Charlotte Dirt): three of four cars that lost a tire kept their foot down and spun into the wall: he lifts, as below.
 		// SRX, every step: its simple car model forgets a flat tire after five seconds, so he limps to the pits at most at 65% of the pace
 		private static void Limp(IntPtr b, IntPtr h)
 		{
@@ -61,7 +62,7 @@ namespace H5PitRoad
 		private static readonly bool[] s_flat = new bool[N], s_pits = new bool[N];
 		private static bool s_hooked, s_green, s_off, s_left;
 		private static int s_steps, s_errors, s_bad, s_lap = -1, s_cautions, s_done, s_said, s_hitSaid;
-		private static bool s_spared;
+		private static bool s_spared, s_dirt;
 		private static float s_now, s_pause, s_again; private static int s_againFor = -1;
 
 		// a new race: everything is forgotten. A caution is not a new race (the laps go on)
@@ -69,8 +70,8 @@ namespace H5PitRoad
 		{
 			Array.Clear(s_rub, 0, s_rub.Length); s_top = 0f; Array.Clear(s_flat, 0, N); Array.Clear(s_pits, 0, N); Array.Clear(s_on, 0, N); for (int i = 0; i < N; i++) for (int k = 0; k < 4; k++) s_wear[i, k] = 1f;
 			for (int i = 0; i < N; i++) s_lastHit[i] = -99f;
-			s_new.Clear(); s_spared = false; s_now = s_pause = s_again = 0f; s_done = s_hitSaid = 0; s_debrisCar = -1; s_said = -1;
-			Say("on (" + Labels[level] + "): about " + PerRace[level].ToString("0") + " in this race of about " + (raceTime / 60f).ToString("0") + " minutes, more after hits; at most " + Most[level] + " AI cars");
+			s_dirt = AiMistakes.Dirt(); s_new.Clear(); s_spared = false; s_now = s_pause = s_again = 0f; s_done = s_hitSaid = 0; s_debrisCar = -1; s_said = -1;
+			Say("on (" + Labels[level] + "): about " + (PerRace[level] * AiMistakes.Short(raceTime)).ToString("0.#") + " in this race of about " + (raceTime / 60f).ToString("0") + " minutes, more after hits; at most " + Most[level] + " AI cars");
 		}
 
 		// not in a race now, or the game builds it again after a caution (that is not a new race)
@@ -96,7 +97,7 @@ namespace H5PitRoad
 					TirePop.Flap(flat, flat ? PitRoad.F(my, Eng.V) : 0f);
 				}
 				if (!green) { s_debrisCar = -1; s_again = 0f; s_new.Clear(); if (++s_steps % 60 == 0) Look(b, h, level, raceTime, false); return; }
-				if (EngineFile.Other) Limp(b, h);
+				if (EngineFile.Other || s_dirt) Limp(b, h);
 				s_now += 1f / 60f;
 				if (++s_steps % 60 != 0) return;
 				Look(b, h, level, raceTime, true);
@@ -147,7 +148,7 @@ namespace H5PitRoad
 				if (!LastLap.NoCaution) foreach (IntPtr c in cars) if (c != myCar && Number(c) >= 0 && Number(c) != whose && !AiDnf.IsOut(Number(c))) { Say("no yellow came: asked for again through car " + Number(c)); if (Yellow(b, c)) CautionReplay.Cause(whose); break; }
 				s_again = 0f;
 			}
-			float tires = Math.Max(1, cars.Count) * 4f, each = PerRace[level] / Math.Max(120f, raceTime) / tires, fade = (float)Math.Pow(0.5, 1.0 / HALF);
+			float tires = Math.Max(1, cars.Count) * 4f, many = PerRace[level] * AiMistakes.Short(raceTime), each = (s_lap < AiMistakes.EARLY ? 0f : many) / Math.Max(120f, raceTime) / tires, fade = (float)Math.Pow(0.5, 1.0 / HALF);
 			int first = s_rnd.Next(Math.Max(1, cars.Count));
 			for (int n = 0; n < cars.Count; n++)
 			{
@@ -192,7 +193,7 @@ namespace H5PitRoad
 					if (line != null) line += (k == 0 ? "" : ", ") + Names[k] + " " + (wear * 100f).ToString("0") + "% / " + hot.ToString("0") + " F / damage " + (hurt * 100f).ToString("0") + "% = x" + (fw * fh * fd).ToString("0.0") + (s_rub[num, k] > 0.003f ? " + hit " + (s_rub[num, k] * 100f).ToString("0.0") + "%" : "");
 					if (!may || !(s_rnd.NextDouble() < p)) continue;
 					may = false;
-					Blow(b, car, ai, num, k, Math.Min(20f, 0.2f * Math.Max(120f, raceTime) / PerRace[level]), "wear left " + (wear * 100f).ToString("0") + "% x" + fw.ToString("0.0") + (me ? ", " + hot.ToString("0") + " F x" + fh.ToString("0.0") : "") + ", damage x" + fd.ToString("0.0") + ", hits " + (100f * rub / p).ToString("0") + "% of the cause");
+					Blow(b, car, ai, num, k, Math.Min(20f, 0.2f * Math.Max(120f, raceTime) / many), "wear left " + (wear * 100f).ToString("0") + "% x" + fw.ToString("0.0") + (me ? ", " + hot.ToString("0") + " F x" + fh.ToString("0.0") : "") + ", damage x" + fd.ToString("0.0") + ", hits " + (100f * rub / p).ToString("0") + "% of the cause");
 				}
 				if (line != null) { s_said = s_lap / 5; Say("your tires on lap " + s_lap + ": " + line); }
 			}

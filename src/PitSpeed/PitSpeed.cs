@@ -220,6 +220,8 @@ namespace H5PitSpeed
 					H5Horsepower.DrivingRow.Install(h, "   Stage Cautions", "Stage Cautions", H5PitRoad.StageCaution.Labels, () => H5PitRoad.StageCaution.Setting, v => H5PitRoad.StageCaution.Set(v));
 					H5Horsepower.DrivingRow.Needs("Stage Cautions", () => H5Horsepower.DrivingRow.StageYellows);
 					H5Horsepower.DrivingRow.Install(h, "   Start Formation", "Start Formation", H5PitRoad.StartFormation.Labels, () => H5PitRoad.StartFormation.Setting, v => H5PitRoad.StartFormation.Set(v));
+					H5Horsepower.DrivingRow.Install(h, "   Road Course Pole", "Road Course Pole", H5PitRoad.StartFormation.PoleLabels, () => H5PitRoad.StartFormation.Pole, v => H5PitRoad.StartFormation.SetPole(v));
+					H5Horsepower.DrivingRow.Needs("Road Course Pole", () => H5PitRoad.StartFormation.Setting != 1);      // single file has no side
 					H5Horsepower.DrivingRow.Install(h, "   Choose Rule", "Choose Rule", H5PitRoad.ChooseCone.Labels, () => H5PitRoad.ChooseCone.Setting, v => H5PitRoad.ChooseCone.Set(v));
 					H5Horsepower.DrivingRow.Needs("Choose Rule", () => H5Horsepower.DrivingRow.AnyYellow);      // no cautions, no restarts
 					H5Horsepower.DrivingRow.Install(h, "   AI DNFs", "AI DNFs", H5PitRoad.AiDnf.Labels, () => H5PitRoad.AiDnf.Setting, v => H5PitRoad.AiDnf.Set(v));

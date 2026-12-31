@@ -24,7 +24,7 @@ Most of it starts OFF or as in stock Heat 5. ON from the start: AI Pit Strategy,
 
 WHERE THE SETTINGS ARE. Rows that need another setting are grey until that one is on.
  The five advanced rows (Gearing, Player Grip, Player Physics, Player Setup, AI Cars; see 5) are in Options > Driving too.
- Options > Gameplay, RACE SETTINGS   Field Size, Duplicate Cars, Pace Lap, Start Formation, Choose Rule, Start/Restart Speed, Tire Failures, AI DNFs, Damage Policy,
+ Options > Gameplay, RACE SETTINGS   Field Size, Duplicate Cars, Pace Lap, Start Formation, Road Course Pole, Choose Rule, Start/Restart Speed, Tire Failures, AI DNFs, Damage Policy,
                                      Repair After Garage, Player Repairs, Big Wrecks, Crash Limiter, Caution Calls, Racing to the Line, Stage Cautions, Last Lap Cautions
  Options > Driving, AI SETTINGS      AI Pace, AI Mistakes, AI Aggression, AI Retaliation, Payback Cooldown, Quick Race Mood, AI Pit Strategy
    PIT ROAD AND CAUTIONS             Pit Road Speed, Pit Road Driving, Pit Exit Driving, Pit Speeding Tolerance, Pit Exit Speeding Penalty, Caution Driving, Restart Driving
@@ -178,6 +178,7 @@ WHERE THE SETTINGS ARE. Rows that need another setting are grey until that one i
                      2000s (new in 1.7): two by two at the start; at restarts the lead lap lines up single file on the outside and the lapped cars on the inside, as in
                      NASCAR until 2009. The free pass and waved-around cars get a lap back: to the tail when that puts them on the lead lap, else to the inside. With 10 laps or less to go everybody is in one line, lead lap in front.
                      The All-Star Races and Late Model races keep their own restarts.
+   Road Course Pole  Left (default, as in stock Heat 5) / Right: the side the pole sitter starts on at road courses; the whole grid changes sides. Not with Single File.
    Big Wrecks        Off (default) / Some / A Lot: AI cars that are hit hard lose control instead of bouncing off, so a wreck can grow. It builds up
                      over the race. Expect more cautions. New in 1.7: drivers who come up on a wreck may panic (freeze, lock up, swerve or go for the gap).
    Crash Limiter     On (THE DEFAULT) or Off (stock): a hit or a squeeze can't throw a car high into the air or spin it like a top. Your car too.
@@ -311,7 +312,13 @@ V1.8.1 - 30 December 2026
   - Dirt tracks: drivers no longer get angry over normal sliding, and rubbing counts half.
   - Fixed: the INVOLVED box could list nearly the whole field on dirt. The list can be shorter on paved tracks too.
   - Fixed: 2022 driver photos on the mood card were cut off at the chin.
-  - Not tried in a race yet: the save fix (checked outside the game with the game's own save code) and the Duels in a championship.
+  Added to the 1.8.1 download later on 30 December:
+  - New: laps led in the race results (column LED).
+  - New: Road Course Pole (Options > Gameplay): Left (default, as in stock Heat 5) or Right, the side the pole sitter starts on at road courses. Offline.
+  - Changed: races under six minutes have fewer blown tires, blown engines, AI mistakes and hard moves; nothing breaks by itself in the first two laps (a hit can still cost a tire).
+  - Changed: on dirt, AI drivers only panic over wrecks close ahead and slow down when a tire goes; a car that is out stays solid and visible while it pulls off.
+  - Changed: changing between the 2020 and 2022 seasons should load faster.
+  - Not tried in the game yet: the save fix (checked outside the game with the game's own save code), the Duels in a championship, Road Course Pole on Right and the faster season change.
 
 V1.8 - 30 December 2026
   - New: FSR 3 upscaling and Frame Cap (Options > Display, below Shadow Quality).
