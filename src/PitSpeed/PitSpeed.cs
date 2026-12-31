@@ -219,6 +219,8 @@ namespace H5PitSpeed
 					H5Horsepower.DrivingRow.Install(h, "   Last Lap Cautions", "Last Lap Cautions", H5PitRoad.LastLap.Labels, () => H5PitRoad.LastLap.Setting, v => H5PitRoad.LastLap.Set(v));
 					H5Horsepower.DrivingRow.Install(h, "   Stage Cautions", "Stage Cautions", H5PitRoad.StageCaution.Labels, () => H5PitRoad.StageCaution.Setting, v => H5PitRoad.StageCaution.Set(v));
 					H5Horsepower.DrivingRow.Needs("Stage Cautions", () => H5Horsepower.DrivingRow.StageYellows);
+					H5Horsepower.DrivingRow.Install(h, "   Stage Laps", "Stage Laps", H5PitRoad.StageCaution.LengthLabels, () => H5PitRoad.StageCaution.Length, v => H5PitRoad.StageCaution.SetLength(v));
+					H5Horsepower.DrivingRow.Needs("Stage Laps", () => H5Horsepower.DrivingRow.StageYellows);
 					H5Horsepower.DrivingRow.Install(h, "   Start Formation", "Start Formation", H5PitRoad.StartFormation.Labels, () => H5PitRoad.StartFormation.Setting, v => H5PitRoad.StartFormation.Set(v));
 					H5Horsepower.DrivingRow.Install(h, "   Road Course Pole", "Road Course Pole", H5PitRoad.StartFormation.PoleLabels, () => H5PitRoad.StartFormation.Pole, v => H5PitRoad.StartFormation.SetPole(v));
 					H5Horsepower.DrivingRow.Needs("Road Course Pole", () => H5PitRoad.StartFormation.Setting != 1);      // single file has no side

@@ -1,4 +1,4 @@
-// NH5 Enhancements 1.8.1 (2026-12-30): + Road Course Pole, laps led in the race results (LapsLed.cs), quicker season change; + FSR 3 and Frame Cap (Fsr3.cs, FsrAuto.cs), smart cautions, racing to the line, pace lap, Daytona Duels (AllTracks\Duels.cs), driver names, About texts on Options > Display.
+// NH5 Enhancements 1.8.5 (2026-12-31): Engine Power marked as beta, cars over 200 mph at superspeedways (CornerCarry.cs), + longer gears at Jefferson and Richmond Dirt, OVERTIME by the engine's own sign, Stage Laps, tires that hold at superspeedways with more power; 1.8.1: + Road Course Pole, laps led in the race results (LapsLed.cs), quicker season change; + FSR 3 and Frame Cap (Fsr3.cs, FsrAuto.cs), smart cautions, racing to the line, pace lap, Daytona Duels (AllTracks\Duels.cs), driver names, About texts on Options > Display.
 // NH5 Enhancements 1.7 (2026-12-29): + panic near wrecks (AiPanic.cs), more ways to spin (AiMistakes.cs), calmer blowovers (Flight.cs).
 // NH5 Enhancements 1.6 (2026-12-27): + replays, tickers and other displays, big wrecks, DNFs, start formation, crash limiter (PitRoad\).
 // NH5 Enhancements 1.5 (2026-12-26): + All Tracks (AllTracks\, was H5AllTracks.dll), AI drivers, tire failures, caution and restart driving, dirt (PitRoad\).
@@ -22,9 +22,9 @@ using System.Threading;
 
 [assembly: AssemblyTitle("NH5 Enhancements")]
 [assembly: AssemblyProduct("NH5 Enhancements")]
-[assembly: AssemblyVersion("1.8.1.0")]
-[assembly: AssemblyFileVersion("1.8.1.1")]
-[assembly: AssemblyInformationalVersion("1.8.1")]
+[assembly: AssemblyVersion("1.8.5.0")]
+[assembly: AssemblyFileVersion("1.8.5.0")]
+[assembly: AssemblyInformationalVersion("1.8.5")]
 
 namespace NH5Enhancements
 {

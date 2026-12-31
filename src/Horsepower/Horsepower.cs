@@ -517,7 +517,7 @@ namespace H5Horsepower
 			l.Add("ai = " + (s_ai ? "follow" : "off") + "   # follow: AI skill raised with the power so the AI cars keep up; off: AI unchanged");
 			l.Add("ai_pace = " + s_pace + "   # how fast the AI cars drive, in percent (90-115), on top of the game's difficulty and the ai line");
 			l.Add("advanced = " + (s_moreRows ? "on" : "off") + "   # on: Options > Driving also shows Gearing, Player Grip, Player Physics, Player Setup and AI Cars (after a game restart)");
-			l.Add("hold_up = " + (s_hold ? "on" : "off") + "   # on (default): stiffer AI springs and longer bump stops for you as power and downforce go up, so the cars do not drag on the track, and AI cars that slide sideways lose the added grip instead of rolling over | off");
+			l.Add("hold_up = " + (s_hold ? "on" : "off") + "   # on (default): stiffer AI springs and longer bump stops for you as power and downforce go up, so the cars do not drag on the track, your tires keep their hold under the higher load at Daytona / Talladega, and AI cars that slide sideways lose the added grip instead of rolling over | off");
 			l.Add("cg = " + (s_cg ? "auto" : "stock") + "   # centre of gravity: stock (default) | auto (lowered as Tire Grip goes up - made the car loose, 2026-12-19)");
 			l.Add("stiff = " + (StiffExp == 1f ? "full" : StiffExp == 0f ? "none" : StiffExp == 0.5f ? "half" : StiffExp.ToString(CultureInfo.InvariantCulture)) + "   # tire stiffness with Tire Grip: full (x grip) | half (x square root of grip, default) | none | 0-1");
 			l.Add("smooth = " + SmoothLabels[s_smooth].ToLowerInvariant() + "   # smooth power: off | mild | strong - less of the extra torque at low revs, same top-end power");
@@ -746,10 +746,11 @@ namespace H5Horsepower
 			try
 			{
 				s_active = Math.Abs(s_pct - 100f) >= 0.01f;
-				s_active = s_active || Math.Abs(GripFactor - 1f) > 0.001f || s_bal != 0 || s_ssBal != 0 || s_match || s_break != 0;
+				s_active = s_active || Math.Abs(GripFactor - 1f) > 0.001f || s_bal != 0 || s_ssBal != 0 || s_match || s_break != 0 || (IsSuper() && H5DraftEffect.Feature.Times > 1f);
+				if (!s_active) PushGrip = LoadCap = 1f;      // nobody calls Load then
 				if (__result == null || __result is Wrap || !s_active) return;
 				s_logged = 0; s_gearLogged = 0; s_cmpLogged = 0; s_cmpAi = 0; s_setupCmp = 0; s_gripLogged = 0; s_breakLogged = 0;
-				s_done.Clear(); s_held.Clear(); s_holdLogged = 0;
+				s_done.Clear(); s_held.Clear(); s_loaded.Clear(); s_holdLogged = 0;
 				string inner = __result.GetType().Name;
 				float ef = EngFactor;
 				__result = new Wrap(__result, ef);
@@ -847,27 +848,37 @@ namespace H5Horsepower
 		internal static float Need(float power, float down) { float v2 = (float)Math.Pow(Math.Max(0.25f, power), 2.0 / 3.0); return Math.Max(0f, 0.4f * (BANK * (v2 - 1f) + AERO * (v2 * down - 1f))); }
 		internal static void Stops(float need, float rate, float height, float ride, out float r, out float h)
 		{
-			float most = Math.Max(height, Math.Min(3f, 0.6f * ride)); r = rate; h = Math.Min(most, height + need / Math.Max(100f, rate));
-			if (h >= most) r = Math.Min(2000f, Math.Max(rate, need / Math.Max(0.5f, most - height)));
+			// long and soft before short and hard: 2000 lb/in over 3 inches carried the car at 336 mph but made it bounce (test9). 1300 over 4 carries the same (tools/re/spin_model/bounce.py)
+			float most = Math.Max(height, Math.Min(4f, 0.8f * ride)); r = rate; h = Math.Min(most, height + need / Math.Max(100f, rate));
+			if (h >= most) r = Math.Min(1300f, Math.Max(rate, 0.8f * need / Math.Max(1f, most)));
 		}
+		// Stiffer springs and bump stops on Heat 5's own dampers make the car bounce, about 5 times a second at the 2400 lb/in of test9, and the tires lose and find the road each time: "insane wiggle in the turns" (2026-12-30).
+		// A corner of the car = 950 lb, k = springs and stops together in lb/in. The engine's damper (0x1800275d0, 0x180026ea0) pushes back with 0.8 x its number per foot a second. A third of what stops a bounce at once: Heat 5
+		// has about that, and more hands every bump of the road on to the tires. The garage's slider still goes from soft to hard around it. was = the spring rate Heat 5 made the dampers for: nothing changes when k is not above it
+		internal static float Damper(float k) { return 0.35f * 2f * (float)Math.Sqrt(Math.Min(2600f, k) * 950f / 386f) * 12f / 0.8f; }
+		private static string Damp(Axle a, float was, float k)
+		{
+			float w = Math.Max(0f, Math.Min(1f, k / was - 1f)), t = Damper(k); if (w < 0.02f) return "";
+			a.bump = Damp(a.bump, t, w); a.rebound = Damp(a.rebound, t, w); return ", dampers " + F(a.bump.x) + "-" + F(a.bump.y);
+		}
+		private static MGIGeom.Point2D Damp(MGIGeom.Point2D p, float t, float w) { return new MGIGeom.Point2D(p.x + Math.Max(0f, 0.7f * t - p.x) * w, p.y + Math.Max(0f, 1.2f * t - p.y) * w); }
 		private static Axle Hold(Axle a, string what)
 		{
 			if (a == null || !s_hold || a.ride.x < 3f || a.ride.x > 8f) return a;      // the dirt cars stand 12 inches up
 			foreach (object o in s_held) if (ReferenceEquals(o, a)) return a;
 			s_held.Add(a);
-			bool sup = IsSuper(); float need = Need(sup ? SsFactor : EngFactor, sup ? 1.064f * SsDown[s_ss] : 1f); if (sup && s_ss == 0) need = Need(SsFactor, 1f);
+			bool sup = IsSuper(); float need = sup ? 0.4f * AERO * Math.Max(0f, (float)Math.Pow(Math.Max(1f, SsNeed), 2.0 / 3.0) * (s_ss == 0 ? 1f : 1.064f * SsDown[s_ss]) - 1f) : Need(EngFactor, 1f);      // Daytona / Talladega: only the downforce, the corner itself is PitRoad/CornerCarry.cs
 			if (need < 20f) return a;
 			string was;
 			if (what.StartsWith("Lite", StringComparison.Ordinal))
 			{
-				float k = Math.Min(2f, 1f + need / 2000f), d = (float)Math.Sqrt(k);      // the dampers go with the root of it, or the cars would bounce
-				a.bump = new MGIGeom.Point2D(a.bump.x * d, a.bump.y * d); a.rebound = new MGIGeom.Point2D(a.rebound.x * d, a.rebound.y * d);
-				 was = "springs " + F(a.rate.x) + "-" + F(a.rate.y); a.rate = new MGIGeom.Point2D(a.rate.x * k, a.rate.y * k); was += " -> " + F(a.rate.x) + "-" + F(a.rate.y);
+				float k = Math.Min(2f, 1f + need / 2000f), top = a.rate.y;
+				 was = "springs " + F(a.rate.x) + "-" + F(a.rate.y); a.rate = new MGIGeom.Point2D(a.rate.x * k, a.rate.y * k); was += " -> " + F(a.rate.x) + "-" + F(a.rate.y) + Damp(a, top, a.rate.y);
 			}
 			else
 			{
 				if (!(a.rubber_rate > 0f)) return a;
-				float r, h; Stops(need, a.rubber_rate, a.rubber_height, a.ride.x, out r, out h); was = "bump stops " + F(a.rubber_rate) + " lb/in over " + F(a.rubber_height) + " in -> " + F(r) + " over " + F(h); a.rubber_rate = r; a.rubber_height = h;
+				float r, h; Stops(need, a.rubber_rate, a.rubber_height, a.ride.x, out r, out h); float soft = 0.5f * (a.rate.x + a.rate.y); string damp = Damp(a, soft + a.rubber_rate, soft + r); was = "bump stops " + F(a.rubber_rate) + " lb/in over " + F(a.rubber_height) + " in -> " + F(r) + " over " + F(h) + damp; a.rubber_rate = r; a.rubber_height = h;
 			}
 			if (s_holdLogged++ < 4) Entrypoint.Log("hold up (" + what + "): " + need.ToString("0") + " lb more on a wheel, " + was);
 			return a;
@@ -883,6 +894,34 @@ namespace H5Horsepower
 		}
 		// how much more the AI's tires grip than Heat 5's, 1 = not more
 		internal static float AiGrip { get { return !s_hold || LessGrip || !s_active ? 1f : Math.Max(1f, GripFactor); } }
+
+		// 2026-12-30, "the super speedways with super power is still too loose": a tire's cornering stiffness is a parabola in the wheel's load through (stiff_load1, stiff_c1) and (stiff_load2, stiff_c2)
+		// (physimpl 0x1800473c0, no floor): most at 2300 lb, nothing at 4590 lb, backwards above, and the engine lets a wheel carry 5000 lb. The outside wheels in the banking carry about 3450 lb at 205 mph
+		// and 5000 or more with 200 % power. The curve is stretched along the load by as much as the load grows (speed^2 = power^(2/3)): both points move out together; at 1500-2000 lb a tire gets up to 29 % stiffer with it.
+		// Daytona / Talladega only, the full model's tires only (yours); nothing changes at 100 %. Off with hold_up = off.
+		private static readonly List<object> s_loaded = new List<object>();
+		// how much more your tires grip than Heat 5's at Daytona / Talladega, 1 = elsewhere: for PitRoad/GripLimit.cs. Known once the cars are made
+		internal static float PushGrip = 1f;
+		// The AI's tires (Lite axles): most at 1970 lb, nothing at 3940, backwards above. 2026-12-30 tester, 500 % power, "everyone died", "we just need to fix the issue with more power": at 250 mph in the
+		// banking the outside wheels carry 4600 lb, the back tires of an AI car hold next to nothing together, the car comes around by itself and takes the pack with it. And no wheel, yours or theirs, may
+		// carry more than 5000 lb (22250 N, the engine's constant): at 300 mph the banking asks for 6500, so the cars go through their springs. LoadCap = times that, set by PitRoad/GripLimit.cs.
+		internal static float LoadCap = 1f;
+		// The Draft Effect makes the cars faster as well: 300 -> 336 mph at 5x (test8 at Talladega), speed^2 x1.25. As power that would be: Daytona / Talladega only
+		internal static float DraftSpeed(float draft) { return 1f + 0.0625f * Math.Max(0f, Math.Min(5f, draft) - 1f); }
+		private static float SsNeed { get { return SsFactor * (float)Math.Pow(DraftSpeed(H5DraftEffect.Feature.Times), 1.5); } }
+		internal static float More(float power, float most) { return Math.Max(1f, Math.Min(most, (float)Math.Pow(Math.Max(1f, power), 2.0 / 3.0))); }
+		private static Axle Load(Axle a, string what)
+		{
+			LoadCap = s_hold && s_active && IsSuper() ? More(SsNeed, 2f) : 1f;
+			PushGrip = s_hold && s_active && IsSuper() ? Math.Max(1f, GripFactor) : 1f;
+			if (a == null || !s_hold || !IsSuper() || !(a.stiff_load1 > 0f) || !(a.stiff_load2 > a.stiff_load1)) return a;
+			float s = More(SsNeed, 1.6f); if (s < 1.01f) return a;
+			foreach (object o in s_loaded) if (ReferenceEquals(o, a)) return a;
+			s_loaded.Add(a);
+			a.stiff_load1 *= s; a.stiff_load2 *= s; a.stiff_c1 *= s; a.stiff_c2 *= s;
+			Entrypoint.Log("tire load (" + what + "): stiffness curve stretched x" + F(s) + ", now " + F(a.stiff_c1) + " at " + F(a.stiff_load1) + " lb, " + F(a.stiff_c2) + " at " + F(a.stiff_load2) + " lb");
+			return a;
+		}
 
 		private static Axle Break(Axle a, string what)
 		{
@@ -939,10 +978,10 @@ namespace H5Horsepower
 			string ICarPhysicsData.FriendlyName() { return m_in.FriendlyName(); }
 			Chassis ICarPhysicsData.MakeChassis() { return LowerCg(m_in.MakeChassis()); }
 			Transmission ICarPhysicsData.MakeTransmission() { return m_in.MakeTransmission(); }
-			Axle ICarPhysicsData.MakeLiteFrontAxle() { return Hold(Fade(Grip(m_in.MakeLiteFrontAxle(), "LiteFrontAxle")), "LiteFrontAxle"); }
-			Axle ICarPhysicsData.MakeLiteRearAxle() { return Hold(Fade(Grip(m_in.MakeLiteRearAxle(), "LiteRearAxle")), "LiteRearAxle"); }
-			Axle ICarPhysicsData.MakeFrontAxle() { return Hold(Break(Grip(MatchLite(m_in.MakeFrontAxle(), s_match ? m_in.MakeLiteFrontAxle() : null, "front"), "FrontAxle"), "front"), "FrontAxle"); }
-			Axle ICarPhysicsData.MakeRearAxle() { return Hold(Break(Grip(MatchLite(m_in.MakeRearAxle(), s_match ? m_in.MakeLiteRearAxle() : null, "rear"), "RearAxle"), "rear"), "RearAxle"); }
+			Axle ICarPhysicsData.MakeLiteFrontAxle() { return Hold(Load(Fade(Grip(m_in.MakeLiteFrontAxle(), "LiteFrontAxle")), "AI front"), "LiteFrontAxle"); }
+			Axle ICarPhysicsData.MakeLiteRearAxle() { return Hold(Load(Fade(Grip(m_in.MakeLiteRearAxle(), "LiteRearAxle")), "AI rear"), "LiteRearAxle"); }
+			Axle ICarPhysicsData.MakeFrontAxle() { return Hold(Break(Load(Grip(MatchLite(m_in.MakeFrontAxle(), s_match ? m_in.MakeLiteFrontAxle() : null, "front"), "FrontAxle"), "front"), "front"), "FrontAxle"); }
+			Axle ICarPhysicsData.MakeRearAxle() { return Hold(Break(Load(Grip(MatchLite(m_in.MakeRearAxle(), s_match ? m_in.MakeLiteRearAxle() : null, "rear"), "RearAxle"), "rear"), "rear"), "RearAxle"); }
 			Engine ICarPhysicsData.MakeEngine() { return Scale(m_in.MakeEngine(), m_f, "engine"); }
 			List<OnCarTVCamera> ICarPhysicsData.GetOnCarTVCameras() { return m_in.GetOnCarTVCameras(); }
 

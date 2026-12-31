@@ -41,7 +41,7 @@ namespace H5PitRoad
 		private sealed class Word { public TextMeshProUGUI t; public float size, mid; public bool slant, thin; public float wide, stretch = 1f; }
 		private sealed class Cell { public GameObject go; public RectTransform rect; public Image box, plate, number, back; public Word place, name, gap, digits; public int at = -1, car = -1; public Rect box0; public float wide; public CarEntry entry; public float w, want, lead; public bool mine; public int tint = -1; }
 
-		private static Ticker s_t; private static int s_errors; private static float s_split = -99f; private static bool s_told; private static int s_laps0, s_laps1; private static object s_raceOf;
+		private static Ticker s_t; private static int s_errors; private static float s_split = -99f; private static bool s_told; private static int s_laps0, s_laps1; private static object s_raceOf; private bool extraWas;
 		private static Sprite[] s_tnt, s_air;
 		private static Sprite s_bar, s_flag, s_plate, s_slant, s_chequer, s_lead;
 		private static readonly LCarStats s_stats = new LCarStats();
@@ -130,9 +130,12 @@ namespace H5PitRoad
 		private static bool Overtime(object px, int laps, int at)
 		{
 			if (!ReferenceEquals(px, s_raceOf)) { s_laps0 = 0; s_raceOf = px; }
-			int was = s_laps0; s_laps0 = SegmentMath.Planned(s_laps0, EngineFile.Other ? s_laps1 : laps, laps, at);      // Heat 5's own engine: every added lap is overtime, as before
-			 if (laps != s_laps1 && was > 0 && laps > was) Entrypoint.Log("ticker: the race goes from " + s_laps1 + " to " + laps + " laps, leader on lap " + at + (s_laps0 < laps ? ": overtime" : ": laps of the caution added, no overtime"));
-			s_laps1 = laps; return laps > s_laps0 && (!EngineFile.Other || laps - at <= 1);
+			int was = s_laps0; s_laps0 = SegmentMath.Planned(s_laps0, s_laps1, laps, at); int sign = SegmentRace.OvertimeSign();
+			 if (laps != s_laps1 && was > 0 && laps > was) Entrypoint.Log("ticker: the race goes from " + s_laps1 + " to " + laps + " laps, leader on lap " + at + ((sign < 0 ? s_laps0 < laps : sign > 0) ? ": overtime" : ": laps of the caution added, no overtime"));
+			s_laps1 = laps;
+			// 2026-12-30, a mod user, Jefferson with stages: stuck on 2 TO GO. After a stage break Heat 5's engine makes the race longer when the caution took too much of the next stage (0x46840), anywhere in
+			// the race. That is no overtime, and it does not set its own overtime sign for it (0x5dc21): that sign counts. Without it (SRX's engine, online) by the laps
+			return sign >= 0 ? sign > 0 : laps > s_laps0 && laps - at <= (EngineFile.Other ? 1 : 2);
 		}
 		// the same for the signs, with the ticker off too
 		internal static bool Overtime(MGIGameMaster gm, MGIPhysXProvider px)
@@ -152,7 +155,7 @@ namespace H5PitRoad
 			bool extra = more && !SegmentRace.On;      // overtime: the game makes the race longer. two laps, so 2 TO GO until the white flag, then FINAL LAP (tester 2026-12-28)
 			                                          // the leader is over the line, or the race ended under yellow
 			bool anew = raceOf != null && !ReferenceEquals(px, raceOf); raceOf = px;      // a race started again on its first lap
-			if (anew || at != lapAt || laps != lapOf || over != done) { if (over && !done) Entrypoint.Log("ticker: FINISH, leader on lap " + s_stats.cur_lap + " of " + laps + ", flag " + f); done = over; if (lapHead != null) Put(lapHead, over || extra ? " " : "LAP"); if (anew || at < lapAt) { stillNext = -1f; if (Board) FirstBoard(); else if (Paged) FirstPage(); before.Clear(); lastLap.Clear(); restart = -1f; flagWas = -1; }                                        // the race was started again
+			if (anew || at != lapAt || laps != lapOf || over != done || extra != extraWas) { extraWas = extra; if (over && !done) Entrypoint.Log("ticker: FINISH, leader on lap " + s_stats.cur_lap + " of " + laps + ", flag " + f); done = over; if (lapHead != null) Put(lapHead, over || extra ? " " : "LAP"); if (anew || at < lapAt) { stillNext = -1f; if (Board) FirstBoard(); else if (Paged) FirstPage(); before.Clear(); lastLap.Clear(); restart = -1f; flagWas = -1; }                                        // the race was started again
 				else if (style == SPD && at != lapAt) { before = lastLap; lastLap = new Dictionary<int, int>(); for (int i = 0; i < n; i++) lastLap[order[i]] = i; }
 				lapAt = at; lapOf = laps; if (style != FOX20 && !Board) { string of = " OF " + laps.ToString(CultureInfo.InvariantCulture); Put(lap, over ? "FINISH" : extra ? (at >= laps ? "FINAL LAP" : "2 TO GO") : style == FOX01 ? (at >= laps ? "LAST LAP" : (laps - at + 1).ToString(CultureInfo.InvariantCulture) + " TO GO") : style == NBC15 ? (at >= laps ? "LAST LAP" : (laps - at + 1).ToString(CultureInfo.InvariantCulture) + " <size=74%>TO GO</size>") : style == FOX16 ? at.ToString(CultureInfo.InvariantCulture) + " <size=74%>OF</size> " + laps.ToString(CultureInfo.InvariantCulture) : (style == ESPN || style == SPD || style == TNT01 || style == TNT04 || style == NBC05 ? "LAP " : "") + at.ToString(CultureInfo.InvariantCulture) + (style == TNT13 ? "/" + laps.ToString(CultureInfo.InvariantCulture) : style == ESPN11 ? " | " + laps.ToString(CultureInfo.InvariantCulture) : of)); } flagAt = -99; }
 			if ((int)f != flagAt)

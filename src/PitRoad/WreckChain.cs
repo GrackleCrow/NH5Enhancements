@@ -38,6 +38,7 @@ namespace H5PitRoad
 			}
 			return r;
 		}
+		internal const int HUGE = 8;      // cars in a wreck: nobody races to the line through that (RaceBack)
 		internal static float Near(float miles) { return miles >= 2.3f ? 120f : miles > 0f && miles < 0.9f ? 40f : 60f; }      // at 200 mph a car needs longer to stop, and at half a mile 60 m is everywhere
 		private static bool Passes(int[] last, int car, int k, Func<int, int, float> speed) { return last[car] != int.MinValue && (k - last[car] <= TOUCH || speed(car, k) < STANDS); }
 	}

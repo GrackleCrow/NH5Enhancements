@@ -28,6 +28,8 @@ namespace H5PitRoad
 		private static readonly int[] s_col = new int[N], s_row = new int[N], s_lane = new int[N], s_force = new int[N];
 
 		internal static bool On { get { return s_f != null && s_f.green; } }                               // laps are added here: no overtime
+		internal static bool Event { get { return s_f != null; } }                                             // an All-Star format runs
+		internal static int RaceLaps(IntPtr obs) { return Marshal.ReadInt32(obs, LAPS); }
 		internal static bool MustStop { get { return s_f != null && s_f.average && s_break && s_last; } }      // four tires for everybody: Pit Strategy keeps out of it
 
 		// before every physics step, after the parts that decide the AI's stops. b = physimpl.dll (checked), live = an offline race that runs, h = the only player's hybrid driver or 0
@@ -266,6 +268,11 @@ namespace H5PitRoad
 		{
 			IntPtr rc = Marshal.ReadIntPtr(b, AiMistakes.RVA_RACE_CONTROL); if (!CautionDrive.Known(b, rc)) return IntPtr.Zero;
 			IntPtr obs = Marshal.ReadIntPtr(rc, OBSERVER); return obs == IntPtr.Zero || Marshal.ReadIntPtr(obs).ToInt64() != b.ToInt64() + RVA_OBSERVER_VT ? IntPtr.Zero : obs;
+		}
+		// Heat 5's own overtime sign: 1 = the race went past its last lap under yellow, 0 = no, -1 = not known
+		internal static int OvertimeSign()
+		{
+			IntPtr b = PitRoad.Engine(); if (b == IntPtr.Zero) return -1; IntPtr obs = Observer(b); return obs == IntPtr.Zero ? -1 : Marshal.ReadByte(obs, OVERTIME) != 0 ? 1 : 0;
 		}
 		internal static int Lead(IntPtr obs) { int m = 0; for (int i = 0; i < Number(obs); i++) m = Math.Max(m, Marshal.ReadInt32(At(obs, i), 8)); return m; }
 		private static bool AllIn(IntPtr obs) { for (int i = 0; i < Number(obs); i++) if ((Marshal.ReadInt32(At(obs, i), 4) & 12) == 0) return false; return true; }

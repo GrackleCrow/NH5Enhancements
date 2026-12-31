@@ -23,7 +23,7 @@ namespace H5Horsepower
 			// 2026-12-27 tester. The game's last group of a page needs no heading of ours: rows added at the
 			// end of the list stand in it. Driving: AI SETTINGS, Gameplay: RACE SETTINGS. So these two groups have to come first on their page (Under).
 			new string[] { "AI DRIVERS", "AI Pace", "AI Mistakes", "AI Aggression", "AI Retaliation", "Payback Cooldown", "Quick Race Mood", "AI Pit Strategy", "AI Cars" },
-			new string[] { "RACE", "Field Size", "Duplicate Cars", "Pace Lap", "Start Formation", "Road Course Pole", "Choose Rule", "Start/Restart Speed", "Tire Failures", "AI DNFs", "Damage Policy", "Repair After Garage", "Player Repairs", "Big Wrecks", "Crash Limiter", "Caution Calls", "Racing to the Line", "Stage Cautions", "Last Lap Cautions" },
+			new string[] { "RACE", "Field Size", "Duplicate Cars", "Pace Lap", "Start Formation", "Road Course Pole", "Choose Rule", "Start/Restart Speed", "Tire Failures", "AI DNFs", "Damage Policy", "Repair After Garage", "Player Repairs", "Big Wrecks", "Crash Limiter", "Caution Calls", "Racing to the Line", "Stage Cautions", "Stage Laps", "Last Lap Cautions" },
 			new string[] { "PIT ROAD AND CAUTIONS", "Pit Road Speed", "Pit Road Driving", "Pit Exit Driving", "Pit Speeding Tolerance", "Pit Exit Speeding Penalty", "Caution Driving", "Restart Driving" },
 			new string[] { "ENGINE", "Engine Power", "Smooth Power", "Short Track Power", "Gearing" },
 			new string[] { "TIRES AND HANDLING", "Tire Grip", "Tire Breakaway", "Tire Heat", "Handling Balance", "Superspeedway Balance", "Superspeedway Stability", "Player Grip", "Player Physics", "Player Setup" },
@@ -192,7 +192,7 @@ namespace H5Horsepower
 		{
 			int v = 0;
 			try { v = r.get(); } catch (Exception) { }
-			MachVListSubDataElement el = MachDataElementUtil.MakeVListSubDataElement(r.id, r.title, MachDataElementUtil.CreateControlNodes(r.choices), Mathf.Clamp(v, 0, r.choices.Length - 1).ToString());
+			MachVListSubDataElement el = MachDataElementUtil.MakeVListSubDataElement(r.id, r.title == "Engine Power" ? "Engine Power (Beta)" : r.title, MachDataElementUtil.CreateControlNodes(r.choices), Mathf.Clamp(v, 0, r.choices.Length - 1).ToString());
 			r.data = el;
 			if (!Used(r)) { r.data.SetIsEnabled(false); r.data.SetIsSelectable(false); }      // grey from the start
 			return el;

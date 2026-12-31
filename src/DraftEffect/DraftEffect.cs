@@ -49,6 +49,7 @@ namespace H5DraftEffect
 
 		private static int s_started, s_done, s_logs;
 		private static float s_mul = 1f;
+		internal static float Times { get { return s_mul > 0f ? s_mul : 1f; } }      // the last race's choice
 		private static string s_level = "stock";
 		private static FieldInfo s_table;
 		private static object s_lastTable;

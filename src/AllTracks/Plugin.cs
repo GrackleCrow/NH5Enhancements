@@ -28,7 +28,7 @@ namespace H5AllTracks
 			try { File.WriteAllText(Entrypoint.LogPath(), ""); } catch (Exception) { }
 			try
 			{
-				Entrypoint.Log("All Tracks (NH5 Enhancements 1.8.1) started; track loader " + (Loader.Asm == null ? "none found" : Loader.Asm.GetName().Name + " " + Loader.Version()));
+				Entrypoint.Log("All Tracks (NH5 Enhancements 1.8.5) started; track loader " + (Loader.Asm == null ? "none found" : Loader.Asm.GetName().Name + " " + Loader.Version()));
 				if (!ReadSettings()) { Entrypoint.Log("off (on = 0 in all_tracks.txt)"); return; }
 				Harmony h = new Harmony("h5.alltracks");
 				// the race fallbacks first: without them the added races must not be offered

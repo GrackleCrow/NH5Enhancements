@@ -152,6 +152,7 @@ namespace H5PitRoad
 					else if (key == "race_to_the_line") RaceBack.Read(val);
 					else if (key == "pace_lap") PaceLap.Read(val);
 					else if (key == "stage_cautions") StageCaution.Read(val);
+					else if (key == "stage_laps") StageCaution.ReadLength(val);
 					else if (key == "start_formation") StartFormation.Read(val);
 					else if (key == "road_course_pole") StartFormation.ReadPole(val);
 					else if (key == "choose_rule") ChooseCone.Read(val);
@@ -228,6 +229,8 @@ namespace H5PitRoad
 					"pace_lap = " + PaceLap.Keys[PaceLap.Setting],
 					"# a caution in the last laps of a stage ends the stage there: stage_cautions = 4 (the game) | 10",
 					"stage_cautions = " + StageCaution.Keys[StageCaution.Setting],
+					"# a stage caution that takes a good part of the next stage: stage_laps = game (that stage gets its laps back, the race gets longer) | fixed (the stages and the race end as planned)",
+					"stage_laps = " + StageCaution.LengthKeys[StageCaution.Length],
 					"# how the field lines up for the start and the restarts: start_formation = 2wide (the game) | single | 3wide | 4wide (as many as fit the track) | 2000s (2 wide start; restarts: lead lap single file outside, laps down inside)",
 					"start_formation = " + StartFormation.Keys[StartFormation.Setting],
 					"# the side the first car lines up on at road courses: road_course_pole = left (the game) | right",
@@ -482,7 +485,11 @@ namespace H5PitRoad
 			CautionDrive.Step(b, live, h);
 			LastLap.Step(b, live, h);
 			StageCaution.Step(b, live);
+			SpinLog.Step(b, live, h);
+			GripLimit.Step(b, live, h);
+			RideLog.Step(b, live, h);
 			AiMistakes.Step(b, live, h);
+			CornerCarry.Step(b, live, h);
 			GrilleDebris.Step(b, live, h);
 		}
 

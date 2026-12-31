@@ -2,7 +2,7 @@
 // Tester (2026-12-25): "i want to keep the same physics per series" -> every series keeps its own chassis, engine, gearbox and tires everywhere (a
 // series mod's own physics too). Only what a track lacks for that series is filled in: setups, AI line, AI pace.
 // 1. Cup / Xfinity / Truck cars on dirt: Heat 5's own setups for Cup cars at Bristol Dirt (setups are shares of each chassis' own range) with pavement
-//    gears; at Jefferson, a road course, that track's setups. The tracks' only recorded AI line is the dirt cars' (without a line for its league the AI
+//    gears (longer ones where the straights are long: Jefferson, Richmond Dirt); at Jefferson, a road course, that track's setups. The tracks' only recorded AI line is the dirt cars' (without a line for its league the AI
 //    crawls down the middle at 70 mph): use that at DirtAi of the pace. 0.80 (Heat 5's trucks at Eldora and Cup cars at Bristol Dirt
 //    against the dirt cars) was too slow: tester, Charlotte Dirt at 100, AI leader 18.9 s a lap, then 16.6-17.5 s with the tester ahead -> 0.90;
 //    then "bumped a little" -> 0.95 (100 is now what 105 was).
@@ -150,8 +150,8 @@ namespace H5AllTracks
 		private class Gears : ID2DLeagueSpecificTrackData, ID2DCarSetups
 		{
 			private readonly ID2DLeagueSpecificTrackData m_orig;
-			private readonly bool m_dirtCar, m_five;
-			public Gears(ID2DLeagueSpecificTrackData orig, bool dirtCar, bool five) { m_orig = orig; m_dirtCar = dirtCar; m_five = five; }
+			private readonly bool m_dirtCar, m_five, m_road, m_long;
+			public Gears(ID2DLeagueSpecificTrackData orig, bool dirtCar, bool five, bool road, bool fast) { m_orig = orig; m_dirtCar = dirtCar; m_five = five; m_road = road; m_long = fast; }
 
 			private GarageSetup Fix(GarageSetup s)
 			{
@@ -161,6 +161,18 @@ namespace H5AllTracks
 					s.rear_end_ratio *= s.gearbox_3 * 0.85f;
 					s.gearbox_0 = 2f; s.gearbox_1 = 1f; s.gearbox_2 = 1.4f; s.gearbox_3 = 1f;
 				}
+				// 2026-12-30, a race at Jefferson: the Cup car was on the limiter on the top straight and got too hot. The oval gears below end at 133 mph (2022
+				// Cup), 147 (2020 Cup), 141 (Xfinity) and 137 (trucks), the straight is good for 140 to 150. Now Heat 5's own gears for Sonoma with a 4.00
+				// final drive: 163, 163, 156, 151. The track's AI setup is the open dirt car's and has 85% grille tape, which takes nearly all the cooling.
+				else if (m_road)
+				{
+					if (m_five) { s.gearbox_0 = 3.1f; s.gearbox_1 = 2.1f; s.gearbox_2 = 1.7f; s.gearbox_3 = 1.4f; s.gearbox_4 = 1.1f; }
+					else { s.gearbox_0 = 2.35f; s.gearbox_1 = 1.9f; s.gearbox_2 = 1.45f; s.gearbox_3 = 1.1f; }
+					s.rear_end_ratio = 4f; s.trim = 0f;
+				}
+				// Richmond Dirt, 0.73 miles: its straights are good for 145 to 150 mph. Limiter now 161 (2022 Cup), 165, 158, 154
+				else if (m_long && m_five) { s.gearbox_0 = 3.4f; s.gearbox_1 = 2.1f; s.gearbox_2 = 1.6f; s.gearbox_3 = 1.4f; s.gearbox_4 = 1.2f; s.rear_end_ratio = 3.7f; }
+				else if (m_long) { s.gearbox_0 = 3f; s.gearbox_1 = 2.1f; s.gearbox_2 = 1.4f; s.gearbox_3 = 1f; s.rear_end_ratio = 4.33f; }
 				else if (m_five) { s.gearbox_0 = 3.4f; s.gearbox_1 = 2.1f; s.gearbox_2 = 1.6f; s.gearbox_3 = 1.4f; s.gearbox_4 = 1.2f; s.rear_end_ratio = 4.5f; }
 				else { s.gearbox_0 = 3f; s.gearbox_1 = 2.1f; s.gearbox_2 = 1.4f; s.gearbox_3 = 1f; s.rear_end_ratio = 4.86f; }   // as the Bristol Dirt Cup plugin
 				return s;
@@ -171,12 +183,18 @@ namespace H5AllTracks
 			GarageSetup ID2DCarSetups.GetAISetup() { return Fix(m_orig.GetAISetup()); }
 		}
 
+		private static string s_gears;      // not LogOnce: the two lines would take turns
 		private static void AfterSetups(ref ID2DLeagueSpecificTrackData __result)
 		{
 			if (__result == null || __result is Gears) return;
 			Kind k = Now();
-			if (k == Kind.DirtCars) __result = new Gears(__result, true, false);
-			else if (k == Kind.OnDirt) __result = new Gears(__result, false, MGIOptionsHub.GetGlobal().GetLeague() == LeagueType.CUP && N22Leagues.RealFuture());
+			if (k == Kind.DirtCars) __result = new Gears(__result, true, false, false, false);
+			else if (k == Kind.OnDirt)
+			{
+				bool five = MGIOptionsHub.GetGlobal().GetLeague() == LeagueType.CUP && N22Leagues.RealFuture(), road = RoadCourse(), fast = AllTracks.Id(Event()).IndexOf("RichmondDirt", StringComparison.Ordinal) >= 0;
+				__result = new Gears(__result, false, five, road, fast); GarageSetup s = ((ID2DCarSetups)__result).GetAISetup();
+				string line = string.Format(CultureInfo.InvariantCulture, "gears on dirt{0}: {1} speed, top gear {2:0.00} x {3:0.00}, grille tape {4:0}%", road ? ", road course" : fast ? ", long straights" : "", five ? 5 : 4, five ? s.gearbox_4 : s.gearbox_3, s.rear_end_ratio, 100f * s.trim); if (line != s_gears) { s_gears = line; Entrypoint.Log(line); }
+			}
 		}
 
 		private static void AfterFinder(ref ID2DConvertedTrackData __result)

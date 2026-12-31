@@ -1,4 +1,4 @@
-﻿UPDATED 2026-12-30 (V1.8.1) - SAVE FIX, DIRT TRACK FIXES, DAYTONA DUELS IN CHAMPIONSHIPS
+﻿UPDATED 2026-12-31 (V1.8.5) - ENGINE POWER IS NOW BETA, HIGH-POWER HANDLING, STAGE LAPS, TICKER FIX
 To update: close the game and run install.bat again. Your settings are kept.
 
 INSTALLS THROUGH H5 CORE
@@ -12,7 +12,7 @@ If this mod was installed with the OLD installer, run that old package's uninsta
 What happened at game start: <game>\H5TrackLoader\core\core.log. More: core\README.txt.
 Everything below is the mod's own description (its install steps there are replaced by the above).
 
-NH5 ENHANCEMENTS V1.8.1 (H5 Core plugin) - 30 December 2026
+NH5 ENHANCEMENTS V1.8.5 (H5 Core plugin) - 31 December 2026
 ==========================================================
 Open source (MIT licence, LICENSE.txt): https://github.com/GrackleCrow/NH5Enhancements - new versions are published there.
 H5 Core and help: NASCAR Heat Modding Discord, https://discord.gg/nascar-heat-5-modding-1543811899009794070
@@ -25,10 +25,10 @@ Most of it starts OFF or as in stock Heat 5. ON from the start: AI Pit Strategy,
 WHERE THE SETTINGS ARE. Rows that need another setting are grey until that one is on.
  The five advanced rows (Gearing, Player Grip, Player Physics, Player Setup, AI Cars; see 5) are in Options > Driving too.
  Options > Gameplay, RACE SETTINGS   Field Size, Duplicate Cars, Pace Lap, Start Formation, Road Course Pole, Choose Rule, Start/Restart Speed, Tire Failures, AI DNFs, Damage Policy,
-                                     Repair After Garage, Player Repairs, Big Wrecks, Crash Limiter, Caution Calls, Racing to the Line, Stage Cautions, Last Lap Cautions
+                                     Repair After Garage, Player Repairs, Big Wrecks, Crash Limiter, Caution Calls, Racing to the Line, Stage Cautions, Stage Laps, Last Lap Cautions
  Options > Driving, AI SETTINGS      AI Pace, AI Mistakes, AI Aggression, AI Retaliation, Payback Cooldown, Quick Race Mood, AI Pit Strategy
    PIT ROAD AND CAUTIONS             Pit Road Speed, Pit Road Driving, Pit Exit Driving, Pit Speeding Tolerance, Pit Exit Speeding Penalty, Caution Driving, Restart Driving
-   ENGINE                            Engine Power, Smooth Power, Short Track Power
+   ENGINE                            Engine Power (Beta), Smooth Power, Short Track Power
    TIRES AND HANDLING                Tire Grip, Tire Breakaway, Tire Heat, Handling Balance, Superspeedway Balance, Superspeedway Stability
  Options > Display, LOOKS            Name Tag, Rival Tags, Lap Counter, Position Counter, Speedometer, Ticker, Ticker Sponsor Speed, Grille Debris
    QUALITY (Heat 5's own heading)    FSR 3, Frame Cap
@@ -110,8 +110,8 @@ WHERE THE SETTINGS ARE. Rows that need another setting are grey until that one i
 
 5. ENGINE POWER, GRIP AND HANDLING - Options > Driving, headings ENGINE and TIRES AND HANDLING
  Every row has an "About" help text on the right, like the game's own settings. Saved in <game>\H5TrackLoader\horsepower.txt.
-   Engine Power               100% (stock), 105 ... 200%, 250%, 300%, 400% or 500%. Every car gets it; the AI keeps up.
-                              400% and 500% are new in 1.3 and not tried in a race yet: expect very high speeds, use them with
+   Engine Power (Beta)        100% (stock), 105 ... 200%, 250%, 300%, 400% or 500%. Every car gets it; the AI keeps up.
+                              Still being worked on above 100%. 400% and 500%: expect very high speeds and wrecks, use them with
                               Tire Grip Auto, 300% or Impossible (and Short Track Power / Superspeedway Stability to tame Bristol and Daytona).
    Tire Grip                  Auto (grows with the power so the cars can still turn), Stock, 110% ... 300%, or Impossible (5x).
                               50% ... 90% for less grip than Heat 5 (your car slides, the AI slows down to match; not tried in a race yet).
@@ -204,6 +204,8 @@ WHERE THE SETTINGS ARE. Rows that need another setting are grey until that one i
                      leader gets there. A lapped car that beats the leader to the line gets its lap back.
    Stage Cautions    (new in 1.7) Last 4 Laps (default, stock) or Last 10 Laps: a caution that close to the end of a stage ends the stage there. In a short race that is
                      nearly every caution.
+   Stage Laps        (new in 1.8.5) Restored (default, stock) or Fixed: after a long stage caution Heat 5 gives the next stage its full length back, which makes the race longer.
+                     Fixed = the stages and the race end on their planned laps; only overtime makes the race longer. A stage still gets at least two laps.
    Last Lap Cautions On (default) or Off: Off = no caution once the leader is on the last lap.
    Tire Failures     Off (default) / Rare / Some / Often: about 1 / 3 / 7 flat tires in a race for the whole field. Worn, hot or damaged tires and hits make
                      them likelier. A flat has hardly any grip: get to the pits. A failure can bring out a debris caution, if cautions are on.
@@ -303,6 +305,18 @@ WITH OTHER MODS
 
 LOGS        <game>\H5TrackLoader\race_length.log, tire_wear.log, allstar_qualifying.log, pit_speed.log, pit_road.log, driver_ratings.log, race_settings.log, horsepower.log, draft_effect.log, field_size.log, all_tracks.log (this plugin; pit_road.log also has the AI drivers, tires and career);
             H5TrackLoader\loader.log (track loader); H5TrackLoader\core\core.log (what H5 Core installed).
+
+V1.8.5 - 31 December 2026
+  - Changed: Engine Power is marked as BETA. It works as before, but handling above 100% is still being worked on, most of all from about 250% and at Daytona and Talladega.
+    At 100% with the normal Draft Effect, cars handle as before.
+  - Changed: at Daytona / Talladega with more power or draft the tires no longer give out under the extra load, for you and the AI. Above 200 mph the plugin takes over part of
+    the cornering force, which should stop the wiggle in the turns. "hold_up = off" in horsepower.txt switches these handling changes off.
+  - Changed: Big Wrecks above 205 mph: a light touch turns fewer cars around.
+  - Changed: Racing to the Line: with 8 or more cars in a wreck, the yellow comes out at once.
+  - New: Stage Laps (Options > Gameplay), Restored (default) or Fixed.
+  - Fixed: the tickers could stay on 2 TO GO in races with stages.
+  - Changed: longer gears at Jefferson and Richmond Dirt (All Tracks). A garage setup you saved there keeps the old gears until you load the default setup once.
+  - Not driven yet: the last fix for the wiggle (checked by calculation only). Earlier versions still had spins and wrecks at 500% at Talladega. Not tried in a race yet: Stage Laps, the ticker fix, the new gears.
 
 V1.8.1 - 30 December 2026
   - Fixed: stuck on the loading screen after a race. A Heat 5 bug: switching between the 2020 and 2022 seasons mixed up their custom championships, and one with a race that is not in the current season (or whose

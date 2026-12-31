@@ -58,6 +58,7 @@ namespace H5PitRoad
 
 		// a new race, or the game builds the field again after a caution
 		internal static void Clear() { if (!s_on) return; s_on = false; AiPanic.Clear(); s_chain = s_spun = s_said = 0; s_yellow = s_last = 0f; Array.Clear(s_in, 0, N); Array.Clear(s_turned, 0, N); for (int i = 0; i < N; i++) { s_out[i] = null; s_hit[i] = new Hit(); s_w[i] = float.NaN; s_rest[i] = 0f; } }      // NaN = not seen in the step before: such a hit has no turn
+		internal static int InWreck { get { return s_on ? s_chain : 0; } }
 		internal static bool Wrecking(IntPtr car) { if (s_on) for (int i = 0; i < N; i++) if ((s_out[i] != null && s_out[i].car == car) || (s_hit[i].f > 0f && s_hit[i].car == car)) return true; return false; }
 
 		// before every physics step of an offline race
@@ -100,14 +101,18 @@ namespace H5PitRoad
 			}
 		}
 
+		// 2026-12-30 tester, 500 % power and 5x draft, "still wrecks": at 300 mph cars that race side by side touch with 2.5 to 4 kN s all the time, and every one of those counted as a hit that turns a car around. Above the
+		// speeds of the real thing (205 mph) a hit has to be harder by the square of the speed; below nothing changes. No limit on how many cars a wreck takes in.
+		private const float REAL = 91.6f;
+		internal static float Ease(float v) { return v > REAL ? REAL * REAL / (v * v) : 1f; }
 		private static bool Begin(int i, IntPtr ai, IntPtr car, Hit q, int level, int busy)
 		{
 			// 2026-12-27 tester: the same curve, 0.4 at the start, 1 half way, 1.6 at the end
 			float late = AiMistakes.Pace(), longer = 0.667f + late / 3f; int most = (int)Math.Round(Most[level] * late);
-			float v = PitRoad.F(car, V), turn = Math.Abs(q.turn); Out old = s_out[i];
-			if (!(v > 25f) || (turn < TURNED && q.f < STRAIGHT) || (old != null && old.spin) || (old == null && (busy >= most || s_rest[i] > 0f))) return false;
+			float v = PitRoad.F(car, V), ease = Ease(v), turn = Math.Abs(q.turn); Out old = s_out[i];
+			if (!(v > 25f) || q.f * ease < Math.Min(q.f, Least[level]) || (turn < TURNED && q.f < STRAIGHT) || (old != null && old.spin) || (old == null && (busy >= most || s_rest[i] > 0f))) return false;
 			bool road = Road(), clay = ClayCup.On; if (clay) most = (most + 1) / 2;
-			float hard = Math.Min(3f, q.f / 8000f + turn / 0.6f), luck = level == 1 ? (hard - 0.8f) * 0.4f : (hard - 0.6f) * 0.6f;      // 2026-12-27, first race at Talladega: nearly every touch of 2.6 to 3.7 kN s turned a car around
+			float hard = Math.Min(3f, (q.f / 8000f + turn / 0.6f) * ease), luck = level == 1 ? (hard - 0.8f) * 0.4f : (hard - 0.6f) * 0.6f;      // 2026-12-27, first race at Talladega: nearly every touch of 2.6 to 3.7 kN s turned a car around
 			bool spin = turn >= TURNED && s_rnd.NextDouble() < luck * late * (road ? 0.5f : clay ? ClayCup.SPINS : 1f);
 			if (old != null && !spin) return false;                                                 // unsettled already: only a spin is more
 			Out o = new Out { ai = ai, car = car, spin = spin, turning = spin, dir = Math.Sign(q.turn), v0 = v, vMin = v };

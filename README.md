@@ -9,7 +9,7 @@ Extras for NASCAR Heat 5 in one H5 Core plugin:
 - **Pit road driving:** drive pit road yourself instead of the game taking the car, with a speeding check and penalty
   (Options > Driving > PIT ROAD AND CAUTIONS, offline).
 - **Driver ratings:** change how fast any driver is, per track type, and any driver's name, with the included editor.
-- **Engine power, grip and handling** (Options > Driving > ENGINE and TIRES AND HANDLING): Engine Power from 100% up to **500%**, Tire Grip, Smooth Power,
+- **Engine power, grip and handling** (Options > Driving > ENGINE and TIRES AND HANDLING): Engine Power (**beta**) from 100% up to **500%**, Tire Grip, Smooth Power,
   Short Track Power, Superspeedway Stability, Handling Balance, Tire Breakaway and Tire Heat. The AI keeps up with the power.
 - **AI drivers** (Options > Driving > AI SETTINGS): pace, mistakes, aggression, paybacks, friends and rivals, also in the career.
 - **Wrecks and starts** (Options > Gameplay > RACE SETTINGS): big wrecks, a crash limiter, cars that drop out, tire failures, 1 to 4 wide starts, no caution on the last lap.
@@ -26,6 +26,18 @@ Extras for NASCAR Heat 5 in one H5 Core plugin:
 - **Field size** (Options > Gameplay): Default or 10 to 38 cars, you included, offline.
 
 Every row this plugin adds has an "About" help text, like the game's own settings.
+
+## What's new in 1.8.5
+
+- **Engine Power is now marked as beta.** The setting works as before, but handling above 100% is still being worked on, most of all from about 250% and at Daytona and Talladega. At 100% with the normal Draft Effect, cars handle as before.
+- **Daytona and Talladega with more power or draft:** the tires no longer give out under the extra load, for you and the AI. Above 200 mph the plugin takes over part of the cornering force, which should stop the wiggle in the turns. Wrecks still happen, and there is no limit on their size.
+- **Big Wrecks** above 205 mph: a light touch turns fewer cars around.
+- **Racing to the Line:** with 8 or more cars in a wreck, the yellow comes out at once.
+- **Stage Laps** (new setting, Options > Gameplay): after a long stage caution, Heat 5 gives the next stage its full length back, which makes the race longer. Restored keeps that and is the default. Fixed ends the stages and the race on their planned laps.
+- **Fixed: tickers stuck on 2 TO GO** in races with stages.
+- **Jefferson and Richmond Dirt** (All Tracks): longer gears for cars that hit the rev limiter on the straights. At Jefferson they should also overheat less. A garage setup you saved there keeps the old gears until you load the default setup once.
+
+**Please note:** the last fix for the wiggle hasn't been driven yet; it was only checked by calculation. Earlier versions of these handling changes were driven at Talladega at 500% power and still had spins and wrecks. Stage Laps, the ticker fix and the new gears haven't been tried in a race either. If something goes wrong, please send `H5TrackLoader/pit_road.log` and `H5TrackLoader/horsepower.log`.
 
 ## What's new in 1.8.1
 
@@ -191,7 +203,7 @@ You need NASCAR Heat 5 on PC and **H5 Core**, the mod loader that starts the plu
 the GitHub download: get it from the [NASCAR Heat Modding Discord](https://discord.gg/nascar-heat-5-modding-1543811899009794070).
 
 1. Close the game.
-2. Download `NH5Enhancements_Heat5_V1.8.1_without_H5Core.zip` from the [releases page](https://github.com/GrackleCrow/NH5Enhancements/releases)
+2. Download `NH5Enhancements_Heat5_V1.8.5_without_H5Core.zip` from the [releases page](https://github.com/GrackleCrow/NH5Enhancements/releases)
    and unpack it.
 3. Run `install.bat`. It finds the game through Steam and puts the mod in `<game>\Mods\NH5Enhancements_Heat5`. H5 Core puts it in
    place the next time the game starts. You can also use NH5 Mod Manager > Mods Folder... > Add zip..., or copy the folder into

@@ -34,16 +34,18 @@ namespace H5PitRoad
 					if (at < 0) { s_done = false; return; }
 					if (s_done || !SmartCaution.Settled(Marshal.ReadInt32(obs, KIND))) return;
 					for (int i = 0; i < 4; i++) s_report[i] = Marshal.ReadInt32(obs, KIND + 4 * i);
-					s_final = LastLap.Leader(); Holding = true; s_from = now; s_at = at; s_lead = SegmentRace.Lead(obs); if (at < now + AHEAD) Marshal.WriteInt32(obs, CALLED, now + AHEAD);
+					s_final = LastLap.Leader();
+					if (!s_final && AiWrecks.InWreck >= WreckChain.HUGE) { s_done = true; if (at < now + 2) Marshal.WriteInt32(obs, CALLED, now + 2); Say("yellow at once, " + AiWrecks.InWreck + " cars are in the wreck"); return; }
+					Holding = true; s_from = now; s_at = at; s_lead = SegmentRace.Lead(obs); if (at < now + AHEAD) Marshal.WriteInt32(obs, CALLED, now + AHEAD);
 					Say("yellow, car " + s_report[2] + ": they race to the line, the leaders are on lap " + s_lead + (s_final ? " (the last: to the finish)" : "")); return;
 				}
-				int lead = SegmentRace.Lead(obs), waited = now - s_from; bool late = waited > LONGEST && !s_final;
-				if (s_set != 0 && lead <= s_lead && !late && waited >= 0) { if (at < now + NEAR) Marshal.WriteInt32(obs, CALLED, now + AHEAD); return; }
+				int lead = SegmentRace.Lead(obs), waited = now - s_from; bool late = waited > LONGEST && !s_final, huge = !s_final && AiWrecks.InWreck >= WreckChain.HUGE;      // 2026-12-30: 9 cars drove into a wreck of 26 at 280 mph on their way to the line, the yellow came after 33 s
+				if (s_set != 0 && lead <= s_lead && !late && !huge && waited >= 0) { if (at < now + NEAR) Marshal.WriteInt32(obs, CALLED, now + AHEAD); return; }
 				if (s_final && s_set != 0) { if (at < now + NEAR) Marshal.WriteInt32(obs, CALLED, now + AHEAD); return; }      // the race is run to its end
 				for (int i = 0; i < 4; i++) Marshal.WriteInt32(obs, KIND + 4 * i, s_report[i]);      // what it was called for, not what was reported since
 				Marshal.WriteInt32(obs, CALLED, Math.Max(now + 2, Math.Min(s_at, now + 180)));      // never sooner than the engine meant it
 				 Holding = false; s_done = true; Waited = Math.Max(0, waited) / 60f;
-				Say((late ? "nobody got to the line" : "at the line, lap " + lead) + ": yellow out after " + Waited.ToString("0.0") + " s");
+				Say((huge && lead <= s_lead ? AiWrecks.InWreck + " cars are in the wreck" : late ? "nobody got to the line" : "at the line, lap " + lead) + ": yellow out after " + Waited.ToString("0.0") + " s");
 			}
 			catch (Exception ex) { s_errors++; Holding = false; Say("" + ex); }
 		}
