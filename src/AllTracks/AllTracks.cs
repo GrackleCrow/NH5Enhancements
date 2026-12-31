@@ -238,7 +238,7 @@ namespace H5AllTracks
 		private static bool Alive(Copy c) { return c.ev != null && (c.ev.track as UnityEngine.Object) != null; }
 
 		// the track behind a copy was unloaded with its store: the same copy gets the new one's data
-		private static void Renew(EventInfo old, EventInfo fresh)
+		internal static void Renew(EventInfo old, EventInfo fresh)
 		{
 			foreach (FieldInfo f in typeof(EventInfo).GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)) f.SetValue(old, f.GetValue(fresh));
 			UnityEngine.Object.Destroy(fresh);
@@ -288,8 +288,8 @@ namespace H5AllTracks
 				foreach (Store s in stores) if (ReferenceEquals(s.list, el)) cur = s;
 				if (cur == null) return;   // a multiplayer event set, not a league's list
 				Sync(stores);
-				// not in championships: their small fields would leave most drivers without points
-				if (cur.league == LeagueType.CUP && s_builder == 0) SpecialEvents.Show(cur.prefix, cur.list, __result);
+				// in championships only the Duels, where everybody starts the 500: the small fields of the others would leave most drivers without points
+				if (cur.league == LeagueType.CUP) SpecialEvents.Show(cur.prefix, cur.list, __result, s_builder > 0);
 				bool y2022 = N22Leagues.RealFuture();
 				HashSet<string> shown = new HashSet<string>();
 				foreach (TrackSelectionInfo i in __result) if (i.trackInfo != null) shown.Add(i.trackInfo.resourceId);

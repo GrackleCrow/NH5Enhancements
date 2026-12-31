@@ -214,7 +214,7 @@ namespace H5PitRoad
 				Vector3 now = P(car, k) - P(car, k - 6), old = P(car, k - 6) - P(car, k - 12); now.y = old.y = 0f;
 				float v = now.magnitude * 10f, w = old.magnitude * 10f; if (v > 130f || w > 130f || w < 8f) continue;      // m/s
 				Vector3 nose = s_q[(k % CAP) * MAX + car] * Vector3.forward; nose.y = 0f;
-				bool slide = v > 8f && Vector3.Angle(nose, now) > 25f, hit = w - v > 6f;
+				bool slide = v > 8f && Vector3.Angle(nose, now) > s_side, hit = w - v > 6f;
 				if (slide || hit) size++;
 				if (found < 0 && (slide || hit)) { found = k; what = slide ? "sideways" : "hit, " + (w * 2.237f).ToString("0") + " -> " + (v * 2.237f).ToString("0") + " mph"; }
 			}
@@ -245,7 +245,7 @@ namespace H5PitRoad
 
 		private static bool Choose()
 		{
-			s_only = s_fin = false; s_in.Clear(); s_parts.Clear(); s_part = 0;
+			Sideways(); s_only = s_fin = false; s_in.Clear(); s_parts.Clear(); s_part = 0;
 			int size, best = 0, at = -1; string what, how = "the engine's car"; s_car = -1;
 			s_tire = false; int oldest = Math.Max(0, s_n - CAP) + HZ / 2;
 			if (s_cause >= 0 && s_cause < s_cars && s_mark >= s_causeAt && s_mark - s_causeAt < (8 + RaceBack.Waited) * HZ && s_blown[s_cause] > oldest) { s_tire = true; s_car = s_cause; at = s_blown[s_cause] - 1; how = "debris from a tire"; }
@@ -510,6 +510,7 @@ namespace H5PitRoad
 		// after the game has put the cars in place for this picture, before it does the wheels
 		private static void AfterPlace(MGIPhysXProvider __instance)
 		{
+			DirtGone.Picture(__instance, s_phase == Phase.Play);
 			if (s_phase == Phase.None || s_phase == Phase.Done) return;
 			try
 			{

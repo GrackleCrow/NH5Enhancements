@@ -37,7 +37,7 @@ namespace H5AllTracks
 		};
 		private static readonly Dictionary<string, EventInfo> s_made = new Dictionary<string, EventInfo>();      // by race id
 		private static int s_errors; private static string s_said, s_staged;
-		private static FieldInfo s_indy; private static bool s_looked;
+		private static FieldInfo s_indy; private static bool s_looked, s_offered;
 
 		internal static void Install(Harmony h)
 		{
@@ -65,7 +65,8 @@ namespace H5AllTracks
 							if (fit > best) { best = fit; src = e; }
 						}
 						if (src == null) continue;      // this season does not go there
-						s_made[id] = ev = Make(s, src, id); if (s.key == Duels.KEY) Duels.Made(ev, src, list, Logo(s.key));
+						EventInfo fresh = Make(s, src, id); if (ev != null) AllTracks.Renew(ev, fresh); else s_made[id] = ev = fresh;      // a championship under way holds on to this very object
+						if (s.key == Duels.KEY) Duels.Made(ev, src, list, Logo(s.key));
 						Entrypoint.Log("special events: " + s.name + " from " + AllTracks.Id(src) + ", " + s.laps + " laps");
 					}
 					dict[((IIdResourceType<EventId>)ev).id] = ev;
@@ -103,13 +104,14 @@ namespace H5AllTracks
 		}
 
 		// the Cup league's track screen: behind the track's own races
-		internal static void Show(string prefix, EventList list, List<TrackSelectionInfo> screen)
+		internal static void Show(string prefix, EventList list, List<TrackSelectionInfo> screen, bool builder)
 		{
 			if (Indy()) return;                                  // sits on the Cup league with its own laps and logos per track
 			foreach (Special s in All)
 			{
-				EventInfo ev; if (!s_made.TryGetValue(Id(prefix, s), out ev) || !Alive(ev)) continue; EventId id = ((IIdResourceType<EventId>)ev).id; if (list.GetById(id) == null) continue;
-				foreach (TrackSelectionInfo i in screen) if (i.trackInfo != null && i.trackInfo.resourceId == s.track && !i.eventIds.Contains(id)) i.AddEvent(id);
+				if (builder && s.key != Duels.KEY) continue;
+				EventInfo ev; if (!s_made.TryGetValue(Id(prefix, s), out ev) || !Alive(ev)) continue; EventId id = ((IIdResourceType<EventId>)ev).id; if (list.GetById(id) == null || (builder && MGI.GameState.EventListUtil.GetEventInfo(id) == null)) continue;
+				foreach (TrackSelectionInfo i in screen) if (i.trackInfo != null && i.trackInfo.resourceId == s.track && !i.eventIds.Contains(id)) { i.AddEvent(id); if (builder && !s_offered) { s_offered = true; Entrypoint.Log("championship builder: " + s.name + " offered at " + s.track); } }
 			}
 		}
 		private static bool Indy()

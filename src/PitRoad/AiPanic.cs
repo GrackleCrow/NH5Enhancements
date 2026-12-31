@@ -63,7 +63,7 @@ namespace H5PitRoad
 			float best = 2.4f, lat = 0f, far = 0f; int who = -1;
 			for (int j = 0; j <= N; j++)
 			{
-				if (j == i || !(s_bad[j] > 0f) || s_car[j] == IntPtr.Zero) continue;
+				if (j == i || !(s_bad[j] > 0f) || DirtGone.Free(j) || s_car[j] == IntPtr.Zero) continue;
 				float ahead, side; if (!AiMistakes.Offset(car, s_car[j], out ahead, out side) || ahead < 9f || ahead > 150f || Math.Abs(PitRoad.F(car, Eng.Y) - PitRoad.F(s_car[j], Eng.Y)) > 8f) continue;
 				if (j < N) side = Right(ai, car) * (PitRoad.F(s_ai[j], BESIDE) - PitRoad.F(ai, BESIDE));      // round the bend: metres beside the middle, not the straight line
 				float fx = PitRoad.F(car, Eng.FX), fz = PitRoad.F(car, Eng.FZ), l = (float)Math.Sqrt(fx * fx + fz * fz), closing = v - (PitRoad.F(s_car[j], VX) * fx + PitRoad.F(s_car[j], VZ) * fz) / l;

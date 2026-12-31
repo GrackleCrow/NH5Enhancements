@@ -10,6 +10,7 @@ using System.Reflection;
 using HarmonyLib;
 using MGI;
 using MGI.EventData;
+using MGI.GameState;
 using UnityEngine;
 
 namespace H5AllTracks
@@ -78,7 +79,7 @@ namespace H5AllTracks
 		// a race starts from the menus
 		internal static void New(int cars)
 		{
-			End(); if (Event() == null || !s_hooked || !FanVote.Ready) return;
+			End(); if (Event() == null || !s_hooked || !FanVote.Ready) return; s_scored = Scored();
 			if (cars < LEAST) { Entrypoint.Log("duels: " + cars + " cars are too few, only the 500"); Go(RACE); return; }
 			if (FanVote.PracticeOnly) return;
 			Go(QUALIFYING); Entrypoint.Log("duels: " + cars + " cars in the event");
@@ -128,10 +129,22 @@ namespace H5AllTracks
 			catch (Exception ex) { Error("result", ex); }
 		}
 
+		// Championship: the game gives points for every race that is over, also for the Duel, with half of the field, and goes on to the next event. Only the 500 counts, so the Duel's result is taken back
+		// before the 500 is loaded, as the game does it itself when a race is run again. A Duel given up was never handed in: the championship stays at Daytona.
+		private static int s_scored = -1;                                                        // races in the championship before this event, -1 = none on
+		private static int Scored() { ISeasonProgress p = GSProxy.GetCurrentGameMode() == GSProxy.GameMode.CHAMPIONSHIP ? GSProxy.gameState.GetSeasonProgress() : null; return p == null ? -1 : p.IsSeasonFinished() ? p.GetSeasonInfo().seasonEventList.Count : p.GetCurrentEventIdx(); }      // the index stays on the last race when the season is over
+		private static void Unscore()
+		{
+			if (s_scored < 0) return; int now = Scored(); if (now <= s_scored) return;
+			GSProxy.gameState.GetStandingsResultsHandler().RemoveLastSubmittedRaceResults(Event()); int left = Scored();
+			Entrypoint.Log("duels: championship: the Duel's points taken back, race " + (left + 1) + " again" + (left == s_scored ? "" : ", expected race " + (s_scored + 1)));
+		}
+
 		// a race has been left: true = one more to load
 		internal static bool Next()
 		{
 			if (Now != DUEL) return false;
+			Unscore();
 			if (s_finish == null) { Entrypoint.Log("duels: the Duel was left before its end, no 500"); return false; }
 			s_end = new List<int>[2]; s_end[s_mine] = s_finish; s_end[1 - s_mine] = DuelMath.Simulate(s_duel[1 - s_mine], s_rnd);
 			Entrypoint.Log("duels: Duel " + (2 - s_mine) + ", worked out: " + Names(s_end[1 - s_mine]));

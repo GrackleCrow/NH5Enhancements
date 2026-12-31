@@ -215,7 +215,7 @@ namespace H5PitRoad
 		private static void Retire(IntPtr ai, IntPtr car, int num, int tick, float v, bool yellow)
 		{
 			for (int k = 0; k < ZONES; k++) s_dam[num * ZONES + k] = PitRoad.F(car, Eng.Damage + k * 4);
-			s_dnf[num] = true; s_count++; s_sentAt[num] = tick; s_outLap[num] = s_lap; s_plan[num] = 0; s_roll[num] = (float)s_rnd.NextDouble(); s_pace[num] = (float)s_rnd.NextDouble(); s_late[num] = s_rnd.Next(30);
+			s_dnf[num] = true; s_count++; s_sentAt[num] = tick; s_fork[num] = 0f; s_outLap[num] = s_lap; s_plan[num] = 0; s_roll[num] = (float)s_rnd.NextDouble(); s_pace[num] = (float)s_rnd.NextDouble(); s_late[num] = s_rnd.Next(30);
 			Say("car " + num + " in P" + AiRacing.Position(ai) + " is out (" + s_why[num] + (s_smokes[num] ? ", smoking" : "") + "), " + (v * 2.25f).ToString("0") + " mph, " + Left() + " laps left, DNF " + s_count);
 			s_towed[num] = v < 2f || Marshal.ReadInt32(ai, Eng.Side) == 0; s_still[num] = s_call[num] = 0; s_in[num] = false; s_home[num] = Marshal.ReadInt32(ai, Eng.Side) != 0;
 			if (s_home[num]) { Send(ai); Say("car " + num + " limps to the pits, at most " + (Slow(num) * 2.25f).ToString("0") + " mph"); }
@@ -269,12 +269,23 @@ namespace H5PitRoad
 			for (int i = 0; i < AiMistakes.MAX_AI; i++)
 			{
 				IntPtr ai = Marshal.ReadIntPtr(b, Eng.Table + i * 8); if (ai == IntPtr.Zero || ai == Marshal.ReadIntPtr(h, 0x18) || !AiMistakes.IsAi(b, ai) || Marshal.ReadByte(ai, Eng.Out) != 0) continue;
-				IntPtr car = Marshal.ReadIntPtr(ai, Eng.Car); if (car == IntPtr.Zero || car == Marshal.ReadIntPtr(h, 0x48) || (uint)Marshal.ReadInt32(ai, Eng.Stage) >= 2 || Marshal.ReadInt32(ai, Eng.Ask) == 0) continue;
-				int num = TireFailures.Number(car); if (num < 0 || num >= N || !s_dnf[num] || !s_home[num]) continue;
+				IntPtr car = Marshal.ReadIntPtr(ai, Eng.Car); if (car == IntPtr.Zero || car == Marshal.ReadIntPtr(h, 0x48) || (uint)Marshal.ReadInt32(ai, Eng.Stage) >= 2) continue;
+				int num = TireFailures.Number(car); if (num < 0 || num >= N || !s_dnf[num]) continue;
+				if (Marshal.ReadInt32(ai, Eng.Side) == 0) { Ease(ai, num, edge); continue; }
+				if (Marshal.ReadInt32(ai, Eng.Ask) == 0 || !s_home[num]) continue;
 				float v = PitRoad.F(car, Eng.V), most = Slow(num), fork = PitRoad.F(ai, Eng.Fork);
 				if (edge > 0f && edge < 30f && fork > edge) AiMistakes.Put(ai, Eng.Fork, Math.Max(edge, fork - 0.1f));      // over in about a second or two, not at once
 				AiMistakes.RollOut(ai, car, most);
 			}
+		}
+
+		// a race without pit stops: the engine takes who pulls off (wish 1) to the inside edge at once, across everybody; here he takes 3 s for it
+		private const float EASE = 180f; private static readonly float[] s_fork = new float[N];
+		private static void Ease(IntPtr ai, int num, float edge)
+		{
+			int t = s_tick - s_sentAt[num]; if (t < 0 || t >= EASE || Marshal.ReadInt32(ai, Eng.Wish) != 1 || !(edge > 0f && edge < 30f)) return;
+			float fork = PitRoad.F(ai, Eng.Fork); if (s_fork[num] <= 0f) s_fork[num] = fork;
+			float want = s_fork[num] - (s_fork[num] - edge) * t / EASE; if (s_fork[num] > edge && fork < want) AiMistakes.Put(ai, Eng.Fork, want);
 		}
 
 		// the lap of the leader he goes out again on, -1 = he does not

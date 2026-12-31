@@ -74,6 +74,7 @@ namespace H5PitRoad
 			IntPtr bs = stops ? b : IntPtr.Zero;
 			LineUp.Step(b5, live && heat, h5);
 			AiDnf.Step(bs, live, h);
+			DirtGone.Step(bs, live, h);
 			DamagePits.Step(bs, live, h);
 			PitStrategy.Step(bs, live, h);
 			SegmentRace.Step(b5, live && heat, h5);

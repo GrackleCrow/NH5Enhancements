@@ -50,7 +50,7 @@ namespace H5PitRoad
 
 		private struct Report { public int i, j; public float f; }
 		private static readonly List<Report> s_reports = new List<Report>();               // since the last step
-		private sealed class Hit { public int victim, by; public float t, v0, scale; public bool slid, favor, seen, off; public float side0, drift0, tilt; }
+		private sealed class Hit { public int victim, by; public float t, v0, scale; public bool slid, favor, seen, off; public float side0, drift0, tilt, slip0; }
 		private static readonly System.Random s_rnd = new System.Random();
 		private static readonly float[,] s_anger = new float[N, N];                      // [who is angry, with whom]
 		private static readonly float[,] s_last = new float[N, N];                       // time of the last contact of the pair (lower number first)
@@ -273,6 +273,12 @@ namespace H5PitRoad
 			}
 		}
 
+		// 2026-12-30, two races at Eldora, tester. 13 and 14 AI paybacks in half a race, two of three for "made him slide" / "spun him": 14 and 40 degrees
+		// sideways, but on dirt everybody goes through the corners like that and saves slides of 40 by himself. There a slide is 40 degrees and 15 more than before the hit, a spin 70; another line is 2.5 m; and
+		// rubbing counts half on every dirt track (until then only for the 2020 cars on the Bristol clay)
+		private static bool s_clay; private static float s_clayAt = -9f;
+		private static bool Clay { get { if (s_now >= s_clayAt + 1f || s_now < s_clayAt) { s_clayAt = s_now; s_clay = AiMistakes.Dirt(); } return s_clay; } }
+
 		// what the hit did to him in the next 2.5 s
 		private static bool After(Hit k)
 		{
@@ -281,14 +287,15 @@ namespace H5PitRoad
 			k.t += STEP;
 			float slip = Math.Abs(AiMistakes.Slip(c)) * 57.3f;
 			// knocked to another line without a slide: where he is against where he was going when he was hit
-			if (!k.seen) { k.seen = true; k.side0 = s_beside[k.victim]; k.drift0 = s_drift[k.victim]; }
-			if (!k.off && !k.favor && k.t > 0.3f && k.t < 1.3f && slip < 14f && !float.IsNaN(k.side0) && s_now - s_offPaid[k.victim] > 3f)
+			bool clay = Clay; if (!k.seen) { k.seen = true; k.slip0 = slip; k.side0 = s_beside[k.victim]; k.drift0 = s_drift[k.victim]; }
+			float slide = clay ? Math.Max(40f, k.slip0 + 15f) : 14f, spin = clay ? 70f : 40f;
+			if (!k.off && !k.favor && k.t > 0.3f && k.t < 1.3f && slip < slide && !float.IsNaN(k.side0) && s_now - s_offPaid[k.victim] > 3f)
 			{
 				k.tilt = Math.Max(k.tilt, slip);
 				float went = s_beside[k.victim] - k.side0, shift = Math.Min(Math.Abs(went), Math.Abs(went - k.drift0 * k.t));      // a car that turns in as it was going to is not knocked off
-				if (k.tilt > 5f && shift > 1.2f && shift < 6f) { k.off = true; s_offPaid[k.victim] = s_now; Add(k.victim, k.by, 0.2f * k.scale, "knocked him off his line"); }
+				if (k.tilt > 5f && shift > (clay ? 2.5f : 1.2f) && shift < 6f) { k.off = true; s_offPaid[k.victim] = s_now; Add(k.victim, k.by, 0.2f * k.scale, "knocked him off his line"); }
 			}
-			if (slip > 14f) { if (s_now >= s_wild[k.victim]) { s_wild[k.victim] = s_now + 4f; s_wildBy[k.victim] = k.by; } if (slip > 40f) { Add(k.victim, k.by, (k.slid ? 0.85f : 1.2f) * k.scale, "spun him"); return true; } if (!k.slid) { k.slid = true; Add(k.victim, k.by, 0.35f * k.scale, "made him slide"); } }
+			if (slip > slide || slip > spin) { if (s_now >= s_wild[k.victim]) { s_wild[k.victim] = s_now + 4f; s_wildBy[k.victim] = k.by; } if (slip > spin) { Add(k.victim, k.by, (k.slid ? 0.85f : 1.2f) * k.scale, "spun him"); return true; } if (!k.slid) { k.slid = true; Add(k.victim, k.by, 0.35f * k.scale, "made him slide"); } }
 			// a corner slows everybody down: he must also be much slower than the car that hit him
 			IntPtr by = s_cars[k.by]; float vc = PitRoad.F(c, Eng.V);
 			if (k.t > 0.3f && vc < k.v0 * 0.6f && (by == IntPtr.Zero || vc < 0.75f * PitRoad.F(by, Eng.V))) { Add(k.victim, k.by, (k.slid ? 0.35f : 0.7f) * k.scale, "cost him his speed"); return true; }
@@ -311,7 +318,7 @@ namespace H5PitRoad
 		{
 			if (who < 0 || with < 0 || who == with || (s_mood == FAN && with == s_you)) return;
 			if (s_now < s_own[who] && s_ownWith[who] == with && why != "stuck behind you") return;      // his own slide
-			if (ClayCup.On && why != "spun him" && why != "put him into the wall") x *= ClayCup.RUB;      // rubbing is racing there
+			if (Clay && why != "spun him" && why != "put him into the wall") x *= ClayCup.RUB;      // rubbing is racing there
 			x *= Ties.Anger(who, with);                                                         // a teammate lets more go
 			float old = s_anger[who, with], now = Math.Min(3f, old + x), can = Can(who);
 			s_anger[who, with] = now;

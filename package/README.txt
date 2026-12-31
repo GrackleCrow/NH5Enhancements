@@ -1,4 +1,4 @@
-﻿UPDATED 2026-12-30 (V1.8) - FSR 3 AND FRAME CAP, DAYTONA DUELS, SMARTER CAUTIONS, PACE LAP, DRIVER NAMES
+﻿UPDATED 2026-12-30 (V1.8.1) - SAVE FIX, DIRT TRACK FIXES, DAYTONA DUELS IN CHAMPIONSHIPS
 To update: close the game and run install.bat again. Your settings are kept.
 
 INSTALLS THROUGH H5 CORE
@@ -12,7 +12,7 @@ If this mod was installed with the OLD installer, run that old package's uninsta
 What happened at game start: <game>\H5TrackLoader\core\core.log. More: core\README.txt.
 Everything below is the mod's own description (its install steps there are replaced by the above).
 
-NH5 ENHANCEMENTS V1.8 (H5 Core plugin) - 30 December 2026
+NH5 ENHANCEMENTS V1.8.1 (H5 Core plugin) - 30 December 2026
 ==========================================================
 Open source (MIT licence, LICENSE.txt): https://github.com/GrackleCrow/NH5Enhancements - new versions are published there.
 H5 Core and help: NASCAR Heat Modding Discord, https://discord.gg/nascar-heat-5-modding-1543811899009794070
@@ -260,6 +260,7 @@ WHERE THE SETTINGS ARE. Rows that need another setting are grey until that one i
    Daytona Duels + 500    (new in 1.8) qualifying with the whole field, then your Duel (60 laps, at night), then the 500 (200 laps). The two fastest qualifiers start the 500 in the first
                           row, Duel 1 fills the inside line and Duel 2 the outside line. The Duel you are not in is simulated. The race loads again between the parts. Leaving
                           during the Duel ends the event. What drivers think of you goes on from the Duel into the 500.
+                          New in 1.8.1: also in Cup championships you build (Daytona). Only the 500 gives points.
    Busch Clash            75 laps at Daytona in two parts (25 + 50), 18 cars.
    2015 All-Star Race     Charlotte at night, 25 + 25 + 25 + 25 + 10 laps. After the fourth part the field is put in the order of the average finish and everybody
                           has to stop for four tires; the order off pit road is the order of the last restart. Only green laps count in the last part.
@@ -301,6 +302,16 @@ WITH OTHER MODS
 
 LOGS        <game>\H5TrackLoader\race_length.log, tire_wear.log, allstar_qualifying.log, pit_speed.log, pit_road.log, driver_ratings.log, race_settings.log, horsepower.log, draft_effect.log, field_size.log, all_tracks.log (this plugin; pit_road.log also has the AI drivers, tires and career);
             H5TrackLoader\loader.log (track loader); H5TrackLoader\core\core.log (what H5 Core installed).
+
+V1.8.1 - 30 December 2026
+  - Fixed: stuck on the loading screen after a race. A Heat 5 bug: switching between the 2020 and 2022 seasons mixed up their custom championships, and one with a race that is not in the current season (or whose
+    track was removed) crashed the save. It is now kept in the save, and hidden while the race is missing, unless you are racing it.
+  - New: Daytona Duels + 500 in Cup championships you build (Daytona). Only the 500 gives points. Do not remove the plugin while such a championship is running.
+  - Dirt tracks, offline: AI cars that are out pull off to the inside, or stop in their stall where the track has pit stops. Then they lose contact and disappear. A repaired car comes back.
+  - Dirt tracks: drivers no longer get angry over normal sliding, and rubbing counts half.
+  - Fixed: the INVOLVED box could list nearly the whole field on dirt. The list can be shorter on paved tracks too.
+  - Fixed: 2022 driver photos on the mood card were cut off at the chin.
+  - Not tried in a race yet: the save fix (checked outside the game with the game's own save code) and the Duels in a championship.
 
 V1.8 - 30 December 2026
   - New: FSR 3 upscaling and Frame Cap (Options > Display, below Shadow Quality).

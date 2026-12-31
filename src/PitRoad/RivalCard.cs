@@ -14,6 +14,10 @@ namespace H5PitRoad
 		private const float PHOTO = 84f, BARS = 206f, TOP = 38f, LINE = 3f, FADE = 0.25f;
 		private const float PLATE_W = 48f, PLATE_H = 37.8f;                                     // the number pictures are 132 x 104
 		private const float SEEN = 634f, CROP = 540f, CROP_X = 47f, CROP_Y = 40f;                // the part of the photo (634 x 1024 without its empty margins) that is shown: the head
+		// 2026-12-30, tester: those are studio portraits with the head lower in the picture (the card had black on top and ended at the chin). All 46 are cut out
+		// 193.3 + 635.4 wide, every other series' 195.3 + 633.4
+		private const float P_CROP = 590f, P_X = 45f, P_Y = 200f;
+		private static bool Portrait(float w, float left, float seen) { return Math.Abs(w - 1024f) < 1f && left < 194.4f && seen > 634.5f && seen < 636.5f; }
 		private readonly GameObject go;
 		private readonly CanvasGroup group;
 		private readonly GameObject frame;
@@ -131,9 +135,10 @@ namespace H5PitRoad
 			{
 				// the sprite is 1024 x 1024 with empty margins left and right (seen at New Hampshire: the whole man in the middle of the square)
 				Vector4 m; float w = face.rect.width, h = face.rect.height, sw, sh; Seen(face, out m, out sw, out sh);
-				float u = sw / SEEN, k = PHOTO / (CROP * u);                                            // another size: the same part of the width
-				if (sh < (CROP + CROP_Y) * u) { k = Math.Max(PHOTO / sw, PHOTO / sh); Place(photo.rectTransform, (PHOTO - sw * k) * 0.5f - m.x * k, -m.w * k, w * k, h * k); }      // not a tall photo: fill the square
-				else Place(photo.rectTransform, -(m.x + CROP_X * u) * k, -(m.w + CROP_Y * u) * k, w * k, h * k);
+				bool low = Portrait(w, m.x, sw); float crop = low ? P_CROP : CROP, cx = low ? P_X : CROP_X, cy = low ? P_Y : CROP_Y;
+				float u = sw / SEEN, k = PHOTO / (crop * u);                                            // another size: the same part of the width
+				if (sh < (crop + cy) * u) { k = Math.Max(PHOTO / sw, PHOTO / sh); Place(photo.rectTransform, (PHOTO - sw * k) * 0.5f - m.x * k, -m.w * k, w * k, h * k); }      // not a tall photo: fill the square
+				else Place(photo.rectTransform, -(m.x + cx * u) * k, -(m.w + cy * u) * k, w * k, h * k);
 			}
 			// without a photo the bars stand at the right edge
 			((RectTransform)go.transform).sizeDelta = new Vector2(BARS + (face != null ? PHOTO : 0f), PHOTO);

@@ -142,7 +142,7 @@ namespace H5PitRoad
 		}
 		private static void AddWreck(float first, float last)
 		{
-			System.Diagnostics.Stopwatch took = System.Diagnostics.Stopwatch.StartNew(); Slip w; int until, wrecks, slid;
+			Sideways(); System.Diagnostics.Stopwatch took = System.Diagnostics.Stopwatch.StartNew(); Slip w; int until, wrecks, slid;
 			bool any = Biggest(Math.Max((int)(first * HZ) + 12, (s_lastLapAt > s_finish ? 0 : s_lastLapAt) - 2 * HZ), (int)(last * HZ), out w, out until, out wrecks, out slid);
 			Entrypoint.Log("finish replay: last lap: " + slid + " cars slid, " + wrecks + " wrecks [" + took.ElapsedMilliseconds + " ms]"); if (!any) return;
 			Keep(); int had = s_shots.Count, start = w.at;
@@ -160,38 +160,41 @@ namespace H5PitRoad
 		{
 			Vector3 now = P(car, k) - P(car, k - 6), old = P(car, k - 6) - P(car, k - 12); now.y = old.y = 0f; float v = now.magnitude * 10f, w = old.magnitude * 10f; if (v > 130f || w > 130f || w < 8f) return false;
 			if (w - v > 6f) return true; if (v <= 8f) return false;
-			Vector3 nose = s_q[(k % CAP) * MAX + car] * Vector3.forward; nose.y = 0f; return Vector3.Angle(nose, now) > 25f;
+			Vector3 nose = s_q[(k % CAP) * MAX + car] * Vector3.forward; nose.y = 0f; return Vector3.Angle(nose, now) > s_side;
 		}
 		private static bool Struck(int car, int at) { foreach (Hit h in s_hits) if ((h.i == car || h.j == car) && h.f >= 4000f && h.k >= at - 2 * HZ && h.k <= at + 4 * HZ) return true; return false; }
 
-		// ---- who was in it: the two it began with, then everybody who was turned around or stopped hard until the pack was through, and who was hit hard by one of them
+		// ---- who was in it: the two it began with, then everybody near them who was turned around or stopped hard, and who was hit hard by one of these (WreckChain)
 		private static void Involved(int at, int mark)
 		{
-			s_in.Clear(); s_in.Add(s_car); if (s_other >= 0) s_in.Add(s_other);
-			int oldest = Math.Max(0, s_n - CAP) + 12, from = Math.Max(oldest, Math.Min(at, (int)(s_hitAt * HZ)) - HZ / 2), to = Math.Min(s_n, Math.Max(at, mark) + 7 * HZ);
-			List<KeyValuePair<int, int>> more = new List<KeyValuePair<int, int>>();
-			for (int c = 0; c < s_cars; c++) if (!s_in.Contains(c)) { int k = Upset(c, from, to); if (k >= 0) more.Add(new KeyValuePair<int, int>(k, c)); }
-			foreach (Hit h in s_hits)
-			{
-				if (h.k < from || h.k >= to || h.j < 0 || h.f < 4000f || h.i >= s_cars || h.j >= s_cars) continue;
-				bool a = s_in.Contains(h.i) || Has(more, h.i), b = s_in.Contains(h.j) || Has(more, h.j); if (a != b) more.Add(new KeyValuePair<int, int>(h.k, a ? h.j : h.i));
-			}
-			more.Sort((a, b) => a.Key != b.Key ? a.Key.CompareTo(b.Key) : a.Value.CompareTo(b.Value)); string names = "";
-			foreach (KeyValuePair<int, int> m in more) if (!s_in.Contains(m.Value)) s_in.Add(m.Value);
-			foreach (int c in s_in) names += (names == "" ? "" : ", ") + c + " " + RivalTags.NameOf(c); Entrypoint.Log("caution replay: involved: " + names);
+			int oldest = Math.Max(0, s_n - CAP) + 12, begin = Math.Min(at, (int)(s_hitAt * HZ)), from = Math.Max(oldest, begin - HZ / 2), to = Math.Min(s_n, Math.Max(at, mark) + 7 * HZ);
+			List<WreckChain.Ev> evs = new List<WreckChain.Ev>(); int slid = 0, plain = 0;
+			for (int c = 0; c < s_cars; c++) { int n = evs.Count; Upsets(c, from, to, evs); if (evs.Count > n) slid++; if (s_side > 25f && Slides(c, from, to)) plain++; }
+			foreach (Hit h in s_hits) if (h.k >= from && h.k < to && h.j >= 0 && h.f >= 4000f && h.i < s_cars && h.j < s_cars) evs.Add(new WreckChain.Ev { k = h.k, a = h.i, b = h.j });
+			s_in.Clear(); s_in.AddRange(WreckChain.Who(s_cars, s_car, s_other, begin, WreckChain.Near(AiMistakes.Miles()), evs, (a, ka, b, kb) => (P(a, ka) - P(b, kb)).magnitude, (c, k) => k < oldest ? 99f : (P(c, k) - P(c, k - 6)).magnitude * 10f));
+			string names = ""; foreach (int c in s_in) names += (names == "" ? "" : ", ") + c + " " + RivalTags.NameOf(c);
+			Entrypoint.Log("caution replay: involved: " + names + " (" + s_in.Count + "; in these " + ((to - from) / (float)HZ).ToString("0") + " s " + slid + " of " + s_cars + " cars slid or were stopped somewhere" + (s_side > 25f ? ", " + plain + " were more than 25 degrees sideways" : "") + ")");
 		}
-		private static bool Has(List<KeyValuePair<int, int>> l, int car) { foreach (KeyValuePair<int, int> m in l) if (m.Value == car) return true; return false; }
-		// the step in which the car went sideways for a quarter of a second, or was stopped by something; -1 = it drove through
-		private static int Upset(int car, int from, int to)
+		// from how many degrees on a car is sideways and not just in a corner: on dirt they drive through the corners at an angle
+		private static float s_side = 25f;
+		private static void Sideways() { s_side = AiMistakes.Dirt() ? 45f : 25f; }
+		// the steps in which the car went sideways for a quarter of a second, or was stopped by something; the next one a second later at the earliest
+		private static void Upsets(int car, int from, int to, List<WreckChain.Ev> evs)
 		{
 			int side = 0;
 			for (int k = from; k < to; k += 3)
 			{
 				Vector3 now = P(car, k) - P(car, k - 6), old = P(car, k - 6) - P(car, k - 12); now.y = old.y = 0f; float v = now.magnitude * 10f, w = old.magnitude * 10f; if (v > 130f || w > 130f || w < 8f) { side = 0; continue; }
-				if (w - v > 6f) return k;
-				Vector3 nose = s_q[(k % CAP) * MAX + car] * Vector3.forward; nose.y = 0f; side = v > 8f && Vector3.Angle(nose, now) > 25f ? side + 1 : 0; if (side >= 5) return k;
+				bool hit = w - v > 6f;
+				if (!hit) { side = v > 8f && Angle(car, k, now) > s_side ? side + 1 : 0; if (side < 5) continue; }
+				evs.Add(new WreckChain.Ev { k = k, a = car, b = -1 }); k += HZ - 3; side = 0;
 			}
-			return -1;
+		}
+		private static float Angle(int car, int k, Vector3 way) { Vector3 nose = s_q[(k % CAP) * MAX + car] * Vector3.forward; nose.y = 0f; return Vector3.Angle(nose, way); }
+		private static bool Slides(int car, int from, int to)      // for the log: how it would be with the 25 degrees of the other tracks
+		{
+			int side = 0; for (int k = from; k < to; k += 3) { Vector3 now = P(car, k) - P(car, k - 6); now.y = 0f; float v = now.magnitude * 10f; side = v > 8f && v < 130f && Angle(car, k, now) > 25f ? side + 1 : 0; if (side >= 5) return true; }
+			return false;
 		}
 
 		private static float Pace(int car, float t) { return (At(car, t + 0.1f) - At(car, t - 0.1f)).magnitude * 5f; }
@@ -213,7 +216,7 @@ namespace H5PitRoad
 				float turn = !up ? Quaternion.Angle(p, q) : Vector3.Angle(n1, n2) - (v > 5f && w > 5f ? Vector3.Angle(old, now) : 0f); if      // on its wheels only round the upright axis: rolling into a banked corner is no spin
 					 (turn > 1.5f) sum += Math.Min(turn, 90f) / 180f;
 				if (!up) sum += 0.07f;
-				if (v > 6f && Vector3.Angle(n2, now) > 20f) sum += 0.05f;
+				if (v > 6f && Vector3.Angle(n2, now) > s_side - 5f) sum += 0.05f;
 				if (w - v > 2f) sum += (w - v) / 25f;
 			}
 			return sum;

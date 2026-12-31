@@ -27,6 +27,17 @@ Extras for NASCAR Heat 5 in one H5 Core plugin:
 
 Every row this plugin adds has an "About" help text, like the game's own settings.
 
+## What's new in 1.8.1
+
+- **Fixed: stuck on the loading screen after a race.** This is a Heat 5 bug: switching between the 2020 and 2022 seasons mixed up their custom championships, and a championship with a race that isn't in the current season (or whose track was removed) crashed the save. It is now kept in the save, and hidden while the race is missing, unless you are racing it.
+- **Daytona Duels in championships:** the Duels + 500 can be picked at Daytona when you build a Cup championship. Only the 500 gives points. Don't remove the plugin while such a championship is running.
+- **Dirt tracks, cars that are out:** AI cars that are out pull off to the inside, or stop in their stall where the track has pit stops. Then they lose contact and disappear. A repaired car comes back. Offline.
+- **Dirt tracks, rivals:** drivers no longer get angry over normal sliding, and rubbing counts half. Spinning somebody or putting them in the wall counts as before.
+- **INVOLVED box:** on dirt it could list nearly the whole field after a caution. Now it only shows the cars that were part of the wreck. The list can be shorter on paved tracks too.
+- **2022 driver photos** on the mood card are no longer cut off at the chin.
+
+**Tested in races:** the changes for dirt tracks and the INVOLVED box, at Eldora. **Not tried in a race yet:** the save fix (checked outside the game with the game's own save code) and the Duels in a championship. If something goes wrong, please send `H5TrackLoader/pit_road.log` and `H5TrackLoader/all_tracks.log`.
+
 ## What's new in 1.8
 
 - **FSR 3** (Options > Display, below Shadow Quality): AMD's upscaler draws the race smaller and rebuilds the full picture, for more frames a second when the graphics card is the limit. Native AA, Quality, Balanced, Performance, Ultra Performance, or **Auto**, which picks the size that holds your Frame Cap. It isn't tied to AMD cards; it needs DirectX 11. If a card can't run it, the game draws its normal picture and the help text says why.
@@ -174,7 +185,7 @@ You need NASCAR Heat 5 on PC and **H5 Core**, the mod loader that starts the plu
 the GitHub download: get it from the [NASCAR Heat Modding Discord](https://discord.gg/nascar-heat-5-modding-1543811899009794070).
 
 1. Close the game.
-2. Download `NH5Enhancements_Heat5_V1.8_without_H5Core.zip` from the [releases page](https://github.com/GrackleCrow/NH5Enhancements/releases)
+2. Download `NH5Enhancements_Heat5_V1.8.1_without_H5Core.zip` from the [releases page](https://github.com/GrackleCrow/NH5Enhancements/releases)
    and unpack it.
 3. Run `install.bat`. It finds the game through Steam and puts the mod in `<game>\Mods\NH5Enhancements_Heat5`. H5 Core puts it in
    place the next time the game starts. You can also use NH5 Mod Manager > Mods Folder... > Add zip..., or copy the folder into

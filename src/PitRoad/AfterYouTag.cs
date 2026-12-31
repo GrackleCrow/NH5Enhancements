@@ -37,7 +37,7 @@ namespace H5PitRoad
 			foreach (Copy c in s_copies) if (c != null && ReferenceEquals(c.hat, __instance)) return;
 			bool copy = false;
 			foreach (Copy c in s_copies) if (c != null && c.wanted && c.car == __0) copy = true;
-			if (copy) s_force[__instance] = 0f; else s_force.Remove(__instance);
+			if (copy || DirtGone.Hidden(__0)) s_force[__instance] = 0f; else s_force.Remove(__instance);
 		}
 
 		private static void BeforeAlpha(CarHat __instance, ref float __0) { float a; if (s_force.Count > 0 && s_force.TryGetValue(__instance, out a)) __0 = a; }
